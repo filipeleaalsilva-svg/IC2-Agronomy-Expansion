@@ -20,6 +20,7 @@
   **G5 Clean Gradle Build** Run with local cache `.gradle-home` (Java 17+ host, Java 8 target bytecode):
   `$env:GRADLE_USER_HOME = “$PWD\.gradle-home”; .\gradlew.bat processResources --rerun test --rerun jar --rerun reobfJar --rerun --no-daemon --console=plain`
   Should exit with code `0`, passing `verifyIc2`, `compileJava`, all JUnit suites (`0` failures, `0` errors, `0` skipped), and `reobfJar`.
+  **G6 CleanroomMC & Side Isolation** Covered automatically in JUnit by `CleanroomCompatibilityTest.java`: blocks `sun.misc.Unsafe`, `com.sun.*`, `jdk.internal.*`, `Field.modifiers` reflection (Java 21+/25 incompatible), and `net.minecraft.client.*`/`org.lwjgl.*` leaks into common/server classes (`*Tile`, `*Container`, `*Packet`, `*Structure`, `*Config`, `*Data`, `*Recipe`, `*Crop`) or unguarded `Block`/`Item` files without `@SideOnly(Side.CLIENT)`.
 
   ## **3. \*Headless\* JUnit Test Suite by Archetype**
 
@@ -72,9 +73,9 @@
 
   For changes to `TileEntity`, multi-blocks, network packets, or rendering:
 
-  1. **In-World Harness (`/modtest` or `src/runtimeTest`):** validate world positioning, interaction via `Capabilities`, tick simulation (`((ITickable) te).update()`), and NBT persistence.
-  2. **Dedicated Server (`runServer`):** confirm startup until `Done!` without `NoClassDefFoundError` (`@SideOnly(Side.CLIENT)` leak).
-  3. **Cross-Validation:** Test the compiled `.jar` (Java 8 bytecode) on both the **Forge 1.12.2 (JDK 8)** profile and the **CleanroomMC (JDK 21+ / LWJGL3)** profile, verifying the absence of `sun.misc.Unsafe` usage, reflection on `Field.modifiers`, or rendering failures.
+  1. **In-World Harness (`src/runtimeTest`):** create a focused `@Mod` class `src/runtimeTest/java/br/cropmanager/<Feature>WorldChecks.java` (following `FluidPipeWorldChecks` / `OverheadIrrigationWorldChecks`) supporting both an isolated `-Dcropmanager.test<Feature>Only=true` flag and the full `-Dcropmanager.testWorld=true` sweep. Validate world placement, `getActualState`, `Capabilities`, tick simulation (`((ITickable) te).update()`), IC2 interactions (`TileEntityCrop`/ENet), and NBT persistence across reload.
+  2. **Dedicated Server (`runServer` / Cleanroom Smoke):** confirm startup until `Done!` without `NoClassDefFoundError` (`@SideOnly(Side.CLIENT)` leak) using `.\scripts\build\smoke_cleanroom.ps1 -RunWorldTests` or `.\scripts\build\run_all_tests.ps1` (which resolves `archivesName` and `version` dynamically from `build.gradle`).
+  3. **Cross-Validation:** Test the compiled `.jar` (Java 8 bytecode) on both the **Forge 1.12.2 (JDK 8)** profile and the **CleanroomMC (JDK 21+/25 · LWJGL3)** profile, verifying `CleanroomCompatibilityTest` (Gate G6) and the absence of rendering or runtime failures.
 
   ## **5. Closure Checklist (\*Sign-Off\* Required)**
 

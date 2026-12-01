@@ -209,4 +209,36 @@ public final class HangingSprinklerTest {
         restoredPipe.readFromNBT(pipeTag);
         assertEquals(620, restoredPipe.getWaterAmount());
     }
+
+    @Test
+    public void clientSideUpdateDoesNothingAndPipeRejectsNonWater() throws Exception {
+        Map<BlockPos, IBlockState> blocks = new HashMap<>();
+        Map<BlockPos, TileEntity> tiles = new HashMap<>();
+        World clientWorld = mockWorld(blocks, tiles, true);
+        Field remote = World.class.getDeclaredField("isRemote");
+        remote.setAccessible(true);
+        remote.setBoolean(clientWorld, true);
+
+        HangingSprinklerTile sprinkler = new HangingSprinklerTile();
+        sprinkler.setWorld(clientWorld);
+        sprinkler.setPos(ORIGIN);
+        sprinkler.getTank().fill(new FluidStack(FluidRegistry.WATER, 1000), true);
+        blocks.put(ORIGIN, CropManager.HANGING_SPRINKLER.getDefaultState());
+        blocks.put(ORIGIN.north(3).down(), Blocks.FARMLAND.getDefaultState().withProperty(BlockFarmland.MOISTURE, 0));
+
+        for (int i = 0; i < 40; i++) sprinkler.update();
+        assertEquals("Client-side sprinkler update must not drain water", 1000, sprinkler.getWaterAmount());
+        assertEquals("Client-side sprinkler update must not hydrate farmland",
+                0, blocks.get(ORIGIN.north(3).down()).getValue(BlockFarmland.MOISTURE).intValue());
+
+        OverheadIrrigationPipeTile pipe = new OverheadIrrigationPipeTile();
+        pipe.setWorld(clientWorld);
+        pipe.setPos(ORIGIN.up());
+        assertEquals("Overhead pipe must reject non-water fluids",
+                0, pipe.getTank().fill(new FluidStack(FluidRegistry.LAVA, 500), true));
+        pipe.getTank().fill(new FluidStack(FluidRegistry.WATER, 500), true);
+        tiles.put(ORIGIN, sprinkler);
+        for (int i = 0; i < 10; i++) pipe.update();
+        assertEquals("Client-side pipe update must not transfer water", 500, pipe.getWaterAmount());
+    }
 }

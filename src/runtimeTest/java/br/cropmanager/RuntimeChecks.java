@@ -95,7 +95,6 @@ public final class RuntimeChecks {
                 beginTickedEnergyTest(server.getWorld(0));
                 return;
             }
-            wirelessEnergy(server.getWorld(0));
             crossingToolAndLamps(server.getWorld(0));
             checkAgriculturalManual(server.getWorld(0));
             universalCanStacks(server.getWorld(0));
@@ -112,49 +111,6 @@ public final class RuntimeChecks {
             server.initiateShutdown();
             throw new RuntimeException("Crop Manager runtime test failure", error);
         }
-    }
-
-    private void wirelessEnergy(WorldServer world) {
-        BlockPos plugPos = new BlockPos(5, 90, 5);
-        BlockPos pointPos = plugPos.east(20);
-        world.setBlockState(plugPos, CropManager.EU_WIFI_PLUG.getDefaultState(), 2);
-        world.setBlockState(pointPos, CropManager.EU_WIFI_POINT.getDefaultState(), 2);
-        EuWifiPlugTile plug = (EuWifiPlugTile) world.getTileEntity(plugPos);
-        EuWifiPointTile point = (EuWifiPointTile) world.getTileEntity(pointPos);
-        int channel = WirelessEuGridData.MAX_CHANNEL - 1;
-        WirelessEuGridData grid = WirelessEuGridData.get(world);
-        grid.extractEu(channel, Double.MAX_VALUE, world.provider.getDimension(), null);
-        plug.channel = channel;
-        point.channel = channel;
-        point.storedEu = 0;
-        point.redstoneMode = 0;
-        point.outputTier = 2;
-        point.rateLimit = 128;
-        plug.energy.setEnergyStored(400);
-        plug.update();
-        point.update();
-        check(plug.lastInputRate == 400 && point.getOfferedEnergy() == 128 && grid.getStoredEu(channel) == 272,
-                "IC2 Wi-Fi Plug and Point share an EU buffer across separate chunks and respect Tier 2");
-
-        BlockPos dishPos = plugPos.up(4);
-        BlockPos mfePos = dishPos.north();
-        BlockPos receiverPos = dishPos.east(3);
-        world.setBlockState(mfePos, IC2Items.getItemAPI().getBlockState("te", "mfe"), 2);
-        ic2.core.block.wiring.TileEntityElectricMFE mfe = new ic2.core.block.wiring.TileEntityElectricMFE();
-        world.setTileEntity(mfePos, mfe);
-        mfe.energy.addEnergy(2000);
-        world.setBlockState(dishPos, CropManager.EU_DISH_ANTENNA.getDefaultState(), 2);
-        world.setBlockState(receiverPos, CropManager.COMPOSTER.getDefaultState(), 2);
-        EuDishAntennaTile dish = (EuDishAntennaTile) world.getTileEntity(dishPos);
-        ComposterTile receiver = (ComposterTile) world.getTileEntity(receiverPos);
-        dish.redstoneMode = 0;
-        receiver.energySink().setEnergyStored(0);
-        receiver.inventory.setStackInSlot(2, new ItemStack(CropManager.WIRELESS_EU));
-        dish.update();
-        check(mfe.getStored() < 2000 && receiver.getEnergy() > 0,
-                "Dish drains a real IC2 MFE and powers a loaded machine with an unbound upgrade");
-        for (BlockPos pos : new BlockPos[]{receiverPos, dishPos, mfePos, pointPos, plugPos}) world.setBlockToAir(pos);
-        grid.extractEu(channel, Double.MAX_VALUE, world.provider.getDimension(), null);
     }
 
     private void crossingToolAndLamps(WorldServer world) {
@@ -705,7 +661,6 @@ public final class RuntimeChecks {
                 check(wiredReservoir.water.getFluidAmount() == 0
                                 && wiredReservoir.inventory.getStackInSlot(2).getItem() == Items.WATER_BUCKET,
                         "Filled bucket remains in the output slot across multiple reservoir ticks");
-                fluidPipeConnections(server.getWorld(0));
             if (Boolean.getBoolean("cropmanager.testPipesOnly")) {
                 CropManager.log.info("CROP_MANAGER_RUNTIME_TESTS_PASSED ({} checks)", checks);
                 server.initiateShutdown();

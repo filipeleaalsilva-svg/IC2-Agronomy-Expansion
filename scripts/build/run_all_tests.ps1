@@ -7,6 +7,14 @@ $ErrorActionPreference = 'Stop'
 $project = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 Set-Location $project
 
+$buildGradle = Get-Content -LiteralPath (Join-Path $project 'build.gradle') -Raw
+if ($buildGradle -notmatch "(?m)^version\s*=\s*'([^']+)'\s*$") { throw 'Nao foi possivel ler version do build.gradle.' }
+$modVersion = $Matches[1]
+if ($buildGradle -match "archivesName\s*=\s*'([^']+)'") { $archivesName = $Matches[1] } else { $archivesName = 'IC2-Agronomy-Expansion' }
+$modJarName = "$archivesName-$modVersion.jar"
+$runtimeTestsJarName = "$archivesName-$modVersion-runtime-tests.jar"
+Write-Host "Artefato alvo: $modJarName" -ForegroundColor DarkCyan
+
 Write-Host "=== [1/5] Validando e gerando texturas de GUI ===" -ForegroundColor Cyan
 python scripts\asset_gen\generate_gui_textures.py
 if ($LASTEXITCODE -ne 0) { throw "Falha ao gerar/validar texturas GUI" }
@@ -51,13 +59,13 @@ $modsDir = Join-Path $verifyDir "mods"
 New-Item -ItemType Directory -Force -Path $modsDir | Out-Null
 Remove-Item (Join-Path $modsDir "*.jar") -Force -ErrorAction SilentlyContinue
 if (Test-Path $PrismModsDir) {
-    Get-ChildItem -Path $PrismModsDir -Filter *.jar | Where-Object { $_.Name -notlike "*-cleanroom-relauncher*" -and $_.Name -notlike "CropManager-*" } | ForEach-Object {
+    Get-ChildItem -Path $PrismModsDir -Filter *.jar | Where-Object { $_.Name -notlike "*-cleanroom-relauncher*" -and $_.Name -notlike "CropManager-*" -and $_.Name -notlike "$archivesName-*" } | ForEach-Object {
         Copy-Item $_.FullName $modsDir -Force
     }
 } else {
     Copy-Item "$project\libs\industrialcraft-2-2.8.222-ex112.jar" $modsDir -Force
 }
-Copy-Item "$project\build\libs\CropManager-0.5.0-alpha8.jar" $modsDir -Force
+Copy-Item "$project\build\libs\$modJarName" $modsDir -Force
 Set-Content -LiteralPath (Join-Path $verifyDir "eula.txt") -Value "eula=true" -Encoding ascii
 Set-Content -LiteralPath (Join-Path $verifyDir "server.properties") -Encoding ascii -Value @(
     'level-name=cropmanager-test-world', 'level-type=FLAT', 'generate-structures=false',
@@ -85,7 +93,7 @@ try {
 } finally { Pop-Location }
 
 Write-Host "=== [4/5] Cleanroom Runtime Integration Tests (RuntimeChecks) ===" -ForegroundColor Cyan
-Copy-Item "$project\build\libs\CropManager-0.5.0-alpha8-runtime-tests.jar" $modsDir -Force
+Copy-Item "$project\build\libs\$runtimeTestsJarName" $modsDir -Force
 $rtArgs = @('-Dcropmanager.testWorld=true') + $cleanArgs
 [IO.File]::WriteAllLines((Join-Path $verifyDir "java-rt.args"), [string[]]$rtArgs, [Text.UTF8Encoding]::new($false))
 Push-Location $verifyDir
@@ -98,13 +106,14 @@ try {
     $passCount = (Select-String -LiteralPath 'rt.console.log' -Pattern 'RUNTIME PASS:').Count
     Write-Host "Cleanroom RuntimeChecks: PASSOU ($passCount verificacoes)" -ForegroundColor Green
 } finally {
-    Remove-Item (Join-Path $modsDir "CropManager-0.5.0-alpha8-runtime-tests.jar") -Force -ErrorAction SilentlyContinue
+    Remove-Item (Join-Path $modsDir $runtimeTestsJarName) -Force -ErrorAction SilentlyContinue
     Pop-Location
 }
 
 Write-Host "=== [5/5] Sincronizando JAR validado na instancia PrismLauncher ===" -ForegroundColor Cyan
 if (Test-Path $PrismModsDir) {
-    Copy-Item "$project\build\libs\CropManager-0.5.0-alpha8.jar" (Join-Path $PrismModsDir "CropManager-0.5.0-alpha8.jar") -Force
-    Write-Host "Instancia atualizada: $PrismModsDir" -ForegroundColor Green
+    Get-ChildItem -Path $PrismModsDir -Filter *.jar | Where-Object { $_.Name -like "CropManager-*.jar" -or $_.Name -like "$archivesName-*.jar" } | Remove-Item -Force -ErrorAction SilentlyContinue
+    Copy-Item "$project\build\libs\$modJarName" (Join-Path $PrismModsDir $modJarName) -Force
+    Write-Host "Instancia atualizada: $PrismModsDir ($modJarName)" -ForegroundColor Green
 }
 Write-Host "ROTINA COMPLETA FINALIZADA COM SUCESSO!" -ForegroundColor Green

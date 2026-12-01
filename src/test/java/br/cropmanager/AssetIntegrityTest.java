@@ -472,7 +472,7 @@ public final class AssetIntegrityTest {
         for (String category : new String[]{"crops", "machines", "chemistry", "irrigation", "upgrades", "storage"}) {
             assertTrue("Missing manual category: " + category, keys.contains("cropmanager.guide.cat." + category));
         }
-        for (String control : new String[]{"home", "back", "forward", "search", "contents", "index_help",
+        for (String control : new String[]{"home", "back", "forward", "search", "contents", "subtitle", "index_help",
                 "no_results", "no_recipe", "scroll", "recipe_index", "shapeless", "portable_link"}) {
             assertTrue("Missing manual control: " + control, keys.contains("cropmanager.guide.ui." + control));
         }

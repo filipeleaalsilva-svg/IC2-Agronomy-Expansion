@@ -392,50 +392,20 @@ public final class ShowcaseFarmBuilder {
         analyzer.inventory.setStackInSlot(0, ItemCropSeed.generateItemStackFromValues(CropRegistry.GRINBLOOM, 12, 16, 4, 1));
         analyzer.inventory.setStackInSlot(2, createWifiLinkedUpgrade(1, 1));
 
-        // Wireless EU Tower: MFSU at base, Plug + Point at y+1, Frame + MFE at y+2, Dish Antenna at y+3
+        // Power Hub: MFSU + MFE energy storage blocks
         BlockPos mfsuPos = plugPos.down();
         world.setBlockState(mfsuPos, IC2Items.getItemAPI().getBlockState("te", "mfsu"), 2);
         TileEntityElectricMFSU mfsu = new TileEntityElectricMFSU();
         world.setTileEntity(mfsuPos, mfsu);
         mfsu.energy.addEnergy(mfsu.energy.getCapacity());
 
-        world.setBlockState(plugPos, CropManager.EU_WIFI_PLUG.getDefaultState()
-                .withProperty(EuWifiBlock.FACING, EnumFacing.SOUTH), 3);
-        EuWifiPlugTile plug = (EuWifiPlugTile) world.getTileEntity(plugPos);
-        plug.channel = 1;
-        plug.energy.setEnergyStored(plug.energy.getCapacity());
-
-        WirelessEuGridData.get(world).extractEu(1, Double.MAX_VALUE, world.provider.getDimension(), null);
-        WirelessEuGridData.get(world).insertEu(1, ManagerConfig.wifiChannelBufferEU, world.provider.getDimension(), null, "Showcase");
-
         world.setBlockState(pointPos.down(), CropManager.GREENHOUSE_FRAME.getDefaultState(), 2);
-        world.setBlockState(pointPos, CropManager.EU_WIFI_POINT.getDefaultState()
-                .withProperty(EuWifiBlock.FACING, EnumFacing.SOUTH), 3);
-        EuWifiPointTile point = (EuWifiPointTile) world.getTileEntity(pointPos);
-        point.channel = 1;
-        point.outputTier = 3;
-        point.rateLimit = EuWifiPointTile.maxRateForTier(3);
-        point.capacity = Math.max(4096.0, point.rateLimit * 4.0);
-        point.redstoneMode = 0;
-        point.storedEu = point.capacity;
 
         BlockPos mfePos = dishPos.down();
         world.setBlockState(mfePos, IC2Items.getItemAPI().getBlockState("te", "mfe"), 2);
         TileEntityElectricMFE mfe = new TileEntityElectricMFE();
         world.setTileEntity(mfePos, mfe);
         mfe.energy.addEnergy(mfe.energy.getCapacity());
-
-        world.setBlockState(dishPos, CropManager.EU_DISH_ANTENNA.getDefaultState()
-                .withProperty(EuDishAntennaBlock.FACING, EnumFacing.SOUTH), 3);
-        EuDishAntennaTile dish = (EuDishAntennaTile) world.getTileEntity(dishPos);
-        dish.redstoneMode = 0;
-        dish.energy.setEnergyStored(dish.energy.getCapacity());
-        for (int i = 0; i < EuDishAntennaTile.MAX_RANGE_UPGRADES; i++) {
-            dish.inventory.setStackInSlot(i, new ItemStack(CropManager.WIRELESS_RANGE));
-        }
-        plug.update();
-        point.update();
-        dish.update();
     }
 
     private static void buildAutomatedFarmSector(WorldServer world, BlockPos center, BlockPos managerPos,
@@ -501,10 +471,6 @@ public final class ShowcaseFarmBuilder {
         // Pulse manager to populate Data/Survey tab & harvest items
         for (int t = 0; t < 800; t++) {
             manager.update();
-        }
-        // Keep a clean wireless link via Dish/Wifi plug
-        if (world.getTileEntity(wifiPlugPos) instanceof EuWifiPlugTile) {
-            ((EuWifiPlugTile) world.getTileEntity(wifiPlugPos)).update();
         }
 
         // Native IC2 Crop-Matron for side-by-side comparison
@@ -935,21 +901,22 @@ public final class ShowcaseFarmBuilder {
                 }
             }
         }
-        world.setBlockState(diagPos, CropManager.SPRINKLER_DIAGONAL.getDefaultState()
-                .withProperty(AgriculturalMachineBlock.FACING, EnumFacing.SOUTH), 3);
-        DiagonalSprinklerTile diag = (DiagonalSprinklerTile) world.getTileEntity(diagPos);
-        NBTTagCompound q = new NBTTagCompound();
-        q.setInteger("Quadrants", 15);
-        q.setInteger("Redstone", 0);
-        q.setInteger("Water", 4000);
-        diag.acceptGuiState(q);
-        diag.markDirty();
+        BlockPos overheadPipePos = diagPos.up(2);
+        BlockPos hangingPos = diagPos.up();
+        world.setBlockState(overheadPipePos, CropManager.OVERHEAD_IRRIGATION_PIPE.getDefaultState(), 3);
+        world.setBlockState(hangingPos, CropManager.HANGING_SPRINKLER.getDefaultState()
+                .withProperty(HangingSprinklerBlock.FACING, EnumFacing.SOUTH), 3);
+        HangingSprinklerTile hanging = (HangingSprinklerTile) world.getTileEntity(hangingPos);
+        if (hanging != null) {
+            hanging.getTank().fill(new FluidStack(FluidRegistry.WATER, 4000), true);
+            hanging.markDirty();
+        }
 
         placeSign(world, mk2Pos.south(3), EnumFacing.SOUTH,
                 pt ? "7. Campo Irrigacao" : "7. Irrigation",
                 "Sprinklers Mk1-Mk3",
                 pt ? "Agua Infinita Abaixo" : "Infinite Water Below",
-                pt ? "Regador Diagonal" : "Diagonal Sprinkler");
+                pt ? "Aspersor Suspenso" : "Hanging Sprinkler");
 
         return new IrrigationResult(positions, diagPos);
     }
@@ -1062,11 +1029,7 @@ public final class ShowcaseFarmBuilder {
     }
 
     private static ItemStack createWifiLinkedUpgrade(int channel, int count) {
-        ItemStack stack = new ItemStack(CropManager.WIRELESS_EU, count);
-        NBTTagCompound tag = new NBTTagCompound();
-        tag.setInteger(WirelessEuUpgrade.WIFI_CHANNEL_TAG, channel);
-        stack.setTagCompound(tag);
-        return stack;
+        return new ItemStack(CropManager.WIRELESS_EU, count);
     }
 
     private static ItemStack createLinkedPortable(WorldServer world, BlockPos chestPos) {
