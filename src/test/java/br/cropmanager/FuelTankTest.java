@@ -4,19 +4,23 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Bootstrap;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.templates.FluidHandlerItemStack;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
@@ -262,5 +266,50 @@ public final class FuelTankTest {
         IBlockState st = CropManager.FUEL_TANK.getDefaultState();
         assertFalse(s.tile.shouldRefresh(s.world, s.controllerPos, st, st.withProperty(FuelTankBlock.FORMED, true)));
         assertTrue(s.tile.shouldRefresh(s.world, s.controllerPos, st, Blocks.AIR.getDefaultState()));
+    }
+
+    @Test
+    public void stackableUniversalFluidCellsAcceptShiftClickAndProcessWithoutLoss() {
+        Setup s = new Setup(EnumFacing.NORTH);
+        s.tile.tryForm();
+        assertTrue(s.tile.formed);
+
+        final Item cell = new Item() {
+            @Override
+            public ICapabilityProvider initCapabilities(ItemStack stack, NBTTagCompound nbt) {
+                if (stack.getCount() != 1) {
+                    return null;
+                }
+                return new FluidHandlerItemStack(stack, 1000);
+            }
+        }.setMaxStackSize(64);
+
+        ItemStack waterCells = new ItemStack(cell, 64);
+        NBTTagCompound fluidTag = new FluidStack(FluidRegistry.WATER, 1000).writeToNBT(new NBTTagCompound());
+        NBTTagCompound root = new NBTTagCompound();
+        root.setTag(FluidHandlerItemStack.FLUID_NBT_KEY, fluidTag);
+        waterCells.setTagCompound(root);
+
+        assertNull(waterCells.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null));
+        assertTrue(s.tile.inventory.isItemValid(FuelTankTile.CONTAINER_IN_SLOT, waterCells.copy()));
+        assertEquals(ItemStack.EMPTY,
+                s.tile.inventory.insertItem(FuelTankTile.CONTAINER_IN_SLOT, waterCells.copy(), false));
+        assertEquals(64, s.tile.inventory.getStackInSlot(FuelTankTile.CONTAINER_IN_SLOT).getCount());
+        s.tile.inventory.setStackInSlot(FuelTankTile.CONTAINER_IN_SLOT, ItemStack.EMPTY);
+
+        s.player.inventory = new InventoryPlayer(s.player);
+        s.player.inventory.mainInventory.set(0, waterCells.copy());
+
+        FuelTankContainer container = new FuelTankContainer(s.player.inventory, s.tile);
+        container.transferStackInSlot(s.player, FuelTankTile.INVENTORY_SLOTS + 27);
+        assertTrue(s.player.inventory.getStackInSlot(0).isEmpty());
+        assertEquals(64, s.tile.inventory.getStackInSlot(FuelTankTile.CONTAINER_IN_SLOT).getCount());
+
+        for (int i = 0; i < 4; i++) {
+            s.tile.processContainers();
+        }
+        assertEquals(4000, s.tile.tank.getFluidAmount());
+        assertEquals(60, s.tile.inventory.getStackInSlot(FuelTankTile.CONTAINER_IN_SLOT).getCount());
+        assertEquals(4, s.tile.inventory.getStackInSlot(FuelTankTile.CONTAINER_OUT_SLOT).getCount());
     }
 }

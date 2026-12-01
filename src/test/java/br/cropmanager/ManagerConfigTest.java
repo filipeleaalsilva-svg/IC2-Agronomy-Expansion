@@ -223,6 +223,8 @@ public class ManagerConfigTest {
             assertEquals(24000, new WeederTile().gas.getCapacity());
             assertEquals(12000, new GrinExtractorTile().water.getCapacity());
             assertEquals(12000, new WeedExFabricatorTile().weed.getCapacity());
+            assertEquals(3, ManagerConfig.fabricatorSinkTier);
+            assertEquals(3, new WeedExFabricatorTile().energy.getSinkTier());
             assertEquals(6, ManagerConfig.chestCollectRadius);
 
             // Now shrink capacities and verify reload clamps existing NBT state to new limits.

@@ -42,6 +42,43 @@ public final class ClientProxy extends CommonProxy {
             }
         }
     }
+
+    @SubscribeEvent public static void renderComposterHud(net.minecraftforge.client.event.RenderGameOverlayEvent.Post event) {
+        if (event.getType() != net.minecraftforge.client.event.RenderGameOverlayEvent.ElementType.ALL) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.currentScreen != null || mc.world == null || mc.player == null
+                || mc.objectMouseOver == null
+                || mc.objectMouseOver.typeOfHit != net.minecraft.util.math.RayTraceResult.Type.BLOCK) {
+            return;
+        }
+        TileEntity te = mc.world.getTileEntity(mc.objectMouseOver.getBlockPos());
+        if (!(te instanceof ManualComposterTile)) return;
+        ManualComposterTile tile = (ManualComposterTile) te;
+
+        final net.minecraft.item.ItemStack stack;
+        if (tile.isReady()) {
+            stack = new net.minecraft.item.ItemStack(CropManager.ORGANIC_COMPOST, tile.readyCount);
+        } else if (!tile.rawInputs.isEmpty()) {
+            net.minecraft.item.ItemStack first = tile.rawInputs.get(tile.rawInputs.size() - 1);
+            stack = first.copy();
+            stack.setCount(tile.itemCount());
+        } else {
+            return;
+        }
+
+        int x = event.getResolution().getScaledWidth() / 2 + 8;
+        int y = event.getResolution().getScaledHeight() / 2 - 8;
+        net.minecraft.client.renderer.RenderHelper.enableGUIStandardItemLighting();
+        mc.getRenderItem().renderItemAndEffectIntoGUI(stack, x, y);
+        mc.getRenderItem().renderItemOverlays(mc.fontRenderer, stack, x, y);
+        net.minecraft.client.renderer.RenderHelper.disableStandardItemLighting();
+        mc.fontRenderer.drawStringWithShadow(
+                net.minecraft.util.text.TextFormatting.YELLOW + stack.getDisplayName(), x + 20, y + 4, 0xFFFFFF);
+        if (tile.isFermenting()) {
+            mc.fontRenderer.drawStringWithShadow(
+                    tile.progressPercent() + "%", x + 20, y + 14, tile.hydrated ? 0x80CAFF : 0x9CDEB0);
+        }
+    }
     @SubscribeEvent public static void catalogTooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent event) {
         net.minecraft.item.ItemStack stack = event.getItemStack();
         ic2.api.crops.CropCard card = CropCatalog.species(stack);
@@ -57,10 +94,49 @@ public final class ClientProxy extends CommonProxy {
     @SubscribeEvent public static void stitch(net.minecraftforge.client.event.TextureStitchEvent.Pre event) {
         event.getMap().registerSprite(CropManager.GRIN_EXTRACT.getStill());
         event.getMap().registerSprite(CropManager.GRIN_EXTRACT.getFlowing());
+        event.getMap().registerSprite(CropManager.DILUTED_REDSTONE.getStill());
+        event.getMap().registerSprite(CropManager.DILUTED_REDSTONE.getFlowing());
+        for (br.cropmanager.crop.BaseCropCard card : br.cropmanager.crop.CropRegistry.ALL) {
+            event.getMap().registerSprite(new net.minecraft.util.ResourceLocation(CropManager.ID, "items/seed_bag_" + card.getId()));
+        }
+    }
+
+    @SubscribeEvent public static void onModelBake(net.minecraftforge.client.event.ModelBakeEvent event) {
+        java.util.Map<String, net.minecraft.client.renderer.block.model.IBakedModel> bakedSpeciesMap = new java.util.HashMap<>();
+        java.util.function.Function<net.minecraft.util.ResourceLocation, net.minecraft.client.renderer.texture.TextureAtlasSprite> textureGetter =
+                tex -> Minecraft.getMinecraft().getTextureMapBlocks().getAtlasSprite(tex.toString());
+        for (br.cropmanager.crop.BaseCropCard card : br.cropmanager.crop.CropRegistry.ALL) {
+            net.minecraft.util.ResourceLocation loc = new net.minecraft.util.ResourceLocation(CropManager.ID, "item/seed_bag_" + card.getId());
+            try {
+                net.minecraftforge.client.model.IModel model = net.minecraftforge.client.model.ModelLoaderRegistry.getModel(loc);
+                net.minecraft.client.renderer.block.model.IBakedModel baked = model.bake(
+                        model.getDefaultState(),
+                        net.minecraft.client.renderer.vertex.DefaultVertexFormats.ITEM,
+                        textureGetter);
+                if (baked != null) {
+                    bakedSpeciesMap.put(card.getId(), baked);
+                }
+            } catch (Exception e) {
+                CropManager.log.warn("Failed to bake seed bag model for {}: {}", card.getId(), e.toString());
+            }
+        }
+        if (bakedSpeciesMap.isEmpty()) {
+            return;
+        }
+        java.util.List<ModelResourceLocation> keys = new java.util.ArrayList<>(event.getModelRegistry().getKeys());
+        for (ModelResourceLocation key : keys) {
+            if ("ic2".equals(key.getNamespace())
+                    && ("crop/crop_seed_bag".equals(key.getPath()) || "crop_seed_bag".equals(key.getPath()))) {
+                net.minecraft.client.renderer.block.model.IBakedModel original = event.getModelRegistry().getObject(key);
+                if (original != null && !(original instanceof SeedBagBakedModel)) {
+                    event.getModelRegistry().putObject(key, new SeedBagBakedModel(original, bakedSpeciesMap));
+                }
+            }
+        }
     }
     @SubscribeEvent public static void models(ModelRegistryEvent event) {
         for (net.minecraft.block.Block block : new net.minecraft.block.Block[] {
-                CropManager.BIOGAS_HEAT_BURNER, CropManager.GREENHOUSE_HEATER, CropManager.MACHINE_MANAGER, CropManager.BIOGAS_GENERATOR, CropManager.BIOGAS_GENERATOR_CASING, CropManager.BIOGAS_SPRAYER}) {
+                CropManager.BIOGAS_HEAT_BURNER, CropManager.GREENHOUSE_HEATER, CropManager.MACHINE_MANAGER, CropManager.BIOGAS_GENERATOR, CropManager.BIOGAS_GENERATOR_CASING, CropManager.BIOGAS_SPRAYER, CropManager.INDUSTRIAL_MIXER_CASING}) {
             ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(block), 0,
                     new ModelResourceLocation(block.getRegistryName(), "inventory"));
         }
@@ -79,6 +155,8 @@ public final class ClientProxy extends CommonProxy {
         ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.SPRINKLER_MK1), 0, new ModelResourceLocation(CropManager.SPRINKLER_MK1.getRegistryName(), "inventory"));
         ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.SPRINKLER_MK2), 0, new ModelResourceLocation(CropManager.SPRINKLER_MK2.getRegistryName(), "inventory"));
         ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.SPRINKLER_MK3), 0, new ModelResourceLocation(CropManager.SPRINKLER_MK3.getRegistryName(), "inventory"));
+        ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.OVERHEAD_IRRIGATION_PIPE), 0, new ModelResourceLocation(CropManager.OVERHEAD_IRRIGATION_PIPE.getRegistryName(), "inventory"));
+        ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.HANGING_SPRINKLER), 0, new ModelResourceLocation(CropManager.HANGING_SPRINKLER.getRegistryName(), "inventory"));
         for (FluidPipeBlock pipe : CropManager.FLUID_PIPES) {
             ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(pipe), 0, new ModelResourceLocation(pipe.getRegistryName(), "inventory"));
         }
@@ -129,12 +207,16 @@ public final class ClientProxy extends CommonProxy {
                     new ModelResourceLocation(frame.getRegistryName(), "inventory"));
         }
         for (DecorativeBlock decor : new DecorativeBlock[] {
-                CropManager.GARDEN_TRELLIS, CropManager.RAISED_PLANTER_BED, CropManager.STEEL_GIRDER}) {
+                CropManager.GARDEN_TRELLIS, CropManager.RAISED_PLANTER_BED,
+                CropManager.STEEL_GIRDER, CropManager.TIMBER_STEEL_GIRDER}) {
             ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(decor), 0,
                     new ModelResourceLocation(decor.getRegistryName(), "inventory"));
         }
-        ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.GREENHOUSE_WALL), 0,
-                new ModelResourceLocation(CropManager.GREENHOUSE_WALL.getRegistryName(), "inventory"));
+        for (GreenhouseWallBlock wall : new GreenhouseWallBlock[] {
+                CropManager.GREENHOUSE_WALL, CropManager.TIMBER_GREENHOUSE_WALL, CropManager.REINFORCED_GREENHOUSE_WALL}) {
+            ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(wall), 0,
+                    new ModelResourceLocation(wall.getRegistryName(), "inventory"));
+        }
         ModelLoader.setCustomStateMapper(
                 CropManager.TREATED_GARDEN_GATE,
                 new net.minecraft.client.renderer.block.statemap.StateMap.Builder()
@@ -157,6 +239,7 @@ public final class ClientProxy extends CommonProxy {
         ClientRegistry.bindTileEntitySpecialRenderer(FuelTankTile.class, new FuelTankRenderer());
         ClientRegistry.bindTileEntitySpecialRenderer(AgriculturalSiloTile.class, new AgriculturalSiloRenderer());
         ClientRegistry.bindTileEntitySpecialRenderer(BiogasGeneratorTile.class, new BiogasGeneratorRenderer());
+        ClientRegistry.bindTileEntitySpecialRenderer(WeedExFabricatorTile.class, new IndustrialMixerRenderer());
         ClientRegistry.bindTileEntitySpecialRenderer(br.cropmanager.chest.inventory.TileCropDatabaseChest.class, new br.cropmanager.chest.client.CropChestRenderer());
         ClientRegistry.bindTileEntitySpecialRenderer(br.cropmanager.chest.inventory.TileCropDatabaseChest250.class, new br.cropmanager.chest.client.CropChestRenderer());
         ClientRegistry.bindTileEntitySpecialRenderer(br.cropmanager.chest.inventory.TileCropDatabaseChest125.class, new br.cropmanager.chest.client.CropChestRenderer());

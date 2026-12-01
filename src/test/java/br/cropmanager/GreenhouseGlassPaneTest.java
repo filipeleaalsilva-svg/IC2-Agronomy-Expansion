@@ -100,6 +100,18 @@ public final class GreenhouseGlassPaneTest {
         assertTrue("Pane must connect to full Greenhouse Glass",
                 pane.getActualState(pane.getDefaultState(), world, POS).getValue(GreenhouseGlassPaneBlock.WEST));
 
+        blocks.put(POS.west(), CropManager.TIMBER_STEEL_GIRDER.getDefaultState());
+        assertTrue("Pane must connect to Timber Steel Girder",
+                pane.getActualState(pane.getDefaultState(), world, POS).getValue(GreenhouseGlassPaneBlock.WEST));
+
+        blocks.put(POS.west(), CropManager.TIMBER_GREENHOUSE_WALL.getDefaultState());
+        assertTrue("Pane must connect to Timber Greenhouse Wall",
+                pane.getActualState(pane.getDefaultState(), world, POS).getValue(GreenhouseGlassPaneBlock.WEST));
+
+        blocks.put(POS.west(), CropManager.REINFORCED_GREENHOUSE_WALL.getDefaultState());
+        assertTrue("Pane must connect to Reinforced Greenhouse Wall",
+                pane.getActualState(pane.getDefaultState(), world, POS).getValue(GreenhouseGlassPaneBlock.WEST));
+
         blocks.put(POS.west(), Blocks.PUMPKIN.getDefaultState());
         assertFalse("Pane must not connect to pumpkins",
                 pane.getActualState(pane.getDefaultState(), world, POS).getValue(GreenhouseGlassPaneBlock.WEST));

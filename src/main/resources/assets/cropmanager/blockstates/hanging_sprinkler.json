@@ -1,0 +1,125 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "active": "false"
+      },
+      "apply": {
+        "model": "cropmanager:hanging_sprinkler"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "active": "true"
+      },
+      "apply": {
+        "model": "cropmanager:hanging_sprinkler_active"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "active": "false"
+      },
+      "apply": {
+        "model": "cropmanager:hanging_sprinkler",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "active": "true"
+      },
+      "apply": {
+        "model": "cropmanager:hanging_sprinkler_active",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "active": "false"
+      },
+      "apply": {
+        "model": "cropmanager:hanging_sprinkler",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "active": "true"
+      },
+      "apply": {
+        "model": "cropmanager:hanging_sprinkler_active",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "active": "false"
+      },
+      "apply": {
+        "model": "cropmanager:hanging_sprinkler",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "active": "true"
+      },
+      "apply": {
+        "model": "cropmanager:hanging_sprinkler_active",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "pipe_up": "true"
+      },
+      "apply": {
+        "model": "cropmanager:hanging_sprinkler_pipe_up"
+      }
+    },
+    {
+      "when": {
+        "pipe_north": "true"
+      },
+      "apply": {
+        "model": "cropmanager:hanging_sprinkler_pipe_arm"
+      }
+    },
+    {
+      "when": {
+        "pipe_east": "true"
+      },
+      "apply": {
+        "model": "cropmanager:hanging_sprinkler_pipe_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "pipe_south": "true"
+      },
+      "apply": {
+        "model": "cropmanager:hanging_sprinkler_pipe_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "pipe_west": "true"
+      },
+      "apply": {
+        "model": "cropmanager:hanging_sprinkler_pipe_arm",
+        "y": 270
+      }
+    }
+  ]
+}

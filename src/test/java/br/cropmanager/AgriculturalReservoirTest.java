@@ -29,12 +29,14 @@ import net.minecraft.world.GameRules;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldProviderSurface;
 import net.minecraftforge.common.ForgeModContainer;
+import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
+import net.minecraftforge.fluids.capability.templates.FluidHandlerItemStack;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.items.ItemStackHandler;
 import org.junit.AfterClass;
@@ -876,5 +878,53 @@ public final class AgriculturalReservoirTest {
         AgriculturalReservoirTile client = new AgriculturalReservoirTile();
         client.acceptGuiState(s.controller.guiState());
         assertTrue(client.autoInput);
+    }
+
+    @Test
+    public void stackableUniversalFluidCellsAcceptShiftClickAndProcessWithoutLoss()
+            throws ReflectiveOperationException {
+        MockReservoirStructure s = new MockReservoirStructure();
+        s.controller.tryForm();
+        assertTrue(s.controller.formed);
+
+        final Item cell = new Item() {
+            @Override
+            public ICapabilityProvider initCapabilities(ItemStack stack, NBTTagCompound nbt) {
+                if (stack.getCount() != 1) {
+                    return null;
+                }
+                return new FluidHandlerItemStack(stack, 1000);
+            }
+        }.setMaxStackSize(64);
+
+        ItemStack waterCells = new ItemStack(cell, 64);
+        NBTTagCompound fluidTag = new FluidStack(FluidRegistry.WATER, 1000).writeToNBT(new NBTTagCompound());
+        NBTTagCompound root = new NBTTagCompound();
+        root.setTag(FluidHandlerItemStack.FLUID_NBT_KEY, fluidTag);
+        waterCells.setTagCompound(root);
+
+        assertNull(waterCells.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null));
+        assertTrue(s.controller.inventory.isItemValid(0, waterCells.copy()));
+        assertEquals(ItemStack.EMPTY, s.controller.inventory.insertItem(0, waterCells.copy(), false));
+        assertEquals(64, s.controller.inventory.getStackInSlot(0).getCount());
+        s.controller.inventory.setStackInSlot(0, ItemStack.EMPTY);
+
+        EntityPlayer player = mock(EntityPlayer.class);
+        player.inventory = new InventoryPlayer(player);
+        player.world = s.world;
+        when(player.getDistanceSq(s.controllerPos)).thenReturn(4.0);
+        player.inventory.mainInventory.set(0, waterCells.copy());
+
+        ReservoirContainer container = new ReservoirContainer(player.inventory, s.controller);
+        container.transferStackInSlot(player, AgriculturalReservoirTile.INVENTORY_SLOTS + 27);
+        assertTrue(player.inventory.getStackInSlot(0).isEmpty());
+        assertEquals(64, s.controller.inventory.getStackInSlot(0).getCount());
+
+        for (int i = 0; i < 4; i++) {
+            s.controller.processContainers();
+        }
+        assertEquals(4000, s.controller.water.getFluidAmount());
+        assertEquals(60, s.controller.inventory.getStackInSlot(0).getCount());
+        assertEquals(4, s.controller.inventory.getStackInSlot(2).getCount());
     }
 }

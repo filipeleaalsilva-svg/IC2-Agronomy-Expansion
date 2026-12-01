@@ -85,6 +85,15 @@ public final class ManualRegistry {
         catCrops.addEntry(entry("greenhouse_wall", "crops", new ItemStack(CropManager.GREENHOUSE_WALL),
                 "tile.cropmanager.greenhouse_wall.name", "cropmanager.greenhouse_wall_help", "cropmanager.guide.greenhouse_wall.info")
                 .withRecipes("greenhouse_wall"));
+        catCrops.addEntry(entry("timber_greenhouse_wall", "crops", new ItemStack(CropManager.TIMBER_GREENHOUSE_WALL),
+                "tile.cropmanager.timber_greenhouse_wall.name", "cropmanager.timber_greenhouse_wall_help", "cropmanager.guide.timber_greenhouse_wall.info")
+                .withRecipes("timber_greenhouse_wall"));
+        catCrops.addEntry(entry("reinforced_greenhouse_wall", "crops", new ItemStack(CropManager.REINFORCED_GREENHOUSE_WALL),
+                "tile.cropmanager.reinforced_greenhouse_wall.name", "cropmanager.reinforced_greenhouse_wall_help", "cropmanager.guide.reinforced_greenhouse_wall.info")
+                .withRecipes("reinforced_greenhouse_wall"));
+        catCrops.addEntry(entry("timber_steel_girder", "crops", new ItemStack(CropManager.TIMBER_STEEL_GIRDER),
+                "tile.cropmanager.timber_steel_girder.name", "cropmanager.timber_steel_girder_help", "cropmanager.guide.timber_steel_girder.info")
+                .withRecipes("timber_steel_girder"));
         for (net.minecraft.block.Block fenceOrGate : new net.minecraft.block.Block[] {
                 CropManager.INDUSTRIAL_STEEL_FENCE, CropManager.TREATED_GARDEN_FENCE,
                 CropManager.TREATED_GARDEN_GATE, CropManager.GREENHOUSE_CATWALK,

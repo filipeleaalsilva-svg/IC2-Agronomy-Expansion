@@ -3,6 +3,7 @@ package br.cropmanager;
 import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Bootstrap;
@@ -302,5 +303,46 @@ public final class GreenhouseDecorBlocksTest {
             assertTrue("Glass pane must connect to " + frame.getRegistryName(),
                     CropManager.GREENHOUSE_GLASS_PANE.canPaneConnectTo(world, POS.south(), EnumFacing.NORTH));
         }
+    }
+
+    @Test
+    public void timberAndReinforcedGreenhouseWallsHaveExpectedTraitsAndConnectToWalls() throws Exception {
+        GreenhouseWallBlock timber = CropManager.TIMBER_GREENHOUSE_WALL;
+        GreenhouseWallBlock reinforced = CropManager.REINFORCED_GREENHOUSE_WALL;
+
+        IBlockState timberDef = timber.getDefaultState();
+        assertEquals(Material.WOOD, timber.getMaterial(timberDef));
+        assertEquals("axe", timber.getHarvestTool(timberDef));
+        assertFalse(timber.isOpaqueCube(timberDef));
+        assertFalse(timber.isFullCube(timberDef));
+
+        IBlockState reinforcedDef = reinforced.getDefaultState();
+        assertEquals(Material.IRON, reinforced.getMaterial(reinforcedDef));
+        assertEquals("pickaxe", reinforced.getHarvestTool(reinforcedDef));
+        assertTrue("Reinforced Greenhouse Wall must have blast resistance >= 60.0F (36.0F explosion resistance)",
+                reinforced.getExplosionResistance(null) >= 36.0F
+                        && (reinforced.getExplosionResistance(null) * 5.0F / 3.0F) >= 60.0F);
+        assertFalse(reinforced.isOpaqueCube(reinforcedDef));
+        assertFalse(reinforced.isFullCube(reinforcedDef));
+
+        Map<BlockPos, IBlockState> blocks = new HashMap<>();
+        blocks.put(POS, timberDef);
+        blocks.put(POS.north(), CropManager.GREENHOUSE_WALL.getDefaultState());
+        blocks.put(POS.south(), reinforcedDef);
+        World world = mockWorld(blocks);
+
+        IBlockState timberActual = timber.getActualState(timberDef, world, POS);
+        assertTrue("Timber wall must connect to base GreenhouseWallBlock",
+                timberActual.getValue(GreenhouseWallBlock.NORTH));
+        assertTrue("Timber wall must connect to Reinforced GreenhouseWallBlock",
+                timberActual.getValue(GreenhouseWallBlock.SOUTH));
+
+        blocks.put(POS, reinforcedDef);
+        blocks.put(POS.south(), timberDef);
+        IBlockState reinforcedActual = reinforced.getActualState(reinforcedDef, world, POS);
+        assertTrue("Reinforced wall must connect to base GreenhouseWallBlock",
+                reinforcedActual.getValue(GreenhouseWallBlock.NORTH));
+        assertTrue("Reinforced wall must connect to Timber GreenhouseWallBlock",
+                reinforcedActual.getValue(GreenhouseWallBlock.SOUTH));
     }
 }

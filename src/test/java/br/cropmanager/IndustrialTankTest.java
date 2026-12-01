@@ -25,12 +25,14 @@ import net.minecraft.world.GameRules;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldProviderSurface;
 import net.minecraftforge.common.ForgeModContainer;
+import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fluids.capability.IFluidTankProperties;
+import net.minecraftforge.fluids.capability.templates.FluidHandlerItemStack;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.items.ItemStackHandler;
 import org.junit.AfterClass;
@@ -705,5 +707,53 @@ public final class IndustrialTankTest {
         IndustrialTankTile client = new IndustrialTankTile();
         client.acceptGuiState(s.controller.guiState());
         assertTrue(client.autoInput);
+    }
+
+    @Test
+    public void stackableUniversalFluidCellsAcceptShiftClickAndProcessWithoutLoss() {
+        MockStructure s = new MockStructure();
+        s.controller.tryForm();
+        assertTrue(s.controller.formed);
+
+        final Item cell = new Item() {
+            @Override
+            public ICapabilityProvider initCapabilities(ItemStack stack, NBTTagCompound nbt) {
+                if (stack.getCount() != 1) {
+                    return null;
+                }
+                return new FluidHandlerItemStack(stack, 1000);
+            }
+        }.setMaxStackSize(64);
+
+        ItemStack waterCells = new ItemStack(cell, 64);
+        NBTTagCompound fluidTag = new FluidStack(FluidRegistry.WATER, 1000).writeToNBT(new NBTTagCompound());
+        NBTTagCompound root = new NBTTagCompound();
+        root.setTag(FluidHandlerItemStack.FLUID_NBT_KEY, fluidTag);
+        waterCells.setTagCompound(root);
+
+        assertNull(waterCells.getCapability(CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY, null));
+        assertTrue(s.controller.inventory.isItemValid(IndustrialTankTile.CONTAINER_IN_SLOT, waterCells.copy()));
+        assertEquals(ItemStack.EMPTY,
+                s.controller.inventory.insertItem(IndustrialTankTile.CONTAINER_IN_SLOT, waterCells.copy(), false));
+        assertEquals(64, s.controller.inventory.getStackInSlot(IndustrialTankTile.CONTAINER_IN_SLOT).getCount());
+        s.controller.inventory.setStackInSlot(IndustrialTankTile.CONTAINER_IN_SLOT, ItemStack.EMPTY);
+
+        EntityPlayer player = mock(EntityPlayer.class);
+        player.inventory = new InventoryPlayer(player);
+        player.world = s.world;
+        when(player.getDistanceSq(s.controllerPos)).thenReturn(4.0);
+        player.inventory.mainInventory.set(0, waterCells.copy());
+
+        IndustrialTankContainer container = new IndustrialTankContainer(player.inventory, s.controller);
+        container.transferStackInSlot(player, IndustrialTankTile.INVENTORY_SLOTS + 27);
+        assertTrue(player.inventory.getStackInSlot(0).isEmpty());
+        assertEquals(64, s.controller.inventory.getStackInSlot(IndustrialTankTile.CONTAINER_IN_SLOT).getCount());
+
+        for (int i = 0; i < 4; i++) {
+            s.controller.processContainers();
+        }
+        assertEquals(4000, s.controller.tank.getFluidAmount());
+        assertEquals(60, s.controller.inventory.getStackInSlot(IndustrialTankTile.CONTAINER_IN_SLOT).getCount());
+        assertEquals(4, s.controller.inventory.getStackInSlot(IndustrialTankTile.CONTAINER_OUT_SLOT).getCount());
     }
 }

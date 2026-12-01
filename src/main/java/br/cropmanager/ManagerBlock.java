@@ -121,6 +121,9 @@ public final class ManagerBlock extends Block {
     }
     @Override public void breakBlock(World world, BlockPos pos, IBlockState state) {
         TileEntity tile = world.getTileEntity(pos);
+        if (!world.isRemote && kind == 9 && tile instanceof WeedExFabricatorTile) {
+            ((WeedExFabricatorTile) tile).unformOnBreak();
+        }
         if (!world.isRemote && tile instanceof FarmTile && !(tile instanceof ManagerTile && ((ManagerTile) tile).migrating))
             ((FarmTile) tile).dropContents();
         super.breakBlock(world, pos, state);
@@ -130,8 +133,26 @@ public final class ManagerBlock extends Block {
         TileEntity tile = world.getTileEntity(pos);
         return kind == 3 && tile instanceof MonitorTile && ((MonitorTile)tile).signal > 0 ? ((MonitorTile)tile).signal : 0;
     }
-    @Override public boolean isFullCube(IBlockState state) { return kind != 8 && kind != 12; }
-    @Override public boolean isOpaqueCube(IBlockState state) { return kind != 8 && kind != 12; }
+    @Override public boolean isFullCube(IBlockState state) { return kind != 8 && kind != 12 && kind != 14; }
+    @Override public boolean isOpaqueCube(IBlockState state) { return kind != 8 && kind != 9 && kind != 12 && kind != 14; }
+    @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
+    @Override public net.minecraft.util.BlockRenderLayer getRenderLayer() {
+        return kind == 14 ? net.minecraft.util.BlockRenderLayer.CUTOUT : super.getRenderLayer();
+    }
+    @Override public int getLightValue(IBlockState state, net.minecraft.world.IBlockAccess world, BlockPos pos) {
+        if (kind == 14) return state.getValue(ACTIVE) ? 12 : 4;
+        return super.getLightValue(state, world, pos);
+    }
+    @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
+    @Override public boolean shouldSideBeRendered(IBlockState blockState, net.minecraft.world.IBlockAccess blockAccess, BlockPos pos, EnumFacing side) {
+        if (kind == 9) {
+            TileEntity tile = blockAccess.getTileEntity(pos);
+            if (tile instanceof WeedExFabricatorTile && ((WeedExFabricatorTile) tile).isFormed()) {
+                return false;
+            }
+        }
+        return super.shouldSideBeRendered(blockState, blockAccess, pos, side);
+    }
     @Override public net.minecraft.util.math.AxisAlignedBB getBoundingBox(IBlockState state, net.minecraft.world.IBlockAccess world, BlockPos pos) {
         if (kind != 12) return FULL_BLOCK_AABB;
         IBlockState actual = getActualState(state, world, pos);

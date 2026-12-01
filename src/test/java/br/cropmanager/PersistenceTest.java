@@ -1,26 +1,48 @@
 package br.cropmanager;
 
+import ic2.core.ref.FluidName;
+import java.lang.reflect.Field;
 import net.minecraft.init.Bootstrap;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
+import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
 /** Uses real Minecraft/Forge objects; does not assert that a game was launched. */
 public class PersistenceTest {
-    @BeforeClass public static void bootstrapVanilla() {
+    private static Field weedExInstanceField;
+    private static Fluid previousWeedExFluid;
+
+    @BeforeClass public static void bootstrapVanilla() throws ReflectiveOperationException {
         Bootstrap.register();
         if (!net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.containsKey(CropManager.WIRELESS_EU.getRegistryName())) {
             net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.register(CropManager.WIRELESS_EU);
+        }
+        TestCapabilityHelper.ensureFluidCapabilities();
+        weedExInstanceField = FluidName.class.getDeclaredField("instance");
+        weedExInstanceField.setAccessible(true);
+        previousWeedExFluid = (Fluid) weedExInstanceField.get(FluidName.weed_ex);
+        if (!FluidName.weed_ex.hasInstance()) {
+            Fluid weedEx = FluidRegistry.getFluid("ic2weed_ex");
+            if (weedEx == null) {
+                weedEx = new Fluid("ic2weed_ex",
+                        new ResourceLocation("ic2", "blocks/fluid/weed_ex_still"),
+                        new ResourceLocation("ic2", "blocks/fluid/weed_ex_flow"));
+                FluidRegistry.registerFluid(weedEx);
+            }
+            FluidName.weed_ex.setInstance(weedEx);
         }
         TileEntity.register("cropmanager:crop_manager", ManagerTile.class);
         TileEntity.register("cropmanager:advanced_crop_manager", AdvancedManagerTile.class);
@@ -29,6 +51,12 @@ public class PersistenceTest {
         }
         TileEntity.register("cropmanager:electric_composter", ComposterTile.class);
         TileEntity.register("cropmanager:weed_ex_fabricator", WeedExFabricatorTile.class);
+    }
+
+    @AfterClass public static void restoreVanilla() throws ReflectiveOperationException {
+        if (weedExInstanceField != null) {
+            weedExInstanceField.set(FluidName.weed_ex, previousWeedExFluid);
+        }
     }
 
     @Test public void restoresEnergyFluidsOutputsSettingsAndPendingProducts() {
@@ -140,12 +168,33 @@ public class PersistenceTest {
 
         WeedExFabricatorTile migrated = new WeedExFabricatorTile();
         migrated.readFromNBT(tag);
-        assertEquals(12, migrated.inventory.getStackInSlot(WeedExFabricatorTile.REDSTONE).getCount());
-        assertEquals(4, migrated.inventory.getStackInSlot(WeedExFabricatorTile.BOTTLE_IN).getCount());
+        assertTrue(migrated.inventory.getStackInSlot(WeedExFabricatorTile.REDSTONE).isEmpty());
+        assertTrue(migrated.inventory.getStackInSlot(WeedExFabricatorTile.BOTTLE_IN).isEmpty());
         assertEquals(1, migrated.inventory.getStackInSlot(WeedExFabricatorTile.CONTAINER_OUT).getCount());
         NBTTagCompound savedAgain = migrated.writeToNBT(new NBTTagCompound());
-        assertEquals(1, savedAgain.getTagList("LegacyDrops", 10).tagCount());
-        assertEquals(3, new ItemStack(savedAgain.getTagList("LegacyDrops", 10).getCompoundTagAt(0)).getCount());
+        assertEquals(3, savedAgain.getTagList("LegacyDrops", 10).tagCount());
+        ItemStack drop0 = new ItemStack(savedAgain.getTagList("LegacyDrops", 10).getCompoundTagAt(0));
+        ItemStack drop1 = new ItemStack(savedAgain.getTagList("LegacyDrops", 10).getCompoundTagAt(1));
+        ItemStack drop2 = new ItemStack(savedAgain.getTagList("LegacyDrops", 10).getCompoundTagAt(2));
+        assertEquals(Items.SPIDER_EYE, drop0.getItem());
+        assertEquals(3, drop0.getCount());
+        assertEquals(Items.REDSTONE, drop1.getItem());
+        assertEquals(12, drop1.getCount());
+        assertEquals(Items.GLASS_BOTTLE, drop2.getItem());
+        assertEquals(4, drop2.getCount());
+
+        ItemStackHandler legacyNine = new ItemStackHandler(9);
+        legacyNine.setStackInSlot(WeedExFabricatorTile.REDSTONE, new ItemStack(Items.REDSTONE, 8));
+        NBTTagCompound nineTag = new WeedExFabricatorTile().writeToNBT(new NBTTagCompound());
+        nineTag.setTag("Inventory", legacyNine.serializeNBT());
+        WeedExFabricatorTile migratedNine = new WeedExFabricatorTile();
+        migratedNine.readFromNBT(nineTag);
+        assertTrue(migratedNine.inventory.getStackInSlot(WeedExFabricatorTile.REDSTONE).isEmpty());
+        NBTTagCompound nineSaved = migratedNine.writeToNBT(new NBTTagCompound());
+        assertEquals(1, nineSaved.getTagList("LegacyDrops", 10).tagCount());
+        ItemStack droppedNine = new ItemStack(nineSaved.getTagList("LegacyDrops", 10).getCompoundTagAt(0));
+        assertEquals(Items.REDSTONE, droppedNine.getItem());
+        assertEquals(8, droppedNine.getCount());
     }
 
     @Test public void monitorSnapshotsManagerOutputSlotsAndRespectsWirelessRateLimit() {
@@ -167,7 +216,7 @@ public class PersistenceTest {
         // Verify Weed-Ex mixer slot layout invariants (9 slots: redstone at 0, output at 3, upgrades at 4..7, battery at 8)
         WeedExFabricatorTile mixer = new WeedExFabricatorTile();
         assertEquals(9, mixer.inventory.getSlots());
-        assertTrue(mixer.inventory.isItemValid(WeedExFabricatorTile.REDSTONE, new ItemStack(Items.REDSTONE)));
+        assertFalse(mixer.inventory.isItemValid(WeedExFabricatorTile.REDSTONE, new ItemStack(Items.REDSTONE)));
         assertFalse(mixer.inventory.isItemValid(WeedExFabricatorTile.REDSTONE, new ItemStack(Items.SPIDER_EYE)));
         assertFalse(mixer.inventory.isItemValid(WeedExFabricatorTile.CONTAINER_OUT, new ItemStack(Items.BUCKET)));
     }

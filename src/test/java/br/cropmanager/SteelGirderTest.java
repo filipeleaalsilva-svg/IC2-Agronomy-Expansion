@@ -9,8 +9,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import net.minecraft.block.state.BlockFaceShape;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Bootstrap;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
@@ -36,6 +40,27 @@ public class SteelGirderTest {
         assertTrue(box.minX >= 0.0D && box.maxX <= 1.0D && box.minZ >= 0.0D && box.maxZ <= 1.0D);
         assertEquals(box.minX, 1.0D - box.maxX, 1.0E-9);
         assertEquals(box.minZ, 1.0D - box.maxZ, 1.0E-9);
+    }
+
+    @Test
+    public void timberSteelGirderRegistrationShapeAndFaces() {
+        DecorativeBlock girder = CropManager.TIMBER_STEEL_GIRDER;
+        assertNotNull(girder);
+        assertEquals("cropmanager:timber_steel_girder", girder.getRegistryName().toString());
+        assertEquals("tile.cropmanager.timber_steel_girder", girder.getTranslationKey());
+
+        IBlockState state = girder.getDefaultState();
+        assertFalse(girder.isOpaqueCube(state));
+        assertFalse(girder.isFullCube(state));
+        assertEquals(DecorativeBlock.GIRDER_BOUNDS, girder.getBoundingBox(state, null, BlockPos.ORIGIN));
+        for (EnumFacing face : EnumFacing.values()) {
+            assertEquals(BlockFaceShape.UNDEFINED, girder.getBlockFaceShape(null, state, BlockPos.ORIGIN, face));
+        }
+
+        DecorativeBlock constructed = new DecorativeBlock(DecorativeBlock.Kind.TIMBER_STEEL_GIRDER);
+        assertEquals("cropmanager:timber_steel_girder", constructed.getRegistryName().toString());
+        assertFalse(constructed.isOpaqueCube(constructed.getDefaultState()));
+        assertFalse(constructed.isFullCube(constructed.getDefaultState()));
     }
 
     @Test

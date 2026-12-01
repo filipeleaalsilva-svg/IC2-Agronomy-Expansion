@@ -103,6 +103,7 @@ public final class GrinChainTest {
         registerTile("cropmanager:grin_grinder", GrinGrinderTile.class);
         registerTile("cropmanager:grin_extractor", GrinExtractorTile.class);
         registerTile("cropmanager:weed_ex_fabricator", WeedExFabricatorTile.class);
+        registerTile("cropmanager:storage_casing", StorageCasingTile.class);
         registerTile("cropmanager:thermal_pipe", ThermalPipeTile.class);
 
         registerItemIfMissing(CropManager.GRINDING_BLADE);
@@ -245,6 +246,21 @@ public final class GrinChainTest {
             tile.onLoad();
             return tile;
         }
+    }
+
+    private static WeedExFabricatorTile placeFormedMixer(SimulatedWorld sim, BlockPos controllerPos, EnumFacing front) {
+        WeedExFabricatorTile mixer = sim.place(controllerPos, CropManager.WEED_EX_FABRICATOR, new WeedExFabricatorTile());
+        sim.states.put(controllerPos, CropManager.WEED_EX_FABRICATOR.getDefaultState().withProperty(ManagerBlock.FACING, front));
+        for (int x = 0; x < 2; x++) {
+            for (int z = 0; z < 3; z++) {
+                for (int y = 0; y < 3; y++) {
+                    if (x == 0 && z == 0 && y == 0) continue;
+                    BlockPos cellPos = IndustrialMixerStructure.cell(controllerPos, front, x, z, y);
+                    sim.place(cellPos, CropManager.INDUSTRIAL_MIXER_CASING, new StorageCasingTile());
+                }
+            }
+        }
+        return mixer;
     }
 
     private static EntityPlayer mockPlayer(World world) {
@@ -769,11 +785,37 @@ public final class GrinChainTest {
     @Test
     public void fullGrinChainProducesWeedExWithoutHeat() throws Exception {
         SimulatedWorld sim = new SimulatedWorld();
+        BlockPos grinderPos = new BlockPos(10, 64, 0);
         BlockPos extractorPos = new BlockPos(12, 64, 0);
         BlockPos mixerPos = new BlockPos(14, 64, 0);
 
+        GrinGrinderTile grinder = sim.place(grinderPos, CropManager.GRIN_GRINDER, new GrinGrinderTile());
         GrinExtractorTile extractor = sim.place(extractorPos, CropManager.GRIN_EXTRACTOR, new GrinExtractorTile());
-        WeedExFabricatorTile mixer = sim.place(mixerPos, CropManager.WEED_EX_FABRICATOR, new WeedExFabricatorTile());
+
+        // Stage 1: Redstone Diluter (GrinGrinderTile) turns 2 Redstone + 250 mB Water into 250 mB Diluted Redstone.
+        IItemHandler grinderItems = grinder.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.UP);
+        IFluidHandler grinderFluids = grinder.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, EnumFacing.NORTH);
+        assertTrue(grinderItems.insertItem(0, new ItemStack(Items.REDSTONE, 2), false).isEmpty());
+        assertEquals(GrinGrinderTile.BATCH,
+                grinderFluids.fill(new FluidStack(FluidRegistry.WATER, GrinGrinderTile.BATCH), true));
+        grinder.energy.setEnergyStored(grinder.euPerTick * grinder.workTicks);
+
+        for (int i = 0; i < grinder.workTicks; i++) {
+            grinder.update();
+        }
+        assertTrue(sim.world.getBlockState(grinderPos).getValue(ManagerBlock.ACTIVE));
+        grinder.update();
+        assertFalse(sim.world.getBlockState(grinderPos).getValue(ManagerBlock.ACTIVE));
+        assertTrue(grinder.inventory.getStackInSlot(0).isEmpty());
+        assertEquals(0, grinder.water.getFluidAmount());
+        assertEquals(0.0, grinder.getEnergy(), 0.0);
+
+        FluidStack dilutedRedstone = grinder.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, EnumFacing.DOWN)
+                .drain(GrinGrinderTile.BATCH, true);
+        assertNotNull(dilutedRedstone);
+        assertEquals(CropManager.DILUTED_REDSTONE, dilutedRedstone.getFluid());
+        assertEquals(GrinGrinderTile.BATCH, dilutedRedstone.amount);
+        assertEquals(0, grinder.diluted.getFluidAmount());
 
         ItemStack powder = new ItemStack(grinPowderItem);
 
@@ -803,7 +845,26 @@ public final class GrinChainTest {
         assertEquals(ManagerConfig.extractorExtractPerRecipe, grinExtract.amount);
         assertEquals(0, extractor.extract.getFluidAmount());
 
-        // Stage 3: Weed-Ex Mixer turns Grin Extract + Redstone into Weed-Ex with zero heat sources.
+        // Stage 3: Unformed Industrial Mixer stalls without spending EU.
+        WeedExFabricatorTile unformedMixer = sim.place(mixerPos, CropManager.WEED_EX_FABRICATOR, new WeedExFabricatorTile());
+        assertEquals(3, unformedMixer.energy.getSinkTier());
+        IFluidHandler unformedFluids = unformedMixer.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, EnumFacing.UP);
+        assertEquals(GrinGrinderTile.BATCH, unformedFluids.fill(dilutedRedstone.copy(), true));
+        assertEquals(ManagerConfig.fabricatorExtractPerRecipe, unformedFluids.fill(grinExtract.copy(), true));
+        double unformedEu = unformedMixer.euPerTick * unformedMixer.workTicks;
+        unformedMixer.energy.setEnergyStored(unformedEu);
+        unformedMixer.update();
+        assertFalse(unformedMixer.isFormed());
+        assertEquals("weedex_structure", unformedMixer.condition);
+        assertEquals(0, unformedMixer.progress);
+        assertEquals(unformedEu, unformedMixer.getEnergy(), 0.0);
+
+        // Form 2x3x3 Industrial Mixer and produce Weed-Ex from Diluted Redstone + Grin Extract.
+        WeedExFabricatorTile mixer = placeFormedMixer(sim, mixerPos, EnumFacing.NORTH);
+        assertEquals(3, mixer.energy.getSinkTier());
+        mixer.update();
+        assertTrue(mixer.isFormed());
+
         EntityPlayer player = mockPlayer(sim.world);
         EquipmentContainer mixerContainer = new EquipmentContainer(new InventoryPlayer(player), mixer);
         assertFalse(mixer.shouldRefresh(sim.world, mixerPos,
@@ -813,9 +874,8 @@ public final class GrinChainTest {
         assertTrue(mixerContainer.canInteractWith(player));
 
         IFluidHandler mixerFluidsIn = mixer.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, EnumFacing.UP);
-        IItemHandler mixerItems = mixer.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.NORTH);
+        assertEquals(GrinGrinderTile.BATCH, mixerFluidsIn.fill(dilutedRedstone, true));
         assertEquals(ManagerConfig.fabricatorExtractPerRecipe, mixerFluidsIn.fill(grinExtract, true));
-        assertTrue(mixerItems.insertItem(WeedExFabricatorTile.REDSTONE, new ItemStack(Items.REDSTONE), false).isEmpty());
         mixer.energy.setEnergyStored(mixer.euPerTick * mixer.workTicks);
 
         for (int i = 0; i < mixer.workTicks; i++) {
@@ -827,7 +887,7 @@ public final class GrinChainTest {
         assertFalse(sim.world.getBlockState(mixerPos).getValue(ManagerBlock.ACTIVE));
         assertTrue(mixerContainer.canInteractWith(player));
 
-        assertTrue(mixer.inventory.getStackInSlot(WeedExFabricatorTile.REDSTONE).isEmpty());
+        assertEquals(0, mixer.diluted.getFluidAmount());
         assertEquals(0, mixer.extract.getFluidAmount());
         assertEquals(0.0, mixer.getEnergy(), 0.0);
         assertEquals(ManagerConfig.fabricatorWeedPerRecipe, mixer.weed.getFluidAmount());
@@ -838,5 +898,41 @@ public final class GrinChainTest {
         assertEquals(FluidName.weed_ex.getInstance(), weedExOut.getFluid());
         assertEquals(ManagerConfig.fabricatorWeedPerRecipe, weedExOut.amount);
         assertEquals(0, mixer.weed.getFluidAmount());
+
+        // Breaking 1 casing unforms immediately; update tag syncs formed state.
+        assertTrue(mixer.getUpdateTag().getBoolean("Formed"));
+        WeedExFabricatorTile syncedClient = new WeedExFabricatorTile();
+        syncedClient.handleUpdateTag(mixer.getUpdateTag());
+        assertTrue(syncedClient.isFormed());
+
+        mixer.casingBroken(IndustrialMixerStructure.cell(mixerPos, EnumFacing.NORTH, 1, 0, 0));
+        assertFalse(mixer.isFormed());
+        assertFalse(mixer.getUpdateTag().getBoolean("Formed"));
+
+        // NBT round-trip (DilutedTank + formed), GUI state sync (Diluted, DilutedCapacity), and NaN EU recovery.
+        mixer.diluted.fill(new FluidStack(CropManager.DILUTED_REDSTONE, 500), true);
+        mixer.energy.setEnergyStored(1234.0);
+        NBTTagCompound savedMixer = mixer.writeToNBT(new NBTTagCompound());
+        WeedExFabricatorTile restoredMixer = new WeedExFabricatorTile();
+        restoredMixer.readFromNBT(savedMixer);
+        assertEquals(500, restoredMixer.diluted.getFluidAmount());
+        assertFalse(restoredMixer.isFormed());
+        assertEquals(1234.0, restoredMixer.getEnergy(), 0.0);
+
+        NBTTagCompound gui = mixer.guiState();
+        assertEquals(500, gui.getInteger("Diluted"));
+        assertEquals(mixer.diluted.getCapacity(), gui.getInteger("DilutedCapacity"));
+        WeedExFabricatorTile guiClient = new WeedExFabricatorTile();
+        guiClient.acceptGuiState(gui);
+        assertEquals(500, guiClient.diluted.getFluidAmount());
+        assertEquals(mixer.diluted.getCapacity(), guiClient.diluted.getCapacity());
+
+        for (double invalid : new double[] {Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY}) {
+            NBTTagCompound corrupt = mixer.writeToNBT(new NBTTagCompound());
+            corrupt.getCompoundTag("IC2BasicSink").setDouble("energy", invalid);
+            WeedExFabricatorTile fixed = new WeedExFabricatorTile();
+            fixed.readFromNBT(corrupt);
+            assertEquals(0.0, fixed.getEnergy(), 0.0);
+        }
     }
 }
