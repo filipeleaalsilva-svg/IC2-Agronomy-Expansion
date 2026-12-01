@@ -1,12 +1,14 @@
 [English](README.md) | **Português (PT-BR)** | [Wiki Oficial](https://github.com/filipeleaalsilva-svg/IC2-Agronomy-Expansion/wiki)
 
-# IC2: Agronomy Expansion 0.5.0-alpha11
+# IC2: Agronomy Expansion 0.5.0-alpha12
 
 Addon para **Minecraft 1.12.2** e **IndustrialCraft 2 Experimental (`2.8.222-ex112`)**. Reúne automação agrícola avançada, monitoramento remoto, processamento de Weed-Ex e compostagem, análise e armazenamento indexado de sementes IC2, logística de fluidos/grãos em multibloco, polinização e uma linha própria de cultivos e fertilizantes.
 
 ---
 
 ## Início Rápido (Desenvolvimento e Testes)
+
+O código e os recursos ficam em `src/`, as ferramentas de build em `scripts/build/`, a arte-fonte em `art_src/`, os pacotes de recursos em `resourcepack/` e a documentação em `docs/`. As dependências locais ficam em `libs/`. O Gradle gera `build/` e os pacotes de entrega ficam em `dist/`.
 
 O projeto usa **Gradle 9.7.0** com **RetroFuturaGradle 2.0.3** (alvo de bytecode Java 8). O Gradle 9.7 exige **Java 17 ou superior** para executar o daemon, enquanto o código do mod é compilado para Java 8.
 
@@ -21,15 +23,15 @@ $env:GRADLE_USER_HOME = "$PWD\.gradle-home"
 
 # Compilar JAR principal e JAR de testes de runtime (Cleanroom)
 .\gradlew.bat build reobfRuntimeTests
-py tools\verify_artifact.py
+py scripts\build\verify_artifact.py
 ```
 
 ---
 
 ## Instalação e Atualização
 
-1. Copie **somente** `IC2-Agronomy-Expansion-0.5.0-alpha11.jar` para a pasta `mods/` (não instale o JAR de `runtime-tests`).
-2. Cliente e servidor devem usar exatamente a mesma versão (`acceptableRemoteVersions = [0.5.0-alpha11]`).
+1. Copie **somente** `IC2-Agronomy-Expansion-0.5.0-alpha12.jar` para a pasta `mods/` (não instale o JAR de `runtime-tests`).
+2. Cliente e servidor devem usar exatamente a mesma versão (`acceptableRemoteVersions = [0.5.0-alpha12]`).
 3. **IndustrialCraft 2 Experimental (`2.8.222-ex112`)** é obrigatório (integração opcional com **HEI/JEI**).
 4. A interface clara clássica do IC2 é o padrão do JAR. Para usar o tema escuro (`#1C1C1D`), coloque o Resource Pack opcional `IC2-Agronomy-Expansion-GUI-Dark-0.5.0-alpha11.zip` (`pack_format: 3`, 20 texturas de interface remapeadas) na pasta `resourcepacks/` — a cor do texto se adapta automaticamente à luminosidade do fundo carregado.
 
