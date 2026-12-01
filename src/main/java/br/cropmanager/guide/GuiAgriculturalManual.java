@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.List;
 
 import br.cropmanager.CropManager;
+import br.cropmanager.FarmGuiStyle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
@@ -25,19 +26,7 @@ import org.lwjgl.input.Mouse;
 
 @SideOnly(Side.CLIENT)
 public final class GuiAgriculturalManual extends GuiScreen {
-    private static final ResourceLocation BOOK = new ResourceLocation(CropManager.ID, "textures/gui/guide_book.png");
     private static final ResourceLocation PORTABLE_LINK = new ResourceLocation(CropManager.ID, "portable_database_link");
-    private static final int BOOK_WIDTH = 290;
-    private static final int BOOK_HEIGHT = 180;
-    private static final int INK = 0xFFE2E4E6;
-    private static final int ACCENT = 0xFF73D17F;
-    private static final int MUTED = 0xFF8A8E94;
-    private static final int HOVER_BG = 0x3373D17F;
-    private static final int ROWS_PER_PAGE = 6;
-    private static final int TEXT_LINES = 8;
-    private static final int GRID_X = 169;
-    private static final int GRID_Y = 73;
-    private static final int OUTPUT_X = GRID_X + 89;
 
     private final List<Page> history = new ArrayList<>();
     private int historyIndex;
@@ -58,14 +47,15 @@ public final class GuiAgriculturalManual extends GuiScreen {
     }
 
     @Override public void initGui() {
-        zoom = Math.min(1, Math.min((width - 8f) / BOOK_WIDTH, (height - 8f) / BOOK_HEIGHT));
-        left = Math.round((width - BOOK_WIDTH * zoom) / 2);
-        top = Math.round((height - BOOK_HEIGHT * zoom) / 2);
-        search = new GuiTextField(0, fontRenderer, 165, 14, 94, 11);
+        zoom = Math.min(1, Math.min((width - 8f) / ManualLayout.BOOK_WIDTH, (height - 8f) / ManualLayout.BOOK_HEIGHT));
+        left = Math.round((width - ManualLayout.BOOK_WIDTH * zoom) / 2);
+        top = Math.round((height - ManualLayout.BOOK_HEIGHT * zoom) / 2);
+        search = new GuiTextField(0, fontRenderer, 158, 136, 100, 10);
         search.setEnableBackgroundDrawing(false);
-        search.setTextColor(0xFFE6E6E6);
+        search.setTextColor(inkColor());
         search.setMaxStringLength(64);
         search.setText(page().query == null ? "" : page().query);
+        syncSearchBounds();
         Keyboard.enableRepeatEvents(true);
     }
 
@@ -85,12 +75,13 @@ public final class GuiAgriculturalManual extends GuiScreen {
         drawDefaultBackground();
         int x = localX(mouseX);
         int y = localY(mouseY);
+        search.setTextColor(inkColor());
+        syncSearchBounds();
 
         GlStateManager.pushMatrix();
         GlStateManager.translate(left, top, 0);
         GlStateManager.scale(zoom, zoom, 1);
-        texture(0, 0, 0, 0, BOOK_WIDTH, BOOK_HEIGHT);
-        drawNavigation(x, y);
+        texture(0, 0, 0, 0, ManualLayout.BOOK_WIDTH, ManualLayout.BOOK_HEIGHT);
         if (page().entry == null) {
             drawIndex(x, y);
         } else {
@@ -98,121 +89,153 @@ public final class GuiAgriculturalManual extends GuiScreen {
         }
         GlStateManager.popMatrix();
 
+        drawTooltips(x, y, mouseX, mouseY);
+    }
+
+    private void drawTooltips(int x, int y, int mouseX, int mouseY) {
         ItemStack stack = stackAt(x, y);
         if (!stack.isEmpty()) {
             renderToolTip(stack, mouseX, mouseY);
-        } else if (inside(x, y, 71, 11, 26, 14)) {
-            drawHoveringText(tr("back"), mouseX, mouseY);
-        } else if (inside(x, y, 101, 11, 26, 14)) {
-            drawHoveringText(tr("forward"), mouseX, mouseY);
-        } else if (inside(x, y, 8, 30, 132, 20)) {
-            int tab = (x - 8) / 22;
-            List<ManualCategory> categories = ManualRegistry.getCategories();
-            if (tab < categories.size()) {
-                drawHoveringText(I18n.format(categories.get(tab).getTitleKey()), mouseX, mouseY);
+            return;
+        }
+        if (isHome()) {
+            int catIndex = ManualLayout.homeCategoryAt(x, y, ManualRegistry.getCategories().size());
+            if (catIndex >= 0) {
+                drawHoveringText(I18n.format(ManualRegistry.getCategories().get(catIndex).getTitleKey()), mouseX, mouseY);
+            } else if (history.size() > 1 && inside(x, y, 14, 154, 20, 13)) {
+                drawHoveringText(tr("back"), mouseX, mouseY);
+            } else if (history.size() > 1 && inside(x, y, 38, 154, 20, 13)) {
+                drawHoveringText(tr("forward"), mouseX, mouseY);
             }
+            return;
         }
-    }
-
-    private void drawNavigation(int x, int y) {
-        button(10, 11, 56, tr("home"), true, x, y);
-        button(71, 11, 26, "<", historyIndex > 0, x, y);
-        button(101, 11, 26, ">", historyIndex + 1 < history.size(), x, y);
-        search.drawTextBox();
-        if (!search.isFocused() && search.getText().isEmpty()) {
-            label(tr("search"), 166, 14, 92, MUTED);
-        } else if (!search.getText().isEmpty()) {
-            boolean hoverClear = inside(x, y, 260, 12, 10, 12);
-            label("x", 263, 14, 10, hoverClear ? ACCENT : MUTED);
-        }
-        List<ManualCategory> categories = ManualRegistry.getCategories();
-        Page current = page();
-        String activeCategory = current.entry != null ? current.entry.getCategoryId()
-                : current.category == null ? null : current.category.getId();
-        for (int i = 0; i < categories.size(); i++) {
-            ManualCategory category = categories.get(i);
-            int tabX = 8 + 22 * i;
-            texture(tabX, 29, category.getId().equals(activeCategory) ? 0 : 34, 199, 22, 23);
-            drawItem(category.getIcon(), tabX + 3, 32);
+        if (inside(x, y, 63, 12, 18, 13)) {
+            drawHoveringText(tr("back"), mouseX, mouseY);
+        } else if (inside(x, y, 84, 12, 18, 13)) {
+            drawHoveringText(tr("forward"), mouseX, mouseY);
         }
     }
 
     private void drawIndex(int x, int y) {
         Page current = page();
-        boolean home = current.category == null && current.query == null;
-        if (home) {
-            label(tr("contents"), 10, 56, 122, ACCENT);
-            label(tr("search"), 157, 56, 122, ACCENT);
-            List<ManualCategory> categories = ManualRegistry.getCategories();
-            for (int i = 0; i < categories.size(); i++) {
-                int rowY = 70 + i * 15;
-                if (inside(x, y, 9, rowY, 124, 14)) drawRect(9, rowY, 133, rowY + 14, HOVER_BG);
-                drawMiniItem(categories.get(i).getIcon(), 11, rowY + 1);
-                label(I18n.format(categories.get(i).getTitleKey()), 26, rowY + 3, 105, INK);
-            }
-            drawWrapped(tr("index_help"), 157, 71, 119, 0, TEXT_LINES);
+        if (isHome()) {
+            drawHome(x, y);
+            return;
+        }
+        drawTopNav(x, y);
+        drawSearchBox(x, y, 156, 13, 114);
+        String heading = current.category == null ? tr("search") : I18n.format(current.category.getTitleKey());
+        centeredLabel(heading, ManualLayout.LEFT_PAGE_X, 30, ManualLayout.PAGE_WIDTH, accentColor());
+        divider(16, 41);
+        divider(156, 41);
+
+        List<ManualEntry> entries = entries(current);
+        if (entries.isEmpty()) {
+            drawWrapped(tr("no_results"), ManualLayout.LEFT_PAGE_X, ManualLayout.LIST_Y + 4,
+                    ManualLayout.PAGE_WIDTH, 0, 3, mutedColor());
             maxScroll = 0;
             return;
         }
-        label(current.category == null ? tr("search") : I18n.format(current.category.getTitleKey()),
-                10, 56, 124, ACCENT);
-        List<ManualEntry> entries = entries(current);
-        if (entries.isEmpty()) {
-            label(tr("no_results"), 10, 74, 122, INK);
-        }
-        int pageSize = 2 * ROWS_PER_PAGE;
-        maxScroll = Math.max(0, (entries.size() - 1) / pageSize);
-        for (int i = 0; i < pageSize && scroll * pageSize + i < entries.size(); i++) {
-            ManualEntry entry = entries.get(scroll * pageSize + i);
-            int colX = i < ROWS_PER_PAGE ? 9 : 156;
-            int rowY = 69 + (i % ROWS_PER_PAGE) * 14;
-            if (inside(x, y, colX, rowY, 124, 14)) drawRect(colX, rowY, colX + 124, rowY + 14, HOVER_BG);
+        int pageSize = 2 * ManualLayout.ROWS_PER_PAGE;
+        maxScroll = ManualLayout.pageCount(entries.size(), pageSize) - 1;
+        scroll = ManualLayout.clampPage(scroll, entries.size(), pageSize);
+        int start = ManualLayout.pageStart(scroll, pageSize);
+        for (int i = 0; i < pageSize && start + i < entries.size(); i++) {
+            ManualEntry entry = entries.get(start + i);
+            int colX = i < ManualLayout.ROWS_PER_PAGE ? ManualLayout.LEFT_PAGE_X : ManualLayout.RIGHT_PAGE_X;
+            int rowY = ManualLayout.LIST_Y + (i % ManualLayout.ROWS_PER_PAGE) * ManualLayout.LIST_ROW_H;
+            if (inside(x, y, colX, rowY, ManualLayout.PAGE_WIDTH, ManualLayout.LIST_ROW_H)) {
+                drawRect(colX, rowY, colX + ManualLayout.PAGE_WIDTH, rowY + ManualLayout.LIST_ROW_H, hoverBg());
+            }
             drawMiniItem(entry.getDisplayStack(), colX + 2, rowY + 1);
-            label(I18n.format(entry.getTitleKey()), colX + 17, rowY + 3, 105, INK);
+            label(I18n.format(entry.getTitleKey()), colX + 17, rowY + 3, ManualLayout.PAGE_WIDTH - 19, inkColor());
         }
         if (maxScroll > 0) {
-            button(156, 158, 22, "<", scroll > 0, x, y);
-            label(tr("recipe_index", scroll + 1, maxScroll + 1), 182, 161, 68, ACCENT);
-            button(253, 158, 22, ">", scroll < maxScroll, x, y);
+            drawPager(156, 154, 118, scroll, maxScroll, x, y);
         }
     }
 
-    private void drawEntry(ManualEntry entry, int x, int y) {
-        drawItem(entry.getDisplayStack(), 10, 55);
-        drawWrapped(I18n.format(entry.getTitleKey()), 30, 54, 102, 0, 2);
-        String description = I18n.format(entry.getDescKey()) + "\n\n" + I18n.format(entry.getInfoKey());
-        List<String> lines = fontRenderer.listFormattedStringToWidth(description, 121);
-        maxScroll = Math.max(0, lines.size() - TEXT_LINES);
-        drawLines(lines, 10, 77, scroll, TEXT_LINES);
-        if (maxScroll > 0) {
-            button(10, 157, 22, "<", scroll > 0, x, y);
-            label((scroll + 1) + " / " + (maxScroll + 1), 36, 160, 62, ACCENT);
-            button(107, 157, 22, ">", scroll < maxScroll, x, y);
+    private void drawHome(int x, int y) {
+        // Left page: title ribbon + introduction filling the page
+        texture(-4, 14, 0, 200, 142, 28);
+        centeredLabel("Crop Manager", 4, 18, 122, 0xFFF5D36A);
+        centeredLabel(tr("subtitle"), 4, 29, 122, 0xFFE2C887);
+        drawWrapped(tr("index_help"), ManualLayout.LEFT_PAGE_X, 50, ManualLayout.PAGE_WIDTH, 0, 10, inkColor());
+        if (history.size() > 1) {
+            button(14, 154, 20, "<", historyIndex > 0, x, y);
+            button(38, 154, 20, ">", historyIndex + 1 < history.size(), x, y);
         }
+
+        // Right page: "Categories" heading between dividers + 3x2 icon grid + search box
+        centeredLabel(tr("contents"), ManualLayout.RIGHT_PAGE_X, 16, ManualLayout.PAGE_WIDTH, accentColor());
+        divider(156, 28);
+        List<ManualCategory> categories = ManualRegistry.getCategories();
+        int hovered = ManualLayout.homeCategoryAt(x, y, categories.size());
+        for (int i = 0; i < categories.size(); i++) {
+            int col = i % ManualLayout.CAT_COLS;
+            int row = i / ManualLayout.CAT_COLS;
+            int cellX = ManualLayout.CAT_GRID_X + col * ManualLayout.CAT_CELL_W;
+            int cellY = ManualLayout.CAT_GRID_Y + row * ManualLayout.CAT_CELL_H;
+            if (i == hovered) {
+                drawRect(cellX + 2, cellY + 2, cellX + ManualLayout.CAT_CELL_W - 2,
+                        cellY + ManualLayout.CAT_CELL_H - 2, hoverBg());
+            }
+            drawItem(categories.get(i).getIcon(), cellX + 10, cellY + 9);
+        }
+        divider(156, 118);
+        drawSearchBox(x, y, 158, 134, 114);
+        maxScroll = 0;
+    }
+
+    private void drawEntry(ManualEntry entry, int x, int y) {
+        // Left page: compact nav + item header + divider + crafting recipe
+        drawTopNav(x, y);
+        drawItem(entry.getDisplayStack(), ManualLayout.LEFT_PAGE_X, 32);
+        drawWrapped(I18n.format(entry.getTitleKey()), ManualLayout.LEFT_PAGE_X + 20, 32,
+                ManualLayout.PAGE_WIDTH - 20, 0, 2, accentColor());
+        divider(16, 54);
 
         Arrays.fill(ingredients, ItemStack.EMPTY);
         output = ItemStack.EMPTY;
         if (recipes.isEmpty()) {
-            drawWrapped(tr("no_recipe"), 157, 74, 120, 0, 3);
-            return;
-        }
-        IRecipe recipe = recipes.get(recipeIndex);
-        label(tr("recipe_index", recipeIndex + 1, recipes.size()), 157, 56, 120, ACCENT);
-        if (PORTABLE_LINK.equals(recipe.getRegistryName())) {
-            drawWrapped(tr("portable_link"), 157, 72, 119, 0, TEXT_LINES);
-        } else if (!recipe.isDynamic()) {
-            drawRecipe(recipe);
+            drawWrapped(tr("no_recipe"), ManualLayout.LEFT_PAGE_X + 4, 78,
+                    ManualLayout.PAGE_WIDTH - 8, 0, 4, mutedColor());
         } else {
-            drawWrapped(tr("no_recipe"), 157, 74, 120, 0, 3);
+            IRecipe recipe = recipes.get(recipeIndex);
+            if (recipes.size() > 1) {
+                centeredLabel(tr("recipe_index", recipeIndex + 1, recipes.size()),
+                        ManualLayout.LEFT_PAGE_X, 63, ManualLayout.PAGE_WIDTH, mutedColor());
+            }
+            if (PORTABLE_LINK.equals(recipe.getRegistryName())) {
+                drawWrapped(tr("portable_link"), ManualLayout.LEFT_PAGE_X + 2, 70,
+                        ManualLayout.PAGE_WIDTH - 4, 0, 8, inkColor());
+            } else if (!recipe.isDynamic()) {
+                drawRecipe(recipe);
+            } else {
+                drawWrapped(tr("no_recipe"), ManualLayout.LEFT_PAGE_X + 4, 78,
+                        ManualLayout.PAGE_WIDTH - 8, 0, 4, mutedColor());
+            }
+            if (recipes.size() > 1) {
+                button(16, 154, 20, "<", recipeIndex > 0, x, y);
+                button(114, 154, 20, ">", recipeIndex + 1 < recipes.size(), x, y);
+            }
         }
-        if (recipes.size() > 1) {
-            button(156, 157, 22, "<", recipeIndex > 0, x, y);
-            button(253, 157, 22, ">", recipeIndex + 1 < recipes.size(), x, y);
+
+        // Right page: full-page readable text with clean page-by-page navigation
+        String description = I18n.format(entry.getDescKey()) + "\n\n" + I18n.format(entry.getInfoKey());
+        List<String> lines = fontRenderer.listFormattedStringToWidth(description, ManualLayout.ENTRY_TEXT_W);
+        maxScroll = ManualLayout.pageCount(lines.size(), ManualLayout.ENTRY_TEXT_LINES) - 1;
+        scroll = ManualLayout.clampPage(scroll, lines.size(), ManualLayout.ENTRY_TEXT_LINES);
+        int startLine = ManualLayout.pageStart(scroll, ManualLayout.ENTRY_TEXT_LINES);
+        drawLines(lines, ManualLayout.ENTRY_TEXT_X, ManualLayout.ENTRY_TEXT_Y,
+                startLine, ManualLayout.ENTRY_TEXT_LINES, inkColor());
+        if (maxScroll > 0) {
+            drawPager(156, 154, 118, scroll, maxScroll, x, y);
         }
     }
 
     private void drawRecipe(IRecipe recipe) {
-        texture(GRID_X, GRID_Y, 300, 0, 114, 54);
+        texture(ManualLayout.GRID_X, ManualLayout.GRID_Y, 300, 0, 114, 54);
         int variant = (int) (Minecraft.getSystemTime() / 1200 % Integer.MAX_VALUE);
         int recipeWidth = recipe instanceof IShapedRecipe ? ((IShapedRecipe) recipe).getRecipeWidth() : 3;
         if (recipeWidth >= 1 && recipeWidth <= 3) {
@@ -224,43 +247,76 @@ public final class GuiAgriculturalManual extends GuiScreen {
                 int row = i / recipeWidth;
                 ItemStack stack = matches[variant % matches.length];
                 ingredients[row * 3 + col] = stack;
-                drawItem(stack, GRID_X + 1 + col * 18, GRID_Y + 1 + row * 18);
+                drawItem(stack, ManualLayout.GRID_X + 1 + col * 18, ManualLayout.GRID_Y + 1 + row * 18);
             }
         }
         output = recipe.getRecipeOutput();
-        drawItem(output, OUTPUT_X + 4, GRID_Y + 17);
-        if (!(recipe instanceof IShapedRecipe)) label(tr("shapeless"), 157, 134, 120, ACCENT);
+        drawItem(output, ManualLayout.OUTPUT_X + 5, ManualLayout.GRID_Y + 19);
+        if (!(recipe instanceof IShapedRecipe)) {
+            centeredLabel(tr("shapeless"), ManualLayout.LEFT_PAGE_X, 136, ManualLayout.PAGE_WIDTH, mutedColor());
+        }
+    }
+
+    private void drawTopNav(int x, int y) {
+        button(14, 12, 46, tr("home"), true, x, y);
+        button(63, 12, 18, "<", historyIndex > 0, x, y);
+        button(84, 12, 18, ">", historyIndex + 1 < history.size(), x, y);
+    }
+
+    private void drawSearchBox(int x, int y, int bx, int by, int bw) {
+        drawRect(bx, by, bx + bw, by + 13, searchBorder());
+        drawRect(bx + 1, by + 1, bx + bw - 1, by + 12, searchBg());
+        search.drawTextBox();
+        if (!search.isFocused() && search.getText().isEmpty()) {
+            label(tr("search"), bx + 4, by + 3, bw - 8, mutedColor());
+        } else if (!search.getText().isEmpty()) {
+            boolean hoverClear = inside(x, y, bx + bw - 11, by + 1, 10, 11);
+            label("x", bx + bw - 8, by + 2, 8, hoverClear ? accentColor() : mutedColor());
+        }
+    }
+
+    private void drawPager(int x, int y, int w, int current, int max, int mouseX, int mouseY) {
+        button(x, y, 20, "<", current > 0, mouseX, mouseY);
+        centeredLabel(tr("recipe_index", current + 1, max + 1), x + 22, y + 3, w - 44, mutedColor());
+        button(x + w - 20, y, 20, ">", current < max, mouseX, mouseY);
+    }
+
+    private void divider(int x, int y) {
+        texture(x, y, 0, 236, 118, 7);
     }
 
     @Override protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
         int x = localX(mouseX);
         int y = localY(mouseY);
-        if (mouseButton == 0 && !search.getText().isEmpty() && inside(x, y, 260, 12, 10, 12)) {
-            search.setText("");
-            navigate(Page.home());
+        if (page().entry == null) {
+            int clearX = isHome() ? 261 : 259;
+            int clearY = isHome() ? 135 : 14;
+            if (mouseButton == 0 && !search.getText().isEmpty() && inside(x, y, clearX, clearY, 10, 11)) {
+                search.setText("");
+                navigate(Page.home());
+                return;
+            }
+            search.mouseClicked(x, y, mouseButton);
+            if (mouseButton != 0 || search.isFocused()) return;
+        } else if (mouseButton != 0) {
             return;
         }
-        search.mouseClicked(x, y, mouseButton);
-        if (mouseButton != 0 || search.isFocused()) return;
 
-        if (inside(x, y, 10, 11, 56, 14)) navigate(Page.home());
-        else if (inside(x, y, 71, 11, 26, 14)) go(-1);
-        else if (inside(x, y, 101, 11, 26, 14)) go(1);
-        else if (inside(x, y, 8, 29, 132, 23)) {
-            List<ManualCategory> categories = ManualRegistry.getCategories();
-            int tab = (x - 8) / 22;
-            if (tab < categories.size()) navigate(Page.category(categories.get(tab)));
-        } else if (page().entry != null && maxScroll > 0 && inside(x, y, 10, 157, 22, 14)) {
-            scrollBy(-1);
-        } else if (page().entry != null && maxScroll > 0 && inside(x, y, 107, 157, 22, 14)) {
-            scrollBy(1);
-        } else if (inside(x, y, 156, 157, 22, 14)) {
-            if (page().entry == null) scrollBy(-1);
-            else selectRecipe(-1);
-        } else if (inside(x, y, 253, 157, 22, 14)) {
-            if (page().entry == null) scrollBy(1);
-            else selectRecipe(1);
-        } else if (page().entry != null) {
+        if (isHome()) {
+            if (history.size() > 1 && inside(x, y, 14, 154, 20, 13)) go(-1);
+            else if (history.size() > 1 && inside(x, y, 38, 154, 20, 13)) go(1);
+            else clickIndex(x, y);
+            return;
+        }
+
+        if (inside(x, y, 14, 12, 46, 13)) navigate(Page.home());
+        else if (inside(x, y, 63, 12, 18, 13)) go(-1);
+        else if (inside(x, y, 84, 12, 18, 13)) go(1);
+        else if (page().entry != null && recipes.size() > 1 && inside(x, y, 16, 154, 20, 13)) selectRecipe(-1);
+        else if (page().entry != null && recipes.size() > 1 && inside(x, y, 114, 154, 20, 13)) selectRecipe(1);
+        else if (maxScroll > 0 && inside(x, y, 156, 154, 20, 13)) scrollBy(-1);
+        else if (maxScroll > 0 && inside(x, y, 254, 154, 20, 13)) scrollBy(1);
+        else if (page().entry != null) {
             ItemStack ingredient = stackAt(x, y);
             ManualEntry target = ingredient.isEmpty() ? null : ManualRegistry.findEntry(ingredient);
             if (target != null && target != page().entry) navigate(Page.entry(target));
@@ -271,22 +327,19 @@ public final class GuiAgriculturalManual extends GuiScreen {
 
     private void clickIndex(int x, int y) {
         Page current = page();
-        if (current.query == null && current.category == null) {
-            if (!inside(x, y, 9, 70, 124, 90)) return;
+        if (isHome()) {
             List<ManualCategory> categories = ManualRegistry.getCategories();
-            int row = (y - 70) / 15;
-            if (row < categories.size()) navigate(Page.category(categories.get(row)));
+            int catIndex = ManualLayout.homeCategoryAt(x, y, categories.size());
+            if (catIndex >= 0) navigate(Page.category(categories.get(catIndex)));
             return;
         }
-        int column = inside(x, y, 9, 69, 124, 84) ? 0 : inside(x, y, 156, 69, 124, 84) ? 1 : -1;
-        if (column < 0) return;
         List<ManualEntry> entries = entries(current);
-        int index = (scroll * 2 + column) * ROWS_PER_PAGE + (y - 69) / 14;
-        if (index < entries.size()) navigate(Page.entry(entries.get(index)));
+        int index = ManualLayout.listEntryAt(x, y, scroll, entries.size());
+        if (index >= 0) navigate(Page.entry(entries.get(index)));
     }
 
     @Override protected void keyTyped(char typedChar, int keyCode) throws IOException {
-        if (keyCode != Keyboard.KEY_ESCAPE && search.textboxKeyTyped(typedChar, keyCode)) {
+        if (page().entry == null && keyCode != Keyboard.KEY_ESCAPE && search.textboxKeyTyped(typedChar, keyCode)) {
             String query = search.getText();
             if (page().query == null && !query.isEmpty()) {
                 navigate(Page.search(query));
@@ -341,8 +394,22 @@ public final class GuiAgriculturalManual extends GuiScreen {
         results = page.query == null ? Collections.emptyList() : ManualRegistry.search(page.query, I18n::format);
         search.setText(page.query == null ? "" : page.query);
         search.setFocused(false);
+        syncSearchBounds();
         Arrays.fill(ingredients, ItemStack.EMPTY);
         output = ItemStack.EMPTY;
+    }
+
+    private void syncSearchBounds() {
+        if (search == null) return;
+        if (isHome()) {
+            search.x = 162;
+            search.y = 137;
+            search.width = 98;
+        } else {
+            search.x = 160;
+            search.y = 16;
+            search.width = 98;
+        }
     }
 
     private void rememberPosition() {
@@ -359,20 +426,20 @@ public final class GuiAgriculturalManual extends GuiScreen {
     }
 
     private Page page() { return history.get(historyIndex); }
+    private boolean isHome() { Page p = page(); return p.entry == null && p.category == null && p.query == null; }
     private int localX(int x) { return (int) Math.floor((x - left) / zoom); }
     private int localY(int y) { return (int) Math.floor((y - top) / zoom); }
 
     private ItemStack stackAt(int x, int y) {
         if (page().entry == null) return ItemStack.EMPTY;
-        if (inside(x, y, GRID_X, GRID_Y, 54, 54)) {
-            return ingredients[(y - GRID_Y) / 18 * 3 + (x - GRID_X) / 18];
-        }
-        return inside(x, y, OUTPUT_X, GRID_Y + 14, 25, 26) ? output : ItemStack.EMPTY;
+        int slot = ManualLayout.recipeSlotAt(x, y);
+        if (slot >= 0) return ingredients[slot];
+        return ManualLayout.isRecipeOutputAt(x, y) ? output : ItemStack.EMPTY;
     }
 
     private void texture(int x, int y, int u, int v, int w, int h) {
         GlStateManager.color(1, 1, 1, 1);
-        mc.getTextureManager().bindTexture(BOOK);
+        mc.getTextureManager().bindTexture(FarmGuiStyle.guiTexture("guide_book.png"));
         drawModalRectWithCustomSizedTexture(x, y, u, v, w, h, 512, 512);
     }
 
@@ -395,25 +462,43 @@ public final class GuiAgriculturalManual extends GuiScreen {
     }
 
     private void button(int x, int y, int w, String text, boolean enabled, int mouseX, int mouseY) {
-        boolean hover = enabled && inside(mouseX, mouseY, x, y, w, 14);
-        drawRect(x, y, x + w, y + 14, 0xFF0D0D0E);
-        drawRect(x + 1, y + 1, x + w - 1, y + 13, hover ? 0xFF343A40 : 0xFF25282B);
-        label(text, x + (w - fontRenderer.getStringWidth(text)) / 2, y + 3, w, enabled ? ACCENT : MUTED);
+        boolean hover = enabled && inside(mouseX, mouseY, x, y, w, 13);
+        drawRect(x, y, x + w, y + 13, btnBorder());
+        drawRect(x + 1, y + 1, x + w - 1, y + 12, hover ? btnHoverFill() : btnFill());
+        String trimmed = fontRenderer.trimStringToWidth(text, w - 4);
+        fontRenderer.drawString(trimmed, x + (w - fontRenderer.getStringWidth(trimmed)) / 2,
+                y + 3, enabled ? accentColor() : mutedColor());
     }
 
     private void label(String text, int x, int y, int w, int color) {
         fontRenderer.drawString(fontRenderer.trimStringToWidth(text, w), x, y, color);
     }
 
-    private void drawWrapped(String text, int x, int y, int width, int start, int count) {
-        drawLines(fontRenderer.listFormattedStringToWidth(text, width), x, y, start, count);
+    private void centeredLabel(String text, int x, int y, int w, int color) {
+        String trimmed = fontRenderer.trimStringToWidth(text, w);
+        fontRenderer.drawString(trimmed, x + (w - fontRenderer.getStringWidth(trimmed)) / 2, y, color);
     }
 
-    private void drawLines(List<String> lines, int x, int y, int start, int count) {
+    private void drawWrapped(String text, int x, int y, int width, int start, int count, int color) {
+        drawLines(fontRenderer.listFormattedStringToWidth(text, width), x, y, start, count, color);
+    }
+
+    private void drawLines(List<String> lines, int x, int y, int start, int count, int color) {
         for (int i = start; i < Math.min(start + count, lines.size()); i++) {
-            fontRenderer.drawString(lines.get(i), x, y + (i - start) * 10, INK);
+            fontRenderer.drawString(lines.get(i), x, y + (i - start) * ManualLayout.ENTRY_LINE_H, color);
         }
     }
+
+    private static boolean dark() { return FarmGuiStyle.darkTheme(); }
+    private static int inkColor() { return dark() ? 0xFFE6E6E6 : 0xFF2B2218; }
+    private static int accentColor() { return dark() ? 0xFF73D17F : 0xFF4A3409; }
+    private static int mutedColor() { return dark() ? 0xFF9EA3AA : 0xFF7B6F5B; }
+    private static int hoverBg() { return dark() ? 0x3373D17F : 0x337A6338; }
+    private static int btnBorder() { return dark() ? 0xFF141416 : 0xFF9A8B6E; }
+    private static int btnFill() { return dark() ? 0xFF2B2E32 : 0xFFE8DFC6; }
+    private static int btnHoverFill() { return dark() ? 0xFF3A3F45 : 0xFFDDD1B0; }
+    private static int searchBorder() { return dark() ? 0xFF141416 : 0xFFB8AC90; }
+    private static int searchBg() { return dark() ? 0xFF242629 : 0xFFEAE1C8; }
 
     private static boolean inside(int x, int y, int left, int top, int width, int height) {
         return x >= left && x < left + width && y >= top && y < top + height;

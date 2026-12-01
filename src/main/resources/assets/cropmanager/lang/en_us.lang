@@ -570,6 +570,7 @@ cropmanager.guide.ui.contents=Contents
 cropmanager.guide.ui.linked_ingredient=Click to open guide entry
 cropmanager.guide.ui.portable_link=Craft the Portable with a Linker bound to a chest. This uses up the Linker and keeps the Portable's seeds and settings.
 cropmanager.guide.ui.scroll=Scroll for more
+cropmanager.guide.ui.subtitle=Agricultural Manual
 cropmanager.guide.ui.index_help=Choose a category or type an entry name. Click a recipe ingredient to open its page when one is available.
 cropmanager.guide.crop_sticks.title=IC2 Crop Sticks
 cropmanager.guide.crop_sticks.desc=Place crop sticks on farmland and use a supported seed or IC2 Seed Bag on them.

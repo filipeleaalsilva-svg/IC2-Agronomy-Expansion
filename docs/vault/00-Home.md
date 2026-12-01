@@ -1,14 +1,14 @@
 ---
 title: "IC2: Agronomy Expansion — Documentação Viva"
 version: "0.5.0-alpha12"
-updated: "01/12/2026 03:58"
+updated: "01/12/2026 08:00"
 tags: [home, cropmanager, documentacao]
 ---
 
 # IC2: Agronomy Expansion (`cropmanager`)
 
 > **Versão:** `0.5.0-alpha12` · **Minecraft:** `1.12.2` (Forge / Cleanroom) · **IC2 Experimental:** `2.8.222-ex112`  
-> **Última sincronização automática:** 01/12/2026 03:58
+> **Última sincronização automática:** 01/12/2026 08:00
 
 Bem-vindo ao **Vault de Documentação Viva** do **IC2: Agronomy Expansion**. Todas as páginas abaixo são geradas e sincronizadas automaticamente a partir do código-fonte, traduções, texturas PNG, suítes de teste e changelog.
 
@@ -23,8 +23,8 @@ Bem-vindo ao **Vault de Documentação Viva** do **IC2: Agronomy Expansion**. To
 | **Estruturas / Multiblocos** | 7 | [[01c-Estruturas]] |
 | **Cultivos Customizados IC2** | 18 | [[01d-Cultivos]] |
 | **Classes Java Implementadas** | 162 | [[02-Implementacoes]] |
-| **Suítes JUnit / Testes Unitários** | 58 suítes / 370 testes | [[03-Testes]] |
-| **Classes de Runtime Test (Cleanroom)** | 13 | [[03-Testes]] |
+| **Suítes JUnit / Testes Unitários** | 61 suítes / 393 testes | [[03-Testes]] |
+| **Classes de Runtime Test (Cleanroom)** | 14 | [[03-Testes]] |
 | **PNGs Sincronizados no Vault** | 110 | `docs/vault/assets/` |
 
 ---
