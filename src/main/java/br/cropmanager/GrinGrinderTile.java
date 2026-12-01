@@ -80,7 +80,7 @@ public final class GrinGrinderTile extends PoweredMachineTile {
             if (stack.isEmpty()) return false;
             if (slot == 0) return stack.getItem() == Items.REDSTONE;
             if (slot == 1) {
-                FluidStack contents = FluidUtil.getFluidContained(stack);
+                FluidStack contents = fluidInSingleItem(stack);
                 return contents != null && contents.getFluid() == FluidRegistry.WATER;
             }
             if (slot == 7) return isBattery(stack);

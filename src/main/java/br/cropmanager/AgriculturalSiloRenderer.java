@@ -16,7 +16,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 @SideOnly(Side.CLIENT)
 public final class AgriculturalSiloRenderer extends TileEntitySpecialRenderer<AgriculturalSiloTile> {
     private static final int GRAIN_AMBER_RGB = 0xd4a942;
-    private final MultiblockObjModel model = new MultiblockObjModel("models/block/agricultural_silo", 2.120, 6.480);
+    private final MultiblockObjModel model = new MultiblockObjModel("models/block/agricultural_silo", 1.85, 6.45);
 
     @Override
     public void render(AgriculturalSiloTile tile, double x, double y, double z,
@@ -62,7 +62,7 @@ public final class AgriculturalSiloRenderer extends TileEntitySpecialRenderer<Ag
     private static void renderFrontItemPlaque(ItemStack stack) {
         GlStateManager.pushMatrix();
         GlStateManager.enableCull();
-        GlStateManager.translate(0.5, 1.47, 2.02);
+        GlStateManager.translate(0.5, 1.45, 2.00);
         GlStateManager.scale(0.38F, 0.38F, 0.38F);
         RenderHelper.enableStandardItemLighting();
         Minecraft.getMinecraft().getRenderItem().renderItem(stack, ItemCameraTransforms.TransformType.FIXED);

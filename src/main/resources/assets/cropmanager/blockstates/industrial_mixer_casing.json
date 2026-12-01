@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "formed=false": {
+      "model": "cropmanager:industrial_mixer_casing"
+    },
+    "formed=true": {
+      "model": "cropmanager:industrial_mixer_casing_formed"
+    }
+  }
+}

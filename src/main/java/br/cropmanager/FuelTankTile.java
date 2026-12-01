@@ -76,6 +76,7 @@ public final class FuelTankTile extends FarmTile implements ITickable, StorageMu
     public final ItemStackHandler inventory = new ItemStackHandler(INVENTORY_SLOTS) {
         @Override
         public int getSlotLimit(int slot) {
+            if (slot == CONTAINER_IN_SLOT || slot == CONTAINER_OUT_SLOT) return 64;
             return slot == CAPACITY_SLOT ? MAX_CAPACITY_UPGRADES : 1;
         }
 
@@ -83,7 +84,7 @@ public final class FuelTankTile extends FarmTile implements ITickable, StorageMu
         public boolean isItemValid(int slot, ItemStack stack) {
             if (stack.isEmpty()) return false;
             if (slot == CONTAINER_IN_SLOT) {
-                return FluidUtil.getFluidHandler(stack) != null || FluidUtil.getFluidContained(stack) != null;
+                return isFluidContainerItem(stack);
             }
             if (slot == CAPACITY_SLOT) {
                 return stack.getItem() == CropManager.RESERVOIR_CAPACITY;
@@ -399,16 +400,13 @@ public final class FuelTankTile extends FarmTile implements ITickable, StorageMu
     }
 
     void processContainers() {
-        if (!inventory.getStackInSlot(CONTAINER_OUT_SLOT).isEmpty()) return;
+        if (world == null || world.isRemote) return;
         ItemStack source = inventory.getStackInSlot(CONTAINER_IN_SLOT);
         if (source.isEmpty()) return;
-        FluidActionResult result = FluidUtil.getFluidContained(source) == null
-                ? FluidUtil.tryFillContainer(source.copy(), tank, Integer.MAX_VALUE, null, true)
-                : FluidUtil.tryEmptyContainer(source.copy(), tank, Integer.MAX_VALUE, null, true);
-        if (result.isSuccess()) {
-            inventory.setStackInSlot(CONTAINER_IN_SLOT, ItemStack.EMPTY);
-            inventory.setStackInSlot(CONTAINER_OUT_SLOT, result.getResult());
-        }
+        if (fluidInSingleItem(source) == null)
+            fillFluidContainer(inventory, CONTAINER_IN_SLOT, CONTAINER_OUT_SLOT, tank);
+        else
+            emptyFluidContainer(inventory, CONTAINER_IN_SLOT, CONTAINER_OUT_SLOT, tank);
     }
 
     void autoPullFluids() {

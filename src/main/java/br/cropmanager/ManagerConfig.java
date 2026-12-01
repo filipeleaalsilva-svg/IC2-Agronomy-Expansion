@@ -85,7 +85,7 @@ public final class ManagerConfig {
     public static int fabricatorExtractPerRecipe = 1000;
     public static int fabricatorWeedPerRecipe = 500;
     public static int fabricatorEnergyCapacity = 20000;
-    public static int fabricatorSinkTier = 1;
+    public static int fabricatorSinkTier = 3;
 
     // Thermal Pipe
     public static int thermalPipeMaxHeatPerTick = 100;
@@ -262,7 +262,7 @@ public final class ManagerConfig {
         fabricatorExtractPerRecipe = c.getInt("extractPerRecipe", "weed_ex_fabricator", 1000, 1, fabricatorExtractCapacity, "Grin Extract (mB) consumed per mixing batch.");
         fabricatorWeedPerRecipe = c.getInt("weedExPerRecipe", "weed_ex_fabricator", 500, 1, fabricatorWeedCapacity, "Weed-Ex (mB) produced per mixing batch.");
         fabricatorEnergyCapacity = c.getInt("energyCapacity", "weed_ex_fabricator", 20000, 1000, 10000000, "Internal EU buffer capacity.");
-        fabricatorSinkTier = c.getInt("sinkTier", "weed_ex_fabricator", 1, 1, 8, "IC2 energy input tier.");
+        fabricatorSinkTier = c.getInt("sinkTier", "weed_ex_fabricator", 3, 1, 8, "IC2 energy input tier.");
 
         thermalPipeMaxHeatPerTick = c.getInt("maxHeatPerTick", "thermal_pipe", 100, 1, 100000, "Maximum IC2 Heat (HU/t) transferred per tick through a Thermal Pipe.");
 

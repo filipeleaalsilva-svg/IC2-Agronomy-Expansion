@@ -2,15 +2,23 @@ package br.cropmanager;
 
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.inventory.InventoryHelper;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.network.play.server.SPacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ITickable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemHandlerHelper;
 
 /** Early-game non-electric composter tile: turns organic inputs into Organic Compost over time. */
 public final class ManualComposterTile extends TileEntity implements ITickable {
@@ -19,6 +27,78 @@ public final class ManualComposterTile extends TileEntity implements ITickable {
     public int duration = ManagerConfig.manualComposterDuration;
     public boolean hydrated;
     public int readyCount;
+
+    private final IItemHandler itemHandler = new IItemHandler() {
+        @Override
+        public int getSlots() {
+            return 2;
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            if (slot == 1) {
+                return readyCount > 0 ? new ItemStack(CropManager.ORGANIC_COMPOST, readyCount) : ItemStack.EMPTY;
+            }
+            if (slot == 0) {
+                return rawInputs.isEmpty() ? ItemStack.EMPTY : rawInputs.get(0).copy();
+            }
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            if (slot != 0 || stack.isEmpty() || !ComposterTile.organic(stack) || isReady() || isFermenting()) {
+                return stack;
+            }
+            int val = Math.max(1, organicValue(stack));
+            int remaining = ManagerConfig.manualComposterRequiredItems - itemCount();
+            int units = 0;
+            int rem = remaining;
+            while (units < stack.getCount() && rem > 0) {
+                units++;
+                rem -= val;
+            }
+            if (units == 0) {
+                return stack;
+            }
+            if (!simulate) {
+                mergeInput(stack, units);
+                onStateChanged();
+            }
+            return units == stack.getCount()
+                    ? ItemStack.EMPTY
+                    : ItemHandlerHelper.copyStackWithSize(stack, stack.getCount() - units);
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            if (slot != 1 || amount <= 0 || !isReady()) {
+                return ItemStack.EMPTY;
+            }
+            int take = Math.min(amount, readyCount);
+            if (!simulate) {
+                readyCount -= take;
+                if (readyCount <= 0) {
+                    readyCount = 0;
+                    progress = 0;
+                    hydrated = false;
+                    rawInputs.clear();
+                }
+                onStateChanged();
+            }
+            return new ItemStack(CropManager.ORGANIC_COMPOST, take);
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return 64;
+        }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return slot == 0 && !stack.isEmpty() && ComposterTile.organic(stack);
+        }
+    };
 
     public static int organicValue(ItemStack stack) {
         if (stack.isEmpty()) return 0;
@@ -57,18 +137,21 @@ public final class ManualComposterTile extends TileEntity implements ITickable {
         if (isReady() || isFermenting() || !ComposterTile.organic(stack)) return false;
         int remaining = ManagerConfig.manualComposterRequiredItems - itemCount();
         if (remaining <= 0) return false;
-        ItemStack one = stack.copy();
-        one.setCount(1);
-        for (ItemStack existing : rawInputs) {
-            if (ItemStack.areItemsEqual(existing, one) && ItemStack.areItemStackTagsEqual(existing, one)) {
-                existing.grow(1);
-                onStateChanged();
-                return true;
-            }
-        }
-        rawInputs.add(one);
+        mergeInput(stack, 1);
         onStateChanged();
         return true;
+    }
+
+    private void mergeInput(ItemStack stack, int count) {
+        ItemStack added = stack.copy();
+        added.setCount(count);
+        for (ItemStack existing : rawInputs) {
+            if (ItemStack.areItemsEqual(existing, added) && ItemStack.areItemStackTagsEqual(existing, added)) {
+                existing.grow(count);
+                return;
+            }
+        }
+        rawInputs.add(added);
     }
 
     public boolean hydrate() {
@@ -104,6 +187,7 @@ public final class ManualComposterTile extends TileEntity implements ITickable {
             onStateChanged();
         } else if (progress % 20 == 0) {
             markDirty();
+            syncBlockState();
         }
     }
 
@@ -119,8 +203,10 @@ public final class ManualComposterTile extends TileEntity implements ITickable {
         if (!(current.getBlock() instanceof ManualComposterBlock)) return;
         int fill = visualFill();
         if (current.getValue(ManualComposterBlock.FILL) != fill) {
-            world.setBlockState(pos, current.withProperty(ManualComposterBlock.FILL, fill), 3);
+            current = current.withProperty(ManualComposterBlock.FILL, fill);
+            world.setBlockState(pos, current, 3);
         }
+        world.notifyBlockUpdate(pos, current, current, 3);
     }
 
     public void dropContents() {
@@ -177,5 +263,40 @@ public final class ManualComposterTile extends TileEntity implements ITickable {
             ItemStack s = new ItemStack(list.getCompoundTagAt(i));
             if (!s.isEmpty()) rawInputs.add(s);
         }
+    }
+
+    @Override
+    public NBTTagCompound getUpdateTag() {
+        return writeToNBT(new NBTTagCompound());
+    }
+
+    @Override
+    public void handleUpdateTag(NBTTagCompound tag) {
+        readFromNBT(tag);
+    }
+
+    @Override
+    @Nullable
+    public SPacketUpdateTileEntity getUpdatePacket() {
+        return new SPacketUpdateTileEntity(pos, 0, getUpdateTag());
+    }
+
+    @Override
+    public void onDataPacket(NetworkManager net, SPacketUpdateTileEntity pkt) {
+        handleUpdateTag(pkt.getNbtCompound());
+    }
+
+    @Override
+    public boolean hasCapability(Capability<?> cap, @Nullable EnumFacing face) {
+        return cap == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY || super.hasCapability(cap, face);
+    }
+
+    @Override
+    @Nullable
+    public <T> T getCapability(Capability<T> cap, @Nullable EnumFacing face) {
+        if (cap == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) {
+            return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(itemHandler);
+        }
+        return super.getCapability(cap, face);
     }
 }

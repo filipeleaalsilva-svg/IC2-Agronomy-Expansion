@@ -73,10 +73,13 @@ public final class AgriculturalReservoirTile extends FarmTile implements ITickab
     public final FluidTank water = new LockedTank(0);
     public final FluidTank weed = new LockedTank(1);
     public final ItemStackHandler inventory = new ItemStackHandler(INVENTORY_SLOTS) {
-        @Override public int getSlotLimit(int slot) { return slot == CAPACITY_SLOT ? 4 : 1; }
+        @Override public int getSlotLimit(int slot) {
+            if (slot < CAPACITY_SLOT) return 64;
+            return slot == CAPACITY_SLOT ? 4 : 1;
+        }
         @Override public boolean isItemValid(int slot, ItemStack stack) {
             if (stack.isEmpty()) return false;
-            if (slot < 2) return FluidUtil.getFluidHandler(stack) != null || FluidUtil.getFluidContained(stack) != null;
+            if (slot < 2) return isFluidContainerItem(stack);
             if (slot < CAPACITY_SLOT) return false;
             if (slot == CAPACITY_SLOT) return stack.getItem() == CropManager.RESERVOIR_CAPACITY;
             return moduleType(stack) != 0 && moduleType(stack) != moduleType(getStackInSlot(slot == 5 ? 6 : 5));
@@ -434,25 +437,21 @@ public final class AgriculturalReservoirTile extends FarmTile implements ITickab
     }
 
     void processContainers() {
+        if (world == null || world.isRemote) return;
         for (int i = 0; i < 2; i++) {
             int output = i + 2;
-            if (!inventory.getStackInSlot(output).isEmpty()) continue;
             ItemStack returned = pendingReturns.getStackInSlot(i);
             if (!returned.isEmpty()) {
-                pendingReturns.setStackInSlot(i, ItemStack.EMPTY);
-                inventory.setStackInSlot(output, returned);
+                ItemStack leftover = inventory.insertItem(output, returned, false);
+                pendingReturns.setStackInSlot(i, leftover);
                 continue;
             }
             ItemStack source = inventory.getStackInSlot(i);
             if (source.isEmpty()) continue;
-            FluidTank tank = tank(i);
-            FluidActionResult result = FluidUtil.getFluidContained(source) == null
-                    ? FluidUtil.tryFillContainer(source.copy(), tank, Integer.MAX_VALUE, null, true)
-                    : FluidUtil.tryEmptyContainer(source.copy(), tank, Integer.MAX_VALUE, null, true);
-            if (result.isSuccess()) {
-                inventory.setStackInSlot(i, ItemStack.EMPTY);
-                inventory.setStackInSlot(output, result.getResult());
-            }
+            if (fluidInSingleItem(source) == null)
+                fillFluidContainer(inventory, i, output, tank(i));
+            else
+                emptyFluidContainer(inventory, i, output, tank(i));
         }
     }
 

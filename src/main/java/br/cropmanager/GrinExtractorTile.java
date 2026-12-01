@@ -56,7 +56,7 @@ public final class GrinExtractorTile extends PoweredMachineTile {
         @Override public boolean isItemValid(int slot, ItemStack stack) {
             if (stack.isEmpty()) return false;
             if (slot == 0) return ItemStack.areItemsEqual(stack, IC2Items.getItem("crop_res", "grin_powder"));
-            if (slot == 1) { FluidStack fluid = FluidUtil.getFluidContained(stack); return fluid != null && fluid.getFluid() == net.minecraftforge.fluids.FluidRegistry.WATER; }
+            if (slot == 1) { FluidStack fluid = fluidInSingleItem(stack); return fluid != null && fluid.getFluid() == net.minecraftforge.fluids.FluidRegistry.WATER; }
             if (slot == 2) return isExtractContainer(stack);
             if (slot == 8) return isBattery(stack);
             if (slot >= 4 && slot < 8) return ManagerTile.isIc2Upgrade(stack);

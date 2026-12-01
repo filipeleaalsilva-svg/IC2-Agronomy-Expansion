@@ -19,12 +19,42 @@ public final class GenerateComposterAndFluidAssets {
     private static final Map<Character, Integer> PAL = new HashMap<>();
     static {
         PAL.put('.', 0x00000000);
-        PAL.put('k', 0xFF1E130B);
-        PAL.put('w', 0xFF3B2414);
-        PAL.put('W', 0xFF583820);
-        PAL.put('m', 0xFF754D2E);
-        PAL.put('M', 0xFF946741);
-        PAL.put('t', 0xFFB48656);
+        PAL.put('k', 0xFF1E1915);
+        PAL.put('w', 0xFF2E261F);
+        PAL.put('W', 0xFF42372E);
+        PAL.put('m', 0xFF57493D);
+        PAL.put('M', 0xFF6C5B4D);
+        PAL.put('t', 0xFF827060);
+    }
+
+    private static final Map<Character, Integer> RAW_PAL = new HashMap<>();
+    static {
+        RAW_PAL.put('d', 0xFF263322);
+        RAW_PAL.put('g', 0xFF32432C);
+        RAW_PAL.put('G', 0xFF3F5437);
+        RAW_PAL.put('l', 0xFF4D6643);
+        RAW_PAL.put('L', 0xFF5B754F);
+        RAW_PAL.put('s', 0xFF4A4335);
+    }
+
+    private static final Map<Character, Integer> FERM_PAL = new HashMap<>();
+    static {
+        FERM_PAL.put('d', 0xFF282419);
+        FERM_PAL.put('o', 0xFF383223);
+        FERM_PAL.put('O', 0xFF48412E);
+        FERM_PAL.put('b', 0xFF595039);
+        FERM_PAL.put('B', 0xFF695E45);
+        FERM_PAL.put('g', 0xFF434D34);
+    }
+
+    private static final Map<Character, Integer> READY_PAL = new HashMap<>();
+    static {
+        READY_PAL.put('d', 0xFF1B1612);
+        READY_PAL.put('h', 0xFF27201A);
+        READY_PAL.put('H', 0xFF342B22);
+        READY_PAL.put('m', 0xFF42362B);
+        READY_PAL.put('M', 0xFF504235);
+        READY_PAL.put('s', 0xFF5C4D3E);
     }
 
     public static void main(String[] args) throws Exception {
@@ -37,11 +67,15 @@ public final class GenerateComposterAndFluidAssets {
     }
 
     private static BufferedImage fromGrid(String[] rows) {
+        return fromGrid(rows, PAL);
+    }
+
+    private static BufferedImage fromGrid(String[] rows, Map<Character, Integer> palette) {
         BufferedImage img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < 16; y++) {
             String r = rows[y];
             for (int x = 0; x < 16; x++) {
-                img.setRGB(x, y, PAL.get(r.charAt(x)));
+                img.setRGB(x, y, palette.get(r.charAt(x)));
             }
         }
         return img;
@@ -99,6 +133,66 @@ public final class GenerateComposterAndFluidAssets {
         });
         savePng(TEX_BLOCKS.resolve("manual_composter_rim.png"), rim);
         Files.deleteIfExists(TEX_BLOCKS.resolve("manual_composter_steel.png"));
+
+        BufferedImage raw = fromGrid(new String[] {
+                "dgGlgGdGsGgLGgdg",
+                "gLlGdGGldGLgdGlg",
+                "GgdGlLgdgGlgGLGd",
+                "lsgGdgLlgdGsgGlg",
+                "dgLGgdGsGgLlGdGg",
+                "gGlGdGLlgdGgdLlg",
+                "GGdgLlGdgLGgGdgd",
+                "dgGsdgGlLGdGsGlg",
+                "gLlGdGsGgLGgdGgd",
+                "GgdGLlgdGdgLlGlg",
+                "lsGgdGlLGgGsdgGd",
+                "dgLGgGdgLlGdGLlg",
+                "gGgdGLlgdGsGgdGg",
+                "GlLGdgGlgdGLlGdg",
+                "dgGsdGLgdGgdsGlg",
+                "gGlGdGlgdGLgdGgd"
+        }, RAW_PAL);
+        savePng(TEX_BLOCKS.resolve("manual_composter_raw.png"), raw);
+
+        BufferedImage fermenting = fromGrid(new String[] {
+                "doObOodOgObBOodo",
+                "oBbOdOOboOBodObo",
+                "OodObBodoOboOBOd",
+                "bgOdoBbodOgoObOo",
+                "doBOodOgObBoodOo",
+                "oOoOdOBbodoOdoBo",
+                "OOdoBbOdoBOoOdod",
+                "doOgdoObBOdOgObo",
+                "oBbOdOgObBOodOod",
+                "OodOBbodoOdoBbOo",
+                "bgOodObBOoOgdoOd",
+                "doBOoOdoBbOdOBbo",
+                "oOodOBbodoOgOdOo",
+                "ObBOdoObodOBbOdo",
+                "doOgdoBOodOogdOo",
+                "oOoOdObodOBodOod"
+        }, FERM_PAL);
+        savePng(TEX_BLOCKS.resolve("manual_composter_fermenting.png"), fermenting);
+
+        BufferedImage ready = fromGrid(new String[] {
+                "dhHmHhdHsHmMMhdh",
+                "hMmHdHHmhHMhdHmh",
+                "HhdHmMhdhHmhHMHd",
+                "msHdhMmhdsHshHmh",
+                "dhHMhdHsHmMmHdHh",
+                "hHhHdHMmhdHhdMmh",
+                "HHdhMmHdhHMhHdhd",
+                "dhHsdhHmMHdHsHmh",
+                "hMmHdHsHmMMhdHhd",
+                "HhdHMmhdHdhMmHmh",
+                "msHhdHmMHhHsdhHd",
+                "dhHMhHdhMmHdHMmh",
+                "hHhdHMmhdHsHhdHh",
+                "HmMHdhHmhdHMmHdh",
+                "dhHsdHMhdHhhsHmh",
+                "hHhHdHmhdHMhdHhd"
+        }, READY_PAL);
+        savePng(TEX_BLOCKS.resolve("manual_composter_ready.png"), ready);
 
         double[] topYs = {-1, 3.2, 4.8, 6.2, 7.2, 7.2};
         String[] fillTexs = {

@@ -56,6 +56,20 @@ public abstract class FarmTile extends TileEntity {
         }
     }
 
+    public static boolean isFluidContainerItem(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        ItemStack one = stack.copy();
+        one.setCount(1);
+        return FluidUtil.getFluidHandler(one) != null || FluidUtil.getFluidContained(one) != null;
+    }
+
+    public static FluidStack fluidInSingleItem(ItemStack stack) {
+        if (stack.isEmpty()) return null;
+        ItemStack one = stack.copy();
+        one.setCount(1);
+        return FluidUtil.getFluidContained(one);
+    }
+
     protected static void emptyFluidContainer(ItemStackHandler inv, int inSlot, int outSlot, FluidTank tank) {
         ItemStack source = inv.getStackInSlot(inSlot);
         if (source.isEmpty()) return;

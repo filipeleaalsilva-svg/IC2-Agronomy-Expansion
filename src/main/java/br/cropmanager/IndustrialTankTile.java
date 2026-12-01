@@ -74,7 +74,7 @@ public final class IndustrialTankTile extends FarmTile implements ITickable, Sto
         public boolean isItemValid(int slot, ItemStack stack) {
             if (stack.isEmpty()) return false;
             if (slot == CONTAINER_IN_SLOT) {
-                return FluidUtil.getFluidHandler(stack) != null || FluidUtil.getFluidContained(stack) != null;
+                return isFluidContainerItem(stack);
             }
             if (slot == CAPACITY_SLOT) {
                 return stack.getItem() == CropManager.RESERVOIR_CAPACITY;
