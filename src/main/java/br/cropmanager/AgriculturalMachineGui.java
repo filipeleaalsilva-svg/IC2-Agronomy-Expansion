@@ -1,11 +1,17 @@
 package br.cropmanager;
 
+import java.io.IOException;
+import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 
+@SideOnly(Side.CLIENT)
 final class AgriculturalMachineGui extends GuiContainer {
     private final FarmTile machine;
+    private ThemeToggleButton themeButton;
 
     AgriculturalMachineGui(InventoryPlayer player, FarmTile machine) {
         super(new EuWifiContainer(player, machine));
@@ -13,10 +19,22 @@ final class AgriculturalMachineGui extends GuiContainer {
         ySize = 176;
     }
 
+    @Override public void initGui() {
+        super.initGui();
+        themeButton = new ThemeToggleButton(guiLeft + xSize - 16, guiTop + 5);
+        buttonList.add(themeButton);
+    }
+
+    @Override protected void actionPerformed(GuiButton button) throws IOException {
+        if (button.id == ThemeToggleButton.ID) { FarmGuiStyle.toggleTheme(); return; }
+        super.actionPerformed(button);
+    }
+
     @Override public void drawScreen(int x, int y, float tick) {
         drawDefaultBackground();
         super.drawScreen(x, y, tick);
         renderHoveredToolTip(x, y);
+        ThemeToggleButton.drawTooltipIfHovered(this, themeButton, x, y);
     }
 
     @Override protected void drawGuiContainerBackgroundLayer(float tick, int x, int y) {

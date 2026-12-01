@@ -7,10 +7,14 @@ import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 
 /** Compact 6-side per-fluid filter GUI for the Fluid Pipe Router (GUI ID 28). */
+@SideOnly(Side.CLIENT)
 public final class FluidPipeRouterGui extends GuiContainer {
     private final FluidPipeTile router;
+    private ThemeToggleButton themeButton;
 
     public FluidPipeRouterGui(InventoryPlayer player, FluidPipeTile router) {
         super(new EuWifiContainer(player, router));
@@ -22,6 +26,8 @@ public final class FluidPipeRouterGui extends GuiContainer {
     @Override
     public void initGui() {
         super.initGui();
+        themeButton = new ThemeToggleButton(guiLeft + xSize - 16, guiTop + 5);
+        addButton(themeButton);
         for (int i = 0; i < 6; i++) {
             int col = i & 1;
             int row = i >> 1;
@@ -34,6 +40,7 @@ public final class FluidPipeRouterGui extends GuiContainer {
 
     @Override
     protected void actionPerformed(GuiButton button) {
+        if (button.id == ThemeToggleButton.ID) { FarmGuiStyle.toggleTheme(); return; }
         ManagerNetwork.CHANNEL.sendToServer(new ManagerNetwork.Action(router, inventorySlots.windowId, button.id));
     }
 
@@ -74,6 +81,7 @@ public final class FluidPipeRouterGui extends GuiContainer {
         drawDefaultBackground();
         super.drawScreen(x, y, tick);
         renderHoveredToolTip(x, y);
+        ThemeToggleButton.drawTooltipIfHovered(this, themeButton, x, y);
     }
 
     @Override
@@ -86,6 +94,6 @@ public final class FluidPipeRouterGui extends GuiContainer {
 
     @Override
     protected void drawGuiContainerForegroundLayer(int x, int y) {
-        FarmGuiStyle.title(fontRenderer, I18n.format("tile.cropmanager.fluid_pipe_router.name"), 8, 7, 160);
+        FarmGuiStyle.title(fontRenderer, I18n.format("tile.cropmanager.fluid_pipe_router.name"), 8, 7, 148);
     }
 }

@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
@@ -15,7 +16,6 @@ import net.minecraft.util.math.MathHelper;
 
 /** Clean single-tab GUI for the EU-free 3x8x3 Agricultural Grain Silo. */
 public final class AgriculturalSiloGui extends GuiContainer {
-    private static final ResourceLocation ATLAS = new ResourceLocation("cropmanager", "textures/gui/agricultural_silo.png");
     // EnumFacing order: DOWN(0), UP(1), NORTH(2=back), SOUTH(3=front), WEST(4=left), EAST(5=right)
     private static final int[] PORT_X = {131, 131, 148, 131, 114, 148};
     private static final int[] PORT_Y = {57, 23, 57, 40, 40, 40};
@@ -25,6 +25,9 @@ public final class AgriculturalSiloGui extends GuiContainer {
 
     private final AgriculturalSiloTile machine;
     private final AgriculturalSiloContainer container;
+    private ThemeToggleButton themeButton;
+
+    private static ResourceLocation atlas() { return FarmGuiStyle.guiTexture("agricultural_silo.png"); }
 
     public AgriculturalSiloGui(InventoryPlayer player, AgriculturalSiloTile tile) {
         this(new AgriculturalSiloContainer(player, tile), tile);
@@ -36,6 +39,17 @@ public final class AgriculturalSiloGui extends GuiContainer {
         this.machine = tile;
         xSize = 176;
         ySize = 204;
+    }
+
+    @Override public void initGui() {
+        super.initGui();
+        themeButton = new ThemeToggleButton(guiLeft + xSize - 16, guiTop + 5);
+        buttonList.add(themeButton);
+    }
+
+    @Override protected void actionPerformed(GuiButton button) throws IOException {
+        if (button.id == ThemeToggleButton.ID) { FarmGuiStyle.toggleTheme(); return; }
+        super.actionPerformed(button);
     }
 
     private static String tr(String key, Object... args) {
@@ -80,6 +94,7 @@ public final class AgriculturalSiloGui extends GuiContainer {
     public void drawScreen(int x, int y, float partialTicks) {
         drawDefaultBackground();
         super.drawScreen(x, y, partialTicks);
+        ThemeToggleButton.drawTooltipIfHovered(this, themeButton, x, y);
         List<String> tip = new ArrayList<>();
         ItemStack template = machine.getStoredTemplate();
         int count = machine.getStoredCount();
@@ -130,20 +145,20 @@ public final class AgriculturalSiloGui extends GuiContainer {
 
     @Override
     protected void drawGuiContainerBackgroundLayer(float partialTicks, int x, int y) {
-        blit(ATLAS, 0, 0, 0, 0, 176, 204);
+        blit(atlas(), 0, 0, 0, 0, 176, 204);
         drawStorageOverview();
         for (int i = 0; i < PORT_X.length; i++) {
-            blit(ATLAS, PORT_X[i], PORT_Y[i], 194 + 16 * machine.portMode(i), 0, 16, 16);
+            blit(atlas(), PORT_X[i], PORT_Y[i], 194 + 16 * machine.portMode(i), 0, 16, 16);
             if (isPointInRegion(PORT_X[i], PORT_Y[i], 16, 16, x, y)) {
-                blit(ATLAS, PORT_X[i], PORT_Y[i], 242, 0, 14, 16);
+                blit(atlas(), PORT_X[i], PORT_Y[i], 242, 0, 14, 16);
             }
         }
-        blit(ATLAS, 113, 57, machine.autoInput ? 212 : 194, 130, 18, 18);
-        blit(ATLAS, 132, 84, machine.autoOutput ? 212 : 194, 36, 18, 18);
-        blit(ATLAS, 151, 84, 194 + 18 * machine.redstoneMode(), 56, 18, 18);
+        blit(atlas(), 113, 57, machine.autoInput ? 212 : 194, 130, 18, 18);
+        blit(atlas(), 132, 84, machine.autoOutput ? 212 : 194, 36, 18, 18);
+        blit(atlas(), 151, 84, 194 + 18 * machine.redstoneMode(), 56, 18, 18);
 
         // Lock button icon
-        mc.getTextureManager().bindTexture(ATLAS);
+        mc.getTextureManager().bindTexture(atlas());
         if (machine.isLocked()) {
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         } else {
@@ -184,7 +199,7 @@ public final class AgriculturalSiloGui extends GuiContainer {
         }
         if (machine.isLocked()) {
             GlStateManager.disableDepth();
-            blit(ATLAS, 36, 24, 194, 96, 10, 10);
+            blit(atlas(), 36, 24, 194, 96, 10, 10);
             GlStateManager.enableDepth();
         }
     }

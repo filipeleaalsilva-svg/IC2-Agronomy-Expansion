@@ -3,6 +3,7 @@ package br.cropmanager;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.player.InventoryPlayer;
@@ -15,7 +16,6 @@ import net.minecraftforge.fluids.FluidTank;
 
 /** GUI for the high-capacity 3x3x5 IBC Fuel Tank with 6-side Pull/Push/Both config and Auto-Pull/Auto-Push toggles. */
 public final class FuelTankGui extends GuiContainer {
-    private static final ResourceLocation ATLAS = new ResourceLocation("cropmanager", "textures/gui/fuel_tank.png");
     private static final int[] PORT_X = {80, 80, 98, 80, 62, 98};
     private static final int[] PORT_Y = {56, 20, 56, 38, 38, 38};
     private static final String[] FACES = {"bottom", "top", "back", "front", "left", "right"};
@@ -26,6 +26,9 @@ public final class FuelTankGui extends GuiContainer {
     private final FuelTankTile machine;
     private final TankLevelAlarmGui levelAlarm;
     private final FuelTankContainer container;
+    private ThemeToggleButton themeButton;
+
+    private static ResourceLocation atlas() { return FarmGuiStyle.guiTexture("fuel_tank.png"); }
 
     public FuelTankGui(InventoryPlayer player, FuelTankTile tile) {
         this(new FuelTankContainer(player, tile), tile);
@@ -38,6 +41,17 @@ public final class FuelTankGui extends GuiContainer {
         this.levelAlarm = new TankLevelAlarmGui(tile.levelAlarm(), false);
         xSize = 176;
         ySize = MACHINE_HEIGHT + TankLevelAlarmGui.HEIGHT;
+    }
+
+    @Override public void initGui() {
+        super.initGui();
+        themeButton = new ThemeToggleButton(guiLeft + xSize - 16, guiTop + 5);
+        buttonList.add(themeButton);
+    }
+
+    @Override protected void actionPerformed(GuiButton button) throws IOException {
+        if (button.id == ThemeToggleButton.ID) { FarmGuiStyle.toggleTheme(); return; }
+        super.actionPerformed(button);
     }
 
     private static String tr(String key, Object... args) {
@@ -83,6 +97,7 @@ public final class FuelTankGui extends GuiContainer {
     public void drawScreen(int x, int y, float partialTicks) {
         drawDefaultBackground();
         super.drawScreen(x, y, partialTicks);
+        ThemeToggleButton.drawTooltipIfHovered(this, themeButton, x, y);
         List<String> tip = new ArrayList<>();
         FluidTank tank = machine.tank;
         FluidStack sample = machine.filterFluid();
@@ -128,22 +143,22 @@ public final class FuelTankGui extends GuiContainer {
     @Override
     protected void drawGuiContainerBackgroundLayer(float partialTicks, int x, int y) {
         levelAlarm.draw(fontRenderer, guiLeft, guiTop + MACHINE_HEIGHT, x, y);
-        blit(ATLAS, 0, 0, 0, 0, 176, MACHINE_HEIGHT);
+        blit(atlas(), 0, 0, 0, 0, 176, MACHINE_HEIGHT);
         drawTank(machine.tank);
         for (int i = 0; i < PORT_X.length; i++) {
             int mode = machine.portMode(i);
             if (mode == FuelTankTile.BOTH) {
-                blit(ATLAS, PORT_X[i], PORT_Y[i], 194, 112, 16, 16);
+                blit(atlas(), PORT_X[i], PORT_Y[i], 194, 112, 16, 16);
             } else {
-                blit(ATLAS, PORT_X[i], PORT_Y[i], 194 + 16 * mode, 0, 16, 16);
+                blit(atlas(), PORT_X[i], PORT_Y[i], 194 + 16 * mode, 0, 16, 16);
             }
             if (isPointInRegion(PORT_X[i], PORT_Y[i], 16, 16, x, y)) {
-                blit(ATLAS, PORT_X[i], PORT_Y[i], 242, 0, 14, 16);
+                blit(atlas(), PORT_X[i], PORT_Y[i], 242, 0, 14, 16);
             }
         }
-        blit(ATLAS, 104, 80, machine.autoPull ? 212 : 194, 130, 18, 18);
-        blit(ATLAS, 126, 80, machine.autoPush ? 212 : 194, 36, 18, 18);
-        blit(ATLAS, 148, 80, 194 + 18 * machine.redstoneMode(), 56, 18, 18);
+        blit(atlas(), 104, 80, machine.autoPull ? 212 : 194, 130, 18, 18);
+        blit(atlas(), 126, 80, machine.autoPush ? 212 : 194, 36, 18, 18);
+        blit(atlas(), 148, 80, 194 + 18 * machine.redstoneMode(), 56, 18, 18);
     }
 
     private void drawTank(FluidTank tank) {
@@ -156,10 +171,10 @@ public final class FuelTankGui extends GuiContainer {
                     : fluid.getFluid().getColor(fluid) | 0xff000000;
             drawRect(guiLeft + 35, guiTop + 73 - filled, guiLeft + 53, guiTop + 73, color);
         }
-        blit(ATLAS, 34, 20, 176, 0, 20, 54);
+        blit(atlas(), 34, 20, 176, 0, 20, 54);
         if (machine.filterFluid() != null) {
-            blit(ATLAS, 44, 19, 194, 96, 10, 10);
-            blit(ATLAS, 12, 84, 194, 96, 10, 10);
+            blit(atlas(), 44, 19, 194, 96, 10, 10);
+            blit(atlas(), 12, 84, 194, 96, 10, 10);
         }
     }
 

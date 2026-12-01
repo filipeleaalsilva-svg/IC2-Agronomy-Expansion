@@ -29,7 +29,8 @@ public final class DecorativeBlock extends Block {
         REINFORCED_GREENHOUSE_FRAME("reinforced_greenhouse_frame", Material.IRON, SoundType.METAL, 3.0F, 0.0F, true, false),
         GARDEN_TRELLIS("garden_trellis", Material.WOOD, SoundType.WOOD, 0.6F, 0.0F, true, false),
         RAISED_PLANTER_BED("raised_planter_bed", Material.GROUND, SoundType.WOOD, 1.2F, 0.0F, false, true),
-        STEEL_GIRDER("steel_girder", Material.IRON, SoundType.METAL, 3.0F, 0.0F, true, false);
+        STEEL_GIRDER("steel_girder", Material.IRON, SoundType.METAL, 3.0F, 0.0F, true, false),
+        TIMBER_STEEL_GIRDER("timber_steel_girder", Material.IRON, SoundType.METAL, 3.0F, 0.0F, true, false);
 
         final String registryName;
         final Material material;
@@ -85,12 +86,14 @@ public final class DecorativeBlock extends Block {
 
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-        return kind == Kind.STEEL_GIRDER ? GIRDER_BOUNDS : FULL_BLOCK_AABB;
+        return (kind == Kind.STEEL_GIRDER || kind == Kind.TIMBER_STEEL_GIRDER) ? GIRDER_BOUNDS : FULL_BLOCK_AABB;
     }
 
     @Override
     public BlockFaceShape getBlockFaceShape(IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing face) {
-        return kind == Kind.STEEL_GIRDER ? BlockFaceShape.UNDEFINED : super.getBlockFaceShape(world, state, pos, face);
+        return (kind == Kind.STEEL_GIRDER || kind == Kind.TIMBER_STEEL_GIRDER)
+                ? BlockFaceShape.UNDEFINED
+                : super.getBlockFaceShape(world, state, pos, face);
     }
 
     @Override

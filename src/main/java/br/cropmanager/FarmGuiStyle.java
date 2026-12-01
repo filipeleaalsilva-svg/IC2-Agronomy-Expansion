@@ -1,13 +1,23 @@
 package br.cropmanager;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.Properties;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 
 /** Samples the installed IC2 skin directly, including its original info icon. */
-final class FarmGuiStyle {
+@SideOnly(Side.CLIENT)
+public final class FarmGuiStyle {
     private static final ResourceLocation PANEL = new ResourceLocation("cropmanager", "textures/gui/equipment_monitor.png");
     private static final ResourceLocation COMMON = new ResourceLocation("ic2", "textures/gui/common.png");
     private static final ResourceLocation WIDGETS = new ResourceLocation("cropmanager", "textures/gui/ic2_widgets.png");
@@ -15,27 +25,82 @@ final class FarmGuiStyle {
     private static final ResourceLocation ICONS = new ResourceLocation("cropmanager", "textures/gui/icons.png");
     private static int ink = 0x202020;
     private static boolean lightText;
+    private static boolean resourcePackDark;
+    private static Boolean darkOverride;
     private FarmGuiStyle() {}
     static void registerPalette() {
+        loadConfig();
+        applyThemeState();
         net.minecraft.client.resources.IReloadableResourceManager resources = (net.minecraft.client.resources.IReloadableResourceManager)Minecraft.getMinecraft().getResourceManager();
         resources.registerReloadListener(manager -> {
             try (net.minecraft.client.resources.IResource resource = manager.getResource(PANEL)) {
                 java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(resource.getInputStream());
                 if (image != null) {
                     // The panel fill is sampled from this exact pixel, including resource packs.
-                int rgb = image.getRGB(10, 10);
+                    int rgb = image.getRGB(10, 10);
                     double luminance = 0.2126 * linear(rgb >> 16 & 255) + 0.7152 * linear(rgb >> 8 & 255) + 0.0722 * linear(rgb & 255);
-                    lightText = luminance < 0.179;
-                    ink = lightText ? 0xf0f0f0 : 0x202020;
+                    resourcePackDark = luminance < 0.179;
+                } else {
+                    resourcePackDark = false;
                 }
-            } catch (java.io.IOException exception) {
-                ink = 0x202020; lightText = false;
+            } catch (IOException exception) {
+                resourcePackDark = false;
             }
+            applyThemeState();
         });
+    }
+    private static void applyThemeState() {
+        lightText = darkTheme();
+        ink = lightText ? 0xf0f0f0 : 0x202020;
+    }
+    private static File configFile() {
+        return new File(Minecraft.getMinecraft().gameDir, "config/cropmanager_client.cfg");
+    }
+    private static void loadConfig() {
+        File file = configFile();
+        if (!file.isFile()) return;
+        Properties props = new Properties();
+        try (InputStream in = new FileInputStream(file)) {
+            props.load(in);
+            String val = props.getProperty("darkGui");
+            if (val != null) {
+                String trimmed = val.trim();
+                if ("true".equalsIgnoreCase(trimmed)) darkOverride = Boolean.TRUE;
+                else if ("false".equalsIgnoreCase(trimmed)) darkOverride = Boolean.FALSE;
+            }
+        } catch (IOException ignored) {
+        }
+    }
+    private static void saveConfig() {
+        File file = configFile();
+        File parent = file.getParentFile();
+        if (parent != null && !parent.exists()) parent.mkdirs();
+        Properties props = new Properties();
+        if (file.isFile()) {
+            try (InputStream in = new FileInputStream(file)) {
+                props.load(in);
+            } catch (IOException ignored) {
+            }
+        }
+        if (darkOverride != null) {
+            props.setProperty("darkGui", Boolean.toString(darkOverride.booleanValue()));
+        }
+        try (OutputStream out = new FileOutputStream(file)) {
+            props.store(out, "Crop Manager client GUI settings");
+        } catch (IOException ignored) {
+        }
     }
     private static double linear(int value) { double channel = value / 255.0; return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4); }
     static int ink() { return ink; }
-    static boolean darkTheme() { return lightText; }
+    public static boolean darkTheme() { return darkOverride != null ? darkOverride.booleanValue() : resourcePackDark; }
+    public static void toggleTheme() {
+        darkOverride = Boolean.valueOf(!darkTheme());
+        applyThemeState();
+        saveConfig();
+    }
+    public static ResourceLocation guiTexture(String fileName) {
+        return new ResourceLocation("cropmanager", "textures/gui/" + (darkOverride == Boolean.TRUE && !resourcePackDark ? "dark/" : "") + fileName);
+    }
     static int warningInk() { return lightText ? 0xffb08a : 0x922d20; }
     static int goodInk() { return lightText ? 0x9cdeb0 : 0x245d37; }
     static int mutedInk() { return lightText ? 0xbcbcbc : 0x555555; }
@@ -55,7 +120,7 @@ final class FarmGuiStyle {
         Gui.drawScaledCustomSizeModalRect(x,y,u,v,sw,sh,w,h,512,512);
     }
     static void panel(int x,int y,int w,int h) {
-        Minecraft.getMinecraft().getTextureManager().bindTexture(PANEL);
+        Minecraft.getMinecraft().getTextureManager().bindTexture(guiTexture("equipment_monitor.png"));
         float tint = 1;
         GlStateManager.color(tint,tint,tint,1);
         piece512(x+4,y+4,w-8,h-8,4,4,1,1);
@@ -65,12 +130,12 @@ final class FarmGuiStyle {
         GlStateManager.color(1,1,1,1);
     }
     static void background(String name,int x,int y,int w,int h) {
-        Minecraft.getMinecraft().getTextureManager().bindTexture(new ResourceLocation("cropmanager","textures/gui/"+name+".png"));
+        Minecraft.getMinecraft().getTextureManager().bindTexture(guiTexture(name+".png"));
         GlStateManager.color(1,1,1,1);
         Gui.drawModalRectWithCustomSizedTexture(x,y,0,0,w,h,512,512);
     }
     static void slot(int x,int y) {
-        Minecraft.getMinecraft().getTextureManager().bindTexture(PANEL);
+        Minecraft.getMinecraft().getTextureManager().bindTexture(guiTexture("equipment_monitor.png"));
         float tint = 1; GlStateManager.color(tint,tint,tint,1);
         piece512(x-1,y-1,18,18,7,172,18,18); GlStateManager.color(1,1,1,1);
     }

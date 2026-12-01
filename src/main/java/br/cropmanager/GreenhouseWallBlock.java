@@ -38,14 +38,19 @@ public final class GreenhouseWallBlock extends Block {
     private static final AxisAlignedBB[] CLIP_AABB_BY_INDEX = buildBoxes(1.5D);
 
     public GreenhouseWallBlock(String name) {
-        super(Material.ROCK);
+        this(name, Material.ROCK, SoundType.STONE, 2.0F, 10.0F, "pickaxe");
+    }
+
+    public GreenhouseWallBlock(
+            String name, Material material, SoundType sound, float hardness, float resistance, String tool) {
+        super(material);
         setRegistryName(CropManager.ID, name);
         setTranslationKey("cropmanager." + name);
         setCreativeTab(CropManager.TAB);
-        setHardness(2.0F);
-        setResistance(10.0F);
-        setSoundType(SoundType.STONE);
-        setHarvestLevel("pickaxe", 0);
+        setHardness(hardness);
+        setResistance(resistance);
+        setSoundType(sound);
+        setHarvestLevel(tool, 0);
         this.fullBlock = false;
         this.lightOpacity = 0;
         setDefaultState(blockState.getBaseState()

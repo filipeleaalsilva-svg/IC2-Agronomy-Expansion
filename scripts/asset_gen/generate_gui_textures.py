@@ -774,10 +774,11 @@ def build_screen(
         draw_bevel_box(draw, 145, 19, 23, 77, p["shadow"], p["edge"], p["seam"], fill=p["panel_dark"])
         # Energy bolt above battery slot (8, 62)
         im.alpha_composite(sprites["bolt_off"], (13, 44))
-        # Gauges
+        # Gauges (3 vertical fluid tanks + progress bar between tank 2 and tank 3)
         draw_gauge(im, draw, sprites, 28, 28, 20, 50, p, kind="fluid")
+        draw_gauge(im, draw, sprites, 50, 28, 20, 50, p, kind="fluid")
         draw_gauge(im, draw, sprites, 112, 28, 20, 50, p, kind="fluid")
-        draw_gauge(im, draw, sprites, 56, 59, 48, 5, p, kind="progress")
+        draw_gauge(im, draw, sprites, 72, 59, 38, 5, p, kind="progress")
         # Subtle vertical conduit from Redstone slot (80,32) to progress bar (64,59,48,5)
         fill_rect(draw, 79, 50, 2, 8, p["engrave_dark"])
         fill_rect(draw, 81, 50, 1, 8, p["engrave_light"])

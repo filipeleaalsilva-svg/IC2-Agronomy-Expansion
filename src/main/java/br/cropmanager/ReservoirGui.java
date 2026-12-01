@@ -3,6 +3,7 @@ package br.cropmanager;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.player.InventoryPlayer;
@@ -14,7 +15,6 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 
 public final class ReservoirGui extends GuiContainer {
-    private static final ResourceLocation ATLAS = new ResourceLocation("cropmanager", "textures/gui/agricultural_reservoir.png");
     private static final ResourceLocation IC2 = new ResourceLocation("ic2", "textures/gui/common.png");
     private static final int[] TANK_X = {32, 128};
     private static final int[] FILTER_X = {8, 150};
@@ -30,6 +30,9 @@ public final class ReservoirGui extends GuiContainer {
     private final AgriculturalReservoirTile machine;
     private final TankLevelAlarmGui levelAlarm;
     private final ReservoirContainer container;
+    private ThemeToggleButton themeButton;
+
+    private static ResourceLocation atlas() { return FarmGuiStyle.guiTexture("agricultural_reservoir.png"); }
 
     public ReservoirGui(InventoryPlayer player, AgriculturalReservoirTile tile) {
         this(new ReservoirContainer(player, tile), tile);
@@ -42,6 +45,17 @@ public final class ReservoirGui extends GuiContainer {
         this.levelAlarm = new TankLevelAlarmGui(tile.levelAlarm(), true);
         xSize = 176;
         ySize = MACHINE_HEIGHT + TankLevelAlarmGui.HEIGHT;
+    }
+
+    @Override public void initGui() {
+        super.initGui();
+        themeButton = new ThemeToggleButton(guiLeft + xSize - 36, guiTop + 5);
+        buttonList.add(themeButton);
+    }
+
+    @Override protected void actionPerformed(GuiButton button) throws IOException {
+        if (button.id == ThemeToggleButton.ID) { FarmGuiStyle.toggleTheme(); return; }
+        super.actionPerformed(button);
     }
 
     private static String tr(String key, Object... args) { return ManagerGui.tr("reservoir_" + key, args); }
@@ -88,6 +102,7 @@ public final class ReservoirGui extends GuiContainer {
     @Override public void drawScreen(int x, int y, float partialTicks) {
         drawDefaultBackground();
         super.drawScreen(x, y, partialTicks);
+        ThemeToggleButton.drawTooltipIfHovered(this, themeButton, x, y);
         List<String> tip = new ArrayList<>();
         if (isPointInRegion(153, 5, 15, 13, x, y)) tip.add(tr(container.showingUpgrades() ? "main_tab" : "upgrades_tab"));
         else if (container.showingUpgrades()) {
@@ -147,10 +162,10 @@ public final class ReservoirGui extends GuiContainer {
 
     @Override protected void drawGuiContainerBackgroundLayer(float partialTicks, int x, int y) {
         levelAlarm.draw(fontRenderer, guiLeft, guiTop + MACHINE_HEIGHT, x, y);
-        blit(ATLAS, 0, 0, 0, 0, 176, MACHINE_HEIGHT);
+        blit(atlas(), 0, 0, 0, 0, 176, MACHINE_HEIGHT);
         icon(153, 5, 15, 13, container.showingUpgrades(), container.showingUpgrades() ? "‹" : "+");
         if (container.showingUpgrades()) {
-            mc.getTextureManager().bindTexture(ATLAS);
+            mc.getTextureManager().bindTexture(atlas());
             GlStateManager.color(1, 1, 1, 1);
             drawScaledCustomSizeModalRect(guiLeft + 6, guiTop + 17, 6, 110, 1, 1, 164, 83, 256, 256);
             for (int i = 0; i < 3; i++) FarmGuiStyle.slot(guiLeft + 48 + i * 32, guiTop + 46);
@@ -160,17 +175,17 @@ public final class ReservoirGui extends GuiContainer {
         }
         for (int i = 0; i < 2; i++) {
             drawTank(i, i == 0 ? machine.water : machine.weed);
-            blit(ATLAS, AUTO_X[i], 80, (i == 0 ? machine.autoWater : machine.autoWeed) ? 212 : 194, 36, 18, 18);
-            blit(ATLAS, REDSTONE_X[i], 80, 194 + 18 * machine.redstoneMode(i), 56, 18, 18);
+            blit(atlas(), AUTO_X[i], 80, (i == 0 ? machine.autoWater : machine.autoWeed) ? 212 : 194, 36, 18, 18);
+            blit(atlas(), REDSTONE_X[i], 80, 194 + 18 * machine.redstoneMode(i), 56, 18, 18);
         }
         for (int i = 0; i < PORT_X.length; i++) {
-            blit(ATLAS, PORT_X[i], PORT_Y[i], 194 + 16 * machine.portMode(i), 0, 16, 16);
-            blit(ATLAS, PORT_X[i], PORT_Y[i], 194 + 16 * machine.portTank(i), 16, 16, 16);
+            blit(atlas(), PORT_X[i], PORT_Y[i], 194 + 16 * machine.portMode(i), 0, 16, 16);
+            blit(atlas(), PORT_X[i], PORT_Y[i], 194 + 16 * machine.portTank(i), 16, 16, 16);
             if (isPointInRegion(PORT_X[i], PORT_Y[i], 16, 16, x, y))
-                blit(ATLAS, PORT_X[i], PORT_Y[i], 242, 0, 14, 16);
+                blit(atlas(), PORT_X[i], PORT_Y[i], 242, 0, 14, 16);
         }
-        blit(ATLAS, 98, 19, machine.autoInput ? 212 : 194, 130, 18, 18);
-        blit(ATLAS, 79, 80, 194 + 18 * machine.comparatorTank(), 76, 18, 18);
+        blit(atlas(), 98, 19, machine.autoInput ? 212 : 194, 130, 18, 18);
+        blit(atlas(), 79, 80, 194 + 18 * machine.comparatorTank(), 76, 18, 18);
         blit(IC2, 60, 21, machine.getEnergy() > 0 ? 114 : 99, 64, 7, 13);
     }
 
@@ -188,10 +203,10 @@ public final class ReservoirGui extends GuiContainer {
                     : fluid.getFluid().getColor(fluid) | 0xff000000;
             drawRect(guiLeft + TANK_X[i] + 1, guiTop + 73 - filled, guiLeft + TANK_X[i] + 15, guiTop + 73, color);
         }
-        blit(ATLAS, TANK_X[i], 20, 176, 0, 16, 54);
+        blit(atlas(), TANK_X[i], 20, 176, 0, 16, 54);
         if (machine.filterFluid(i) != null) {
-            blit(ATLAS, TANK_X[i] + 8, 19, 194, 96, 10, 10);
-            blit(ATLAS, FILTER_X[i] + 4, 84, 194, 96, 10, 10);
+            blit(atlas(), TANK_X[i] + 8, 19, 194, 96, 10, 10);
+            blit(atlas(), FILTER_X[i] + 4, 84, 194, 96, 10, 10);
         }
     }
 
@@ -202,6 +217,6 @@ public final class ReservoirGui extends GuiContainer {
     }
 
     @Override protected void drawGuiContainerForegroundLayer(int x, int y) {
-        FarmGuiStyle.title(fontRenderer, tr(container.showingUpgrades() ? "upgrades_tab" : "title"), 8, 7, 142);
+        FarmGuiStyle.title(fontRenderer, tr(container.showingUpgrades() ? "upgrades_tab" : "title"), 8, 7, 130);
     }
 }

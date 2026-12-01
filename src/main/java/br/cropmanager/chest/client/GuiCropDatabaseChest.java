@@ -1,6 +1,8 @@
 package br.cropmanager.chest.client;
 
 import br.cropmanager.CropManager;
+import br.cropmanager.FarmGuiStyle;
+import br.cropmanager.ThemeToggleButton;
 import static br.cropmanager.chest.client.CropGuiLayout.*;
 import br.cropmanager.chest.integration.CropInformation;
 import br.cropmanager.chest.integration.SeedSearch;
@@ -30,13 +32,10 @@ import org.lwjgl.input.Mouse;
 
 /** Fixed-size crop display and independently opening side drawers. No font scaling. */
 public final class GuiCropDatabaseChest extends GuiContainer {
-    private static final net.minecraft.util.ResourceLocation GUI_TEXTURE =
-            new net.minecraft.util.ResourceLocation(CropManager.ID, "textures/gui/crop_database_chest.png");
-    private static final net.minecraft.util.ResourceLocation DRAWER_TEXTURE =
-            new net.minecraft.util.ResourceLocation(CropManager.ID, "textures/gui/crop_database_drawer.png");
     private static final ItemStack[] TAB_ICONS = {
             new ItemStack(Items.NETHER_STAR), new ItemStack(Items.REDSTONE), new ItemStack(Items.COMPARATOR)};
     private final ContainerCropDatabaseChest container;
+    private ThemeToggleButton themeButton;
     private ItemStack lastSeed = ItemStack.EMPTY;
     private CropInformation info;
     private GuiButton previous, next, sort, pickup, favorite;
@@ -57,6 +56,7 @@ public final class GuiCropDatabaseChest extends GuiContainer {
         String text = search == null ? "" : search.getText();
         super.initGui();
         guiLeft = CropGuiLayout.guiLeft(width, container.hasManagement());
+        themeButton = addButton(new ThemeToggleButton(guiLeft + xSize - 16, guiTop + 5));
         previous = addButton(new GuiButton(0, guiLeft + 99, guiTop + 107, 14, 16, "<"));
         next = addButton(new GuiButton(1, guiLeft + 115, guiTop + 107, 14, 16, ">"));
         favorite = addButton(new GuiButton(10, guiLeft + 131, guiTop + 107, 16, 16, "") {
@@ -199,6 +199,7 @@ public final class GuiCropDatabaseChest extends GuiContainer {
         }
     }
     @Override protected void actionPerformed(GuiButton button) throws IOException {
+        if (button.id == ThemeToggleButton.ID) { FarmGuiStyle.toggleTheme(); return; }
         if (!mc.player.inventory.getItemStack().isEmpty()) return;
         if (button.id >= 6 && button.id <= 9) {
             int[] requests = {111, 112, 113, 114};
@@ -276,15 +277,16 @@ public final class GuiCropDatabaseChest extends GuiContainer {
             int start = productStart(count);
             if (count > 0 && x >= start && x < start + count * 16) renderToolTip(info.production.products.get(offset + (x - start) / 16), mouseX, mouseY);
         }
+        ThemeToggleButton.drawTooltipIfHovered(this, themeButton, mouseX, mouseY);
     }
     private void drawDrawerFrame(int x, int y, boolean tab) {
-        mc.getTextureManager().bindTexture(DRAWER_TEXTURE);
+        mc.getTextureManager().bindTexture(FarmGuiStyle.guiTexture("crop_database_drawer.png"));
         if (tab) drawModalRectWithCustomSizedTexture(x, y, 104, 0, TAB_WIDTH, 24, 128, 128);
         else drawModalRectWithCustomSizedTexture(x, y, 0, 0, DRAWER_WIDTH, DRAWER_HEIGHT, 128, 128);
     }
     @Override protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {
         GlStateManager.color(1, 1, 1, 1);
-        mc.getTextureManager().bindTexture(GUI_TEXTURE);
+        mc.getTextureManager().bindTexture(FarmGuiStyle.guiTexture("crop_database_chest.png"));
         drawModalRectWithCustomSizedTexture(guiLeft, guiTop, 0, 0, WIDTH, HEIGHT, 256, 256);
         drawRect(guiLeft + 7, guiTop + 108, guiLeft + 93, guiTop + 122, 0xff2b2b2b);
         if (container.getPageCount() == 1 && !sentQuery.isEmpty()) {

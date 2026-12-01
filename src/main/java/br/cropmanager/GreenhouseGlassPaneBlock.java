@@ -61,6 +61,7 @@ public final class GreenhouseGlassPaneBlock extends BlockPane {
                 || block instanceof GreenhouseGlassPaneBlock
                 || block instanceof GreenhouseWallBlock
                 || block == CropManager.STEEL_GIRDER
+                || block == CropManager.TIMBER_STEEL_GIRDER
                 || DecorativeBlock.isGreenhouseFrame(block)) {
             return true;
         }

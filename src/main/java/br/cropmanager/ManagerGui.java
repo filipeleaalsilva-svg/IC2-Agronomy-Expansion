@@ -21,6 +21,7 @@ public final class ManagerGui extends GuiContainer {
     private static final String[] PROBLEMS = {"no_energy", "no_fertilizer", "no_water", "no_weed", "no_space"};
     private int tab;
     private boolean sidebarExpanded = true;
+    private ThemeToggleButton themeButton;
 
     public ManagerGui(InventoryPlayer player, ManagerTile tile) {
         super(new ManagerContainer(player, tile));
@@ -42,6 +43,9 @@ public final class ManagerGui extends GuiContainer {
         buttonList.add(new Control(13, 30, 104, 18, 18));
         buttonList.add(new Control(0, 50, 104, 18, 18));
         buttonList.add(new Control(12, 176, 6, 10, 10));
+        int themeX = (tile.advanced && sidebarExpanded) ? xSize - 16 : (tile.advanced ? 144 : 164);
+        themeButton = new ThemeToggleButton(guiLeft + themeX, guiTop + 5);
+        buttonList.add(themeButton);
         if (tile.advanced) buttonList.add(new Control(14, 156, 5, 14, 12));
         if (tile.advanced && sidebarExpanded) {
             buttonList.add(new Control(20, 200, 14, 22, 16));
@@ -62,6 +66,7 @@ public final class ManagerGui extends GuiContainer {
     }
 
     @Override protected void actionPerformed(GuiButton button) throws IOException {
+        if (button.id == ThemeToggleButton.ID) { FarmGuiStyle.toggleTheme(); return; }
         if (button.id == 14) { sidebarExpanded = !sidebarExpanded; initGui(); return; }
         if (button.id == 20 || button.id == 21) { tab = button.id - 20; refreshButtons(); return; }
         if (button.id == 13 || button.id == 200 || button.id >= 210 && button.id <= 215 || button.id >= 240 && button.id <= 245) {
@@ -77,6 +82,7 @@ public final class ManagerGui extends GuiContainer {
         refreshButtons();
         super.drawScreen(mouseX, mouseY, partialTicks);
         renderHoveredToolTip(mouseX, mouseY);
+        ThemeToggleButton.drawTooltipIfHovered(this, themeButton, mouseX, mouseY);
         List<String> tooltip = new ArrayList<>();
         for (GuiButton b : buttonList) if (b.visible && b.isMouseOver()) {
             if (b.id == 200) {

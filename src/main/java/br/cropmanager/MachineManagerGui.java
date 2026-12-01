@@ -17,6 +17,7 @@ final class MachineManagerGui extends GuiContainer {
     private static final int ROW_HEIGHT = 30;
     private static final int BUTTON_BASE = 100;
     private final MachineManagerTile machine;
+    private ThemeToggleButton themeButton;
 
     MachineManagerGui(InventoryPlayer player, MachineManagerTile tile) {
         super(new EquipmentContainer(player, tile));
@@ -26,6 +27,8 @@ final class MachineManagerGui extends GuiContainer {
 
     @Override public void initGui() {
         super.initGui();
+        themeButton = new ThemeToggleButton(guiLeft + xSize - 16, guiTop + 5);
+        buttonList.add(themeButton);
         for (int slot = 0; slot < MachineManagerTile.SLOT_COUNT; slot++) {
             int y = guiTop + FIRST_ROW + slot * ROW_HEIGHT + 11;
             buttonList.add(new FarmButton(BUTTON_BASE + slot, guiLeft + 8, y, 83, 14, ""));
@@ -35,6 +38,7 @@ final class MachineManagerGui extends GuiContainer {
     }
 
     @Override protected void actionPerformed(GuiButton button) {
+        if (button.id == ThemeToggleButton.ID) { FarmGuiStyle.toggleTheme(); return; }
         ManagerNetwork.CHANNEL.sendToServer(new ManagerNetwork.Action(machine, inventorySlots.windowId, button.id - BUTTON_BASE));
     }
 
@@ -42,6 +46,7 @@ final class MachineManagerGui extends GuiContainer {
         drawDefaultBackground();
         NBTTagList rows = machine.clientState().getTagList("MachineSlots", 10);
         for (GuiButton button : buttonList) {
+            if (button.id == ThemeToggleButton.ID) continue;
             int action = button.id - BUTTON_BASE;
             boolean modeButton = action < MachineManagerTile.UNLINK_ACTION;
             NBTTagCompound row = rows.getCompoundTagAt(modeButton ? action : action - MachineManagerTile.UNLINK_ACTION);
@@ -50,6 +55,7 @@ final class MachineManagerGui extends GuiContainer {
         }
         super.drawScreen(x, y, ticks);
         renderHoveredToolTip(x, y);
+        ThemeToggleButton.drawTooltipIfHovered(this, themeButton, x, y);
         for (int slot = 0; slot < MachineManagerTile.SLOT_COUNT; slot++) {
             NBTTagCompound row = rows.getCompoundTagAt(slot);
             if (row.hasKey("Target", 4) && isPointInRegion(8, FIRST_ROW + slot * ROW_HEIGHT, 160, 10, x, y)) {
@@ -65,7 +71,7 @@ final class MachineManagerGui extends GuiContainer {
     }
 
     @Override protected void drawGuiContainerForegroundLayer(int x, int y) {
-        FarmGuiStyle.title(fontRenderer, I18n.format("tile.cropmanager.machine_manager.name"), 8, 7, 160);
+        FarmGuiStyle.title(fontRenderer, I18n.format("tile.cropmanager.machine_manager.name"), 8, 7, 148);
         NBTTagCompound state = machine.clientState();
         boolean powered = state.getBoolean("InputPowered");
         fontRenderer.drawString(tr(powered ? "signal_on" : "signal_off"), 8, 19,

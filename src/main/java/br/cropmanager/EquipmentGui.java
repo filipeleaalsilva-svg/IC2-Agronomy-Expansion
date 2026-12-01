@@ -15,6 +15,7 @@ public final class EquipmentGui extends GuiContainer {
     private boolean sidebarExpanded = true;
     private int tab;
     private int harvestPage;
+    private ThemeToggleButton themeButton;
     private final CropSurveyWidgets survey = new CropSurveyWidgets();
     private boolean weeder() { return machine instanceof WeederTile; }
     private boolean side() { return monitor() || weeder(); }
@@ -24,6 +25,8 @@ public final class EquipmentGui extends GuiContainer {
         xSize = side() && sidebarExpanded ? 322 : 176; buttonList.clear(); super.initGui();
         guiLeft = (width - xSize) / 2;
         button(12, xSize - 18, 5, 10, 10, "i");
+        themeButton = new ThemeToggleButton(guiLeft + xSize - 30, guiTop + 5);
+        buttonList.add(themeButton);
         if (side()) button(14,140,5,14,12,sidebarExpanded ? "<" : ">");
         if (monitor()) {
             if (sidebarExpanded) {
@@ -60,6 +63,7 @@ public final class EquipmentGui extends GuiContainer {
     }
     private void button(int id,int x,int y,int w,int h,String label) { buttonList.add(new FarmButton(id,guiLeft+x,guiTop+y,("+".equals(label)||"-".equals(label))?14:w,id==12?10:14,label)); }
     @Override protected void actionPerformed(GuiButton b) throws IOException {
+        if (b.id == ThemeToggleButton.ID) { FarmGuiStyle.toggleTheme(); return; }
         if (b.id == 14) { sidebarExpanded = !sidebarExpanded; initGui(); return; }
         if(survey.action(b.id)){if(b.id>=302 && b.id<=305){tab=1;initGui();}return;}
         if (b.id >= 30 && b.id <= 34) { tab = b.id - 30; initGui(); return; }
@@ -102,6 +106,7 @@ public final class EquipmentGui extends GuiContainer {
         }
         if(monitor())survey.refresh(buttonList,((MonitorTile)machine).snapshot,sidebarExpanded && tab<2,tab==1);
         super.drawScreen(x,y,ticks); renderHoveredToolTip(x,y);
+        ThemeToggleButton.drawTooltipIfHovered(this, themeButton, x, y);
         if(monitor()){
             MonitorTile m=(MonitorTile)machine;NBTTagCompound st=m.snapshot;
             boolean environmentTarget = "tank".equals(st.getString("Target")) || "greenhouse".equals(st.getString("Target"));
@@ -136,7 +141,10 @@ public final class EquipmentGui extends GuiContainer {
             if (isPointInRegion(74,42,30,38,x,y)) drawHoveringText(UiNumbers.exact(c.euPerTick)+" EU/t | "+c.workTicks+" t",x,y);
         }
         if (machine instanceof GrinGrinderTile) {
-            if (isPointInRegion(11,42,12,17,x,y)) { GrinGrinderTile g=(GrinGrinderTile)machine; drawHoveringText(UiNumbers.exactResource(g.energy.getEnergyStored(),g.energy.getCapacity(),"EU")+" | T"+g.energy.getSinkTier(),x,y); }
+            GrinGrinderTile g=(GrinGrinderTile)machine;
+            if (isPointInRegion(11,42,12,17,x,y)) drawHoveringText(UiNumbers.exactResource(g.energy.getEnergyStored(),g.energy.getCapacity(),"EU")+" | T"+g.energy.getSinkTier(),x,y);
+            if (isPointInRegion(28,28,20,50,x,y)) drawHoveringText(ManagerGui.tr("water")+": "+UiNumbers.exactResource(g.water.getFluidAmount(),g.water.getCapacity(),"mB"),x,y);
+            if (isPointInRegion(112,28,20,50,x,y)) drawHoveringText(net.minecraft.client.resources.I18n.format("fluid.diluted_redstone")+": "+UiNumbers.exactResource(g.diluted.getFluidAmount(),g.diluted.getCapacity(),"mB"),x,y);
             Slot s=getSlotUnderMouse();
             if(s!=null && s.slotNumber<3 && !s.getHasStack())drawHoveringText(s.slotNumber==0 ? new ItemStack(net.minecraft.init.Items.REDSTONE).getDisplayName() : ManagerGui.tr(s.slotNumber==1?"slot_water_container":"slot_output"),x,y);
         }
@@ -151,10 +159,11 @@ public final class EquipmentGui extends GuiContainer {
         if (machine instanceof WeedExFabricatorTile) {
             WeedExFabricatorTile f=(WeedExFabricatorTile)machine;
             if (isPointInRegion(11,42,12,17,x,y)) drawHoveringText(UiNumbers.exactResource(f.energy.getEnergyStored(),f.energy.getCapacity(),"EU")+" | T"+f.energy.getSinkTier(),x,y);
-            if (isPointInRegion(28,28,20,50,x,y)) drawHoveringText(ManagerGui.tr("grin_extract")+": "+UiNumbers.exactResource(f.extract.getFluidAmount(),f.extract.getCapacity(),"mB"),x,y);
+            if (isPointInRegion(28,28,20,50,x,y)) drawHoveringText(net.minecraft.client.resources.I18n.format("fluid.diluted_redstone")+": "+UiNumbers.exactResource(f.diluted.getFluidAmount(),f.diluted.getCapacity(),"mB"),x,y);
+            if (isPointInRegion(50,28,20,50,x,y)) drawHoveringText(ManagerGui.tr("grin_extract")+": "+UiNumbers.exactResource(f.extract.getFluidAmount(),f.extract.getCapacity(),"mB"),x,y);
             if (isPointInRegion(112,28,20,50,x,y)) drawHoveringText("Weed-Ex: "+UiNumbers.exactResource(f.weed.getFluidAmount(),f.weed.getCapacity(),"mB"),x,y);
             Slot s=getSlotUnderMouse();
-            if(s!=null && s.slotNumber<4 && !s.getHasStack())drawHoveringText(s.slotNumber==0?"Redstone":ManagerGui.tr(s.slotNumber==1?"slot_extract_container":s.slotNumber==2?"slot_empty_container":"slot_output"),x,y);
+            if(s!=null && s.slotNumber<4 && !s.getHasStack())drawHoveringText(ManagerGui.tr(s.slotNumber==0?"slot_diluted_container":s.slotNumber==1?"slot_extract_container":s.slotNumber==2?"slot_empty_container":"slot_output"),x,y);
         }
         if (machine instanceof SeedAnalyzerTile) {
             SeedAnalyzerTile a=(SeedAnalyzerTile)machine;
@@ -218,20 +227,24 @@ public final class EquipmentGui extends GuiContainer {
             WeedExFabricatorTile f=(WeedExFabricatorTile)machine;
             double euRatio=f.energy.getEnergyStored()/Math.max(1,f.energy.getCapacity());
             FarmGuiStyle.bolt(13,44,euRatio);
-            vertical(28,28,20,50,f.extract.getFluidAmount()/(double)Math.max(1,f.extract.getCapacity()),0xff83aa55);
+            vertical(28,28,20,50,f.diluted.getFluidAmount()/(double)Math.max(1,f.diluted.getCapacity()),0xffc83838);
+            vertical(50,28,20,50,f.extract.getFluidAmount()/(double)Math.max(1,f.extract.getCapacity()),0xff83aa55);
             vertical(112,28,20,50,f.weed.getFluidAmount()/(double)Math.max(1,f.weed.getCapacity()),0xffb9a247);
             FarmGuiStyle.tankScale(28,28,20,50);
+            FarmGuiStyle.tankScale(50,28,20,50);
             FarmGuiStyle.tankScale(112,28,20,50);
-            centeredText(ManagerGui.tr("extract_short"),38,18,44); centeredText("Weed-Ex",122,18,52);
+            centeredText("Weed-Ex",122,18,52);
             text(ManagerGui.tr(f.condition),8,106,160);
-            bar(56,59,48,f.progress/(double)Math.max(1,f.clientDuration),0xff76a74b);
-            centeredText(f.progress+" / "+f.clientDuration+" t",80,69,56);
+            bar(72,59,38,f.progress/(double)Math.max(1,f.clientDuration),0xff76a74b);
+            centeredText(f.progress+" / "+f.clientDuration+" t",91,69,44);
         } else if (machine instanceof GrinGrinderTile) {
             GrinGrinderTile g=(GrinGrinderTile)machine;
             double euRatio=g.energy.getEnergyStored()/Math.max(1,g.energy.getCapacity());
             FarmGuiStyle.bolt(13,44,euRatio);
-            centeredText(g.water.getFluidAmount()+" mB",46,38,68);
-            centeredText(g.diluted.getFluidAmount()+" mB",116,38,65);
+            vertical(28,28,20,50,g.water.getFluidAmount()/(double)Math.max(1,g.water.getCapacity()),0xff438cbd);
+            vertical(112,28,20,50,g.diluted.getFluidAmount()/(double)Math.max(1,g.diluted.getCapacity()),0xffc83838);
+            FarmGuiStyle.tankScale(28,28,20,50);
+            FarmGuiStyle.tankScale(112,28,20,50);
             text(ManagerGui.tr(g.condition),8,106,160); bar(64,80,48,g.progress/(double)Math.max(1,g.clientDuration),0xff76a74b);
             centeredText(g.progress+" / "+g.clientDuration+" t",88,89,64);
         } else if (machine instanceof GrinExtractorTile) {
