@@ -7,6 +7,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não publicado]
 
+### Processamento
+
+- O Diluente de Redstone substitui o Moedor de Grin, preserva o identificador do bloco e usa energia IC2 Tier 2. Cada lote transforma duas redstones e 250 mB de água em 250 mB de Redstone Diluída.
+
 ### Projeto e documentação
 
 - O projeto Forge agora usa a raiz do repositório para o build e os testes. O código e os recursos ficam em `src/` e os scripts em `scripts/`.

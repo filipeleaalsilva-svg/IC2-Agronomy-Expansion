@@ -499,26 +499,27 @@ public final class RuntimeChecks {
         net.minecraftforge.common.util.FakePlayer player = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(world);
         player.setPosition(base.getX() + 0.5, base.getY() + 0.5, base.getZ() + 0.5);
         EquipmentContainer container = new EquipmentContainer(player.inventory, grinder);
-        container.getSlot(0).putStack(new ItemStack(Items.SPIDER_EYE));
-        container.getSlot(1).putStack(new ItemStack(CropManager.GRINDING_BLADE));
+        container.getSlot(0).putStack(new ItemStack(Items.REDSTONE, 2));
+        grinder.water.fill(new FluidStack(FluidRegistry.WATER, 250), true);
         grinder.update();
-        check(grinder.progress == 0 && container.getSlot(0).getStack().getCount() == 1,
-                "Grinder leaves the eye in its slot without power");
+        check(grinder.progress == 0 && container.getSlot(0).getStack().getCount() == 2,
+                "Diluter preserves both redstone without power");
         grinder.energy.setEnergyStored(1000);
-        grinder.inventory.setStackInSlot(2, new ItemStack(Blocks.DIRT, 64));
+        grinder.diluted.fill(new FluidStack(CropManager.DILUTED_REDSTONE, grinder.diluted.getCapacity()), true);
         grinder.update();
-        check(grinder.progress == 0 && grinder.getEnergy() == 1000 && container.getSlot(0).getStack().getCount() == 1,
-                "Grinder leaves input and EU intact when its output is blocked");
-        grinder.inventory.setStackInSlot(2, ItemStack.EMPTY);
+        check(grinder.progress == 0 && grinder.getEnergy() == 1000 && container.getSlot(0).getStack().getCount() == 2,
+                "Diluter preserves input and EU when its output is blocked");
+        grinder.diluted.drain(grinder.diluted.getCapacity(), true);
         for (int i = 0; i < GrinGrinderTile.DURATION; i++) grinder.update();
         check(container.canInteractWith(player) && world.getBlockState(base).getValue(ManagerBlock.ACTIVE),
                 "Grinder keeps its tile and inventory while active");
         grinder.update();
         check(container.canInteractWith(player) && !world.getBlockState(base).getValue(ManagerBlock.ACTIVE),
                 "Grinder keeps its tile and inventory when it stops");
-        ItemStack powder = grinder.inventory.extractItem(2, 1, false);
-        check(powder.getCount() == 1 && grinder.inventory.getStackInSlot(1).getItemDamage() == 1,
-                "Grin Grinder converts one spider eye and wears its reusable blade once");
+        check(grinder.diluted.getFluidAmount() == 250 && grinder.water.getFluidAmount() == 0
+                        && grinder.inventory.getStackInSlot(0).isEmpty() && grinder.energy.getSinkTier() == 2,
+                "Tier 2 Redstone Diluter produces 250 mB of Diluted Redstone");
+        ItemStack powder = IC2Items.getItem("crop_res", "grin_powder");
         extractor.energy.setEnergyStored(1000);
         extractor.inventory.setStackInSlot(0, powder);
         extractor.water.fill(new FluidStack(FluidRegistry.WATER, GrinExtractorTile.WATER_PER_RECIPE), true);

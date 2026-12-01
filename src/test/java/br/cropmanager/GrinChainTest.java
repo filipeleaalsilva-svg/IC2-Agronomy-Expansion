@@ -93,6 +93,7 @@ public final class GrinChainTest {
     @BeforeClass
     public static void bootstrap() throws ReflectiveOperationException {
         Bootstrap.register();
+        FluidRegistry.registerFluid(CropManager.DILUTED_REDSTONE);
 
         ic2AvailableField = Info.class.getDeclaredField("ic2Available");
         ic2AvailableField.setAccessible(true);
@@ -325,8 +326,8 @@ public final class GrinChainTest {
         assertTrue(container.canInteractWith(player));
         assertFalse(sim.world.getBlockState(pos).getValue(ManagerBlock.ACTIVE));
 
-        container.getSlot(0).putStack(new ItemStack(Items.SPIDER_EYE));
-        container.getSlot(1).putStack(new ItemStack(CropManager.GRINDING_BLADE));
+        container.getSlot(0).putStack(new ItemStack(Items.REDSTONE, 2));
+        grinder.water.fill(new FluidStack(FluidRegistry.WATER, 250), true);
         grinder.energy.setEnergyStored(grinder.euPerTick * grinder.workTicks);
 
         grinder.update();
@@ -350,107 +351,46 @@ public final class GrinChainTest {
         EquipmentContainer reopened = new EquipmentContainer(
                 new InventoryPlayer(player), (FarmTile) sim.world.getTileEntity(pos));
         assertTrue(reopened.canInteractWith(player));
-        assertEquals(grinPowderItem, reopened.getSlot(2).getStack().getItem());
-        assertEquals(1, reopened.getSlot(2).getStack().getCount());
-        assertEquals(1, reopened.getSlot(1).getStack().getItemDamage());
+        assertEquals(250, grinder.guiState().getInteger("Diluted"));
+        assertEquals(0, grinder.guiState().getInteger("Water"));
+        assertTrue(reopened.getSlot(2).getStack().isEmpty());
         assertTrue(reopened.getSlot(0).getStack().isEmpty());
     }
 
     @Test
-    public void grinderCompletesFullCycleConsumesExactEuAndWearsOrBreaksBlade() throws Exception {
+    public void diluterProduces250MillibucketsAndConsumesExactEnergy() throws Exception {
         SimulatedWorld sim = new SimulatedWorld();
-        BlockPos pos = new BlockPos(1, 64, 0);
-        GrinGrinderTile grinder = sim.place(pos, CropManager.GRIN_GRINDER, new GrinGrinderTile());
-
-        double expectedCost = grinder.euPerTick * grinder.workTicks;
-        grinder.inventory.setStackInSlot(0, new ItemStack(Items.SPIDER_EYE));
-        grinder.inventory.setStackInSlot(1, new ItemStack(CropManager.GRINDING_BLADE));
-        grinder.energy.setEnergyStored(expectedCost);
-
-        for (int i = 0; i < grinder.workTicks; i++) {
-            grinder.update();
-        }
+        GrinGrinderTile grinder = sim.place(new BlockPos(0, 64, 0), CropManager.GRIN_GRINDER, new GrinGrinderTile());
+        assertEquals(2, grinder.energy.getSinkTier());
+        grinder.inventory.setStackInSlot(0, new ItemStack(Items.REDSTONE, 2));
+        grinder.water.fill(new FluidStack(FluidRegistry.WATER, 249), true);
+        double cost = grinder.euPerTick * grinder.workTicks;
+        grinder.energy.setEnergyStored(cost);
+        grinder.update();
+        assertEquals("grinder_ingredients", grinder.condition);
+        assertEquals(cost, grinder.getEnergy(), 0);
+        grinder.water.fill(new FluidStack(FluidRegistry.WATER, 1), true);
+        grinder.diluted.fill(new FluidStack(CropManager.DILUTED_REDSTONE, 8000), true);
+        grinder.update();
+        assertEquals("grinder_output", grinder.condition);
+        assertEquals(cost, grinder.getEnergy(), 0);
+        grinder.diluted.drain(8000, true);
+        for (int i = 0; i < grinder.workTicks; i++) grinder.update();
         assertEquals(0, grinder.progress);
         assertEquals("grinder_ready", grinder.condition);
         assertTrue(grinder.inventory.getStackInSlot(0).isEmpty());
-        assertEquals(1, grinder.inventory.getStackInSlot(1).getItemDamage());
-        assertEquals(1, grinder.inventory.getStackInSlot(2).getCount());
-        assertEquals(grinPowderItem, grinder.inventory.getStackInSlot(2).getItem());
-        assertEquals(0.0, grinder.getEnergy(), 0.0);
-
-        // Second cycle with 1 durability remaining breaks the blade cleanly.
-        ItemStack almostBroken = new ItemStack(CropManager.GRINDING_BLADE);
-        almostBroken.setItemDamage(almostBroken.getMaxDamage() - 1);
-        grinder.inventory.setStackInSlot(0, new ItemStack(Items.SPIDER_EYE));
-        grinder.inventory.setStackInSlot(1, almostBroken);
-        grinder.energy.setEnergyStored(expectedCost);
-
-        for (int i = 0; i < grinder.workTicks; i++) {
-            grinder.update();
+        assertEquals(0, grinder.water.getFluidAmount());
+        assertEquals(250, grinder.diluted.getFluidAmount());
+        assertEquals(0, grinder.getEnergy(), 0);
+        for (EnumFacing face : ALL_FACES) {
+            IFluidHandler port = grinder.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, face);
+            assertNotNull(port);
+            assertEquals(0, port.fill(new FluidStack(FluidRegistry.LAVA, 250), false));
+            assertEquals(0, port.fill(new FluidStack(CropManager.DILUTED_REDSTONE, 250), false));
+            assertEquals(250, port.fill(new FluidStack(FluidRegistry.WATER, 250), false));
+            assertNull(port.drain(new FluidStack(FluidRegistry.WATER, 250), false));
+            assertEquals(250, port.drain(250, false).amount);
         }
-        assertTrue(grinder.inventory.getStackInSlot(0).isEmpty());
-        assertTrue("Blade must break when damage + 1 >= maxDamage", grinder.inventory.getStackInSlot(1).isEmpty());
-        assertEquals(2, grinder.inventory.getStackInSlot(2).getCount());
-        assertEquals(0.0, grinder.getEnergy(), 0.0);
-    }
-
-    @Test
-    public void grinderEnforcesStallAndGuardConditions() throws Exception {
-        SimulatedWorld sim = new SimulatedWorld();
-        BlockPos pos = new BlockPos(2, 64, 0);
-        GrinGrinderTile grinder = sim.place(pos, CropManager.GRIN_GRINDER, new GrinGrinderTile());
-
-        // Missing spider eye.
-        grinder.inventory.setStackInSlot(1, new ItemStack(CropManager.GRINDING_BLADE));
-        grinder.energy.setEnergyStored(500.0);
-        grinder.update();
-        assertEquals("grinder_ingredients", grinder.condition);
-        assertEquals(0, grinder.progress);
-        assertEquals(500.0, grinder.getEnergy(), 0.0);
-        assertFalse(sim.world.getBlockState(pos).getValue(ManagerBlock.ACTIVE));
-
-        // Missing blade.
-        grinder.inventory.setStackInSlot(1, ItemStack.EMPTY);
-        grinder.inventory.setStackInSlot(0, new ItemStack(Items.SPIDER_EYE));
-        grinder.update();
-        assertEquals("grinder_ingredients", grinder.condition);
-        assertEquals(0, grinder.progress);
-        assertEquals(500.0, grinder.getEnergy(), 0.0);
-
-        // Exhausted blade (damage >= maxDamage).
-        ItemStack broken = new ItemStack(CropManager.GRINDING_BLADE);
-        broken.setItemDamage(broken.getMaxDamage());
-        grinder.inventory.setStackInSlot(1, broken);
-        grinder.update();
-        assertEquals("grinder_ingredients", grinder.condition);
-        assertEquals(0, grinder.progress);
-        assertEquals(500.0, grinder.getEnergy(), 0.0);
-
-        // Output blocked / full (incompatible item and full stack).
-        grinder.inventory.setStackInSlot(1, new ItemStack(CropManager.GRINDING_BLADE));
-        grinder.inventory.setStackInSlot(2, new ItemStack(Items.REDSTONE, 1));
-        grinder.update();
-        assertEquals("grinder_output", grinder.condition);
-        assertEquals(0, grinder.progress);
-        assertEquals(500.0, grinder.getEnergy(), 0.0);
-        assertEquals(1, grinder.inventory.getStackInSlot(0).getCount());
-
-        grinder.inventory.setStackInSlot(2, new ItemStack(grinPowderItem, 64));
-        grinder.update();
-        assertEquals("grinder_output", grinder.condition);
-        assertEquals(0, grinder.progress);
-        assertEquals(500.0, grinder.getEnergy(), 0.0);
-        assertEquals(1, grinder.inventory.getStackInSlot(0).getCount());
-
-        // Low EU.
-        grinder.inventory.setStackInSlot(2, ItemStack.EMPTY);
-        grinder.energy.setEnergyStored(grinder.euPerTick - 0.5);
-        grinder.update();
-        assertEquals("grinder_energy", grinder.condition);
-        assertEquals(0, grinder.progress);
-        assertEquals(1, grinder.inventory.getStackInSlot(0).getCount());
-        assertEquals(grinder.euPerTick - 0.5, grinder.getEnergy(), 0.0);
-        assertFalse(sim.world.getBlockState(pos).getValue(ManagerBlock.ACTIVE));
     }
 
     @Test
@@ -466,17 +406,17 @@ public final class GrinChainTest {
             IItemHandler handler = grinder.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, face);
             assertNotNull(handler);
 
-            assertEquals(1, handler.insertItem(0, new ItemStack(Items.REDSTONE), true).getCount());
-            assertTrue(handler.insertItem(0, new ItemStack(Items.SPIDER_EYE), true).isEmpty());
-            assertTrue(handler.insertItem(1, new ItemStack(CropManager.GRINDING_BLADE), true).isEmpty());
+            assertTrue(handler.insertItem(0, new ItemStack(Items.REDSTONE), true).isEmpty());
+            assertEquals(1, handler.insertItem(0, new ItemStack(Items.SPIDER_EYE), true).getCount());
+            assertTrue(handler.insertItem(1, new ItemStack(Items.WATER_BUCKET), true).isEmpty());
             assertEquals(1, handler.insertItem(2, new ItemStack(grinPowderItem), true).getCount());
             assertEquals(1, handler.insertItem(3, new ItemStack(overclockerItem), true).getCount());
             assertEquals(1, handler.insertItem(7, new ItemStack(batteryItem), true).getCount());
         }
 
         IItemHandler north = grinder.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.NORTH);
-        assertTrue(north.insertItem(0, new ItemStack(Items.SPIDER_EYE), false).isEmpty());
-        assertTrue(north.insertItem(1, new ItemStack(CropManager.GRINDING_BLADE), false).isEmpty());
+        assertTrue(north.insertItem(0, new ItemStack(Items.REDSTONE), false).isEmpty());
+        assertTrue(north.insertItem(1, new ItemStack(Items.WATER_BUCKET), false).isEmpty());
         grinder.inventory.setStackInSlot(2, new ItemStack(grinPowderItem, 2));
         grinder.inventory.setStackInSlot(3, new ItemStack(CropManager.WIRELESS_EU));
         grinder.inventory.setStackInSlot(7, new ItemStack(batteryItem));
@@ -508,7 +448,7 @@ public final class GrinChainTest {
         assertEquals(70, grinder.workTicks);
         assertEquals(8.0, grinder.euPerTick, 0.0);
         assertEquals(ManagerConfig.grinderEnergyCapacity + 10000.0, grinder.energy.getCapacity(), 0.0);
-        assertEquals(ManagerConfig.grinderSinkTier + 1, grinder.energy.getSinkTier());
+        assertEquals(3, grinder.energy.getSinkTier());
         assertTrue(grinder.getEnergy() > 0.0);
     }
 
@@ -525,10 +465,14 @@ public final class GrinChainTest {
         source.progress = 42;
         source.workTicks = 100;
         source.condition = "grinder_working";
+        source.water.fill(new FluidStack(FluidRegistry.WATER, 500), true);
+        source.diluted.fill(new FluidStack(CropManager.DILUTED_REDSTONE, 250), true);
 
         NBTTagCompound saved = source.writeToNBT(new NBTTagCompound());
         GrinGrinderTile restored = new GrinGrinderTile();
         restored.readFromNBT(saved);
+        assertEquals(500, restored.water.getFluidAmount());
+        assertEquals(250, restored.diluted.getFluidAmount());
         assertEquals(5, restored.inventory.getStackInSlot(0).getCount());
         assertEquals(17, restored.inventory.getStackInSlot(1).getItemDamage());
         assertEquals(3, restored.inventory.getStackInSlot(2).getCount());
@@ -539,6 +483,8 @@ public final class GrinChainTest {
 
         GrinGrinderTile client = new GrinGrinderTile();
         client.acceptGuiState(source.guiState());
+        assertEquals(500, client.water.getFluidAmount());
+        assertEquals(250, client.diluted.getFluidAmount());
         assertEquals(42, client.progress);
         assertEquals(100, client.workTicks);
         assertEquals(100, client.clientDuration);
@@ -823,35 +769,13 @@ public final class GrinChainTest {
     @Test
     public void fullGrinChainProducesWeedExWithoutHeat() throws Exception {
         SimulatedWorld sim = new SimulatedWorld();
-        BlockPos grinderPos = new BlockPos(10, 64, 0);
         BlockPos extractorPos = new BlockPos(12, 64, 0);
         BlockPos mixerPos = new BlockPos(14, 64, 0);
 
-        GrinGrinderTile grinder = sim.place(grinderPos, CropManager.GRIN_GRINDER, new GrinGrinderTile());
         GrinExtractorTile extractor = sim.place(extractorPos, CropManager.GRIN_EXTRACTOR, new GrinExtractorTile());
         WeedExFabricatorTile mixer = sim.place(mixerPos, CropManager.WEED_EX_FABRICATOR, new WeedExFabricatorTile());
 
-        // Stage 1: Grin Grinder turns 1 Spider Eye into 1 Grin Powder and wears Grinding Blade by +1.
-        IItemHandler grinderItems = grinder.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.UP);
-        assertTrue(grinderItems.insertItem(0, new ItemStack(Items.SPIDER_EYE), false).isEmpty());
-        assertTrue(grinderItems.insertItem(1, new ItemStack(CropManager.GRINDING_BLADE), false).isEmpty());
-        grinder.energy.setEnergyStored(grinder.euPerTick * grinder.workTicks);
-
-        for (int i = 0; i < grinder.workTicks; i++) {
-            grinder.update();
-        }
-        assertTrue(sim.world.getBlockState(grinderPos).getValue(ManagerBlock.ACTIVE));
-        grinder.update();
-        assertFalse(sim.world.getBlockState(grinderPos).getValue(ManagerBlock.ACTIVE));
-
-        ItemStack powder = grinder.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.DOWN)
-                .extractItem(2, 1, false);
-        assertEquals(1, powder.getCount());
-        assertEquals(grinPowderItem, powder.getItem());
-        assertTrue(grinder.inventory.getStackInSlot(0).isEmpty());
-        assertEquals(1, grinder.inventory.getStackInSlot(1).getItemDamage());
-        assertTrue(grinder.inventory.getStackInSlot(2).isEmpty());
-        assertEquals(0.0, grinder.getEnergy(), 0.0);
+        ItemStack powder = new ItemStack(grinPowderItem);
 
         // Stage 2: Grin Extractor turns Grin Powder + Water into Grin Extract with zero heat sources.
         IItemHandler extractorItems = extractor.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.UP);

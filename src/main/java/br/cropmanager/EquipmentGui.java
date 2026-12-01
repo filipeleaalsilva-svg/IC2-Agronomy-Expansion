@@ -138,7 +138,7 @@ public final class EquipmentGui extends GuiContainer {
         if (machine instanceof GrinGrinderTile) {
             if (isPointInRegion(11,42,12,17,x,y)) { GrinGrinderTile g=(GrinGrinderTile)machine; drawHoveringText(UiNumbers.exactResource(g.energy.getEnergyStored(),g.energy.getCapacity(),"EU")+" | T"+g.energy.getSinkTier(),x,y); }
             Slot s=getSlotUnderMouse();
-            if(s!=null && s.slotNumber<3 && !s.getHasStack())drawHoveringText(ManagerGui.tr(s.slotNumber==0?"spider_eye":s.slotNumber==1?"grinding_blade":"grin_powder"),x,y);
+            if(s!=null && s.slotNumber<3 && !s.getHasStack())drawHoveringText(s.slotNumber==0 ? new ItemStack(net.minecraft.init.Items.REDSTONE).getDisplayName() : ManagerGui.tr(s.slotNumber==1?"slot_water_container":"slot_output"),x,y);
         }
         if (machine instanceof GrinExtractorTile) {
             GrinExtractorTile e=(GrinExtractorTile)machine;
@@ -230,7 +230,8 @@ public final class EquipmentGui extends GuiContainer {
             GrinGrinderTile g=(GrinGrinderTile)machine;
             double euRatio=g.energy.getEnergyStored()/Math.max(1,g.energy.getCapacity());
             FarmGuiStyle.bolt(13,44,euRatio);
-            centeredText(ManagerGui.tr("input_short"),46,38,44); centeredText(ManagerGui.tr("output_short"),130,38,44);
+            centeredText(g.water.getFluidAmount()+" mB",46,38,68);
+            centeredText(g.diluted.getFluidAmount()+" mB",116,38,65);
             text(ManagerGui.tr(g.condition),8,106,160); bar(64,80,48,g.progress/(double)Math.max(1,g.clientDuration),0xff76a74b);
             centeredText(g.progress+" / "+g.clientDuration+" t",88,89,64);
         } else if (machine instanceof GrinExtractorTile) {

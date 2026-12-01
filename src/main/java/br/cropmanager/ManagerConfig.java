@@ -66,7 +66,6 @@ public final class ManagerConfig {
     public static int grinderDuration = 100;
     public static int grinderEuPerTick = 5;
     public static int grinderEnergyCapacity = 20000;
-    public static int grinderSinkTier = 1;
     public static int grinderBladeDurability = 256;
 
     // Grin Extractor
@@ -243,10 +242,9 @@ public final class ManagerConfig {
         composterEnergyCapacity = c.getInt("energyCapacity", "composter", 20000, 1000, 10000000, "Base EU buffer capacity before Energy Storage upgrades.");
         composterSinkTier = c.getInt("sinkTier", "composter", 1, 1, 8, "Base IC2 energy tier before Transformer upgrades.");
 
-        grinderDuration = c.getInt("durationTicks", "grin_grinder", 100, 1, 72000, "Ticks required to grind one spider eye into Grin Powder.");
-        grinderEuPerTick = c.getInt("euPerTick", "grin_grinder", 5, 1, 10000, "EU/t consumed while grinding.");
+        grinderDuration = c.getInt("durationTicks", "grin_grinder", 100, 1, 72000, "Ticks required to dilute one batch of redstone.");
+        grinderEuPerTick = c.getInt("euPerTick", "grin_grinder", 5, 1, 10000, "EU/t consumed while diluting redstone.");
         grinderEnergyCapacity = c.getInt("energyCapacity", "grin_grinder", 20000, 1000, 10000000, "Internal EU buffer capacity.");
-        grinderSinkTier = c.getInt("sinkTier", "grin_grinder", 1, 1, 8, "IC2 energy input tier.");
         grinderBladeDurability = c.getInt("bladeDurability", "grin_grinder", 256, 1, 100000, "Total uses of a Grinding Blade before breaking.");
 
         extractorTankCapacity = c.getInt("tankCapacity", "grin_extractor", 16000, 1000, 1000000, "Capacity (mB) of both water and Grin Extract tanks.");

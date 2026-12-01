@@ -184,6 +184,9 @@ public final class CropManager {
     public static final Item BIO_FIBER = new TooltipItem("bio_fiber", TAB, 64, "cropmanager.bio_fiber_help");
     public static final Item WEED_SEED = new TooltipItem("weed_seed", TAB, 64, "cropmanager.weed_seed_help");
     public static final Fluid GRIN_EXTRACT = new Fluid("grin_extract", new ResourceLocation(ID, "blocks/grin_extract_still"), new ResourceLocation(ID, "blocks/grin_extract_flow")).setUnlocalizedName("grin_extract");
+    public static final Fluid DILUTED_REDSTONE = new Fluid("diluted_redstone",
+            new ResourceLocation("minecraft", "blocks/water_still"),
+            new ResourceLocation("minecraft", "blocks/water_flow")).setColor(0xffbf3030);
     public static final FarmTool PROBE = new FarmTool("agricultural_probe");
     public static final Item WEED_KILLER = new MonitorUpgradeItem(MonitorUpgradeItem.Role.WEED_KILLER);
     public static final Item WIRELESS_RANGE = new MonitorUpgradeItem(MonitorUpgradeItem.Role.WIRELESS_RANGE);
@@ -239,6 +242,7 @@ public final class CropManager {
         GameRegistry.registerTileEntity(br.cropmanager.chest.inventory.TileCropDatabaseChest250.class, new ResourceLocation(ID, "chest_250"));
         GameRegistry.registerTileEntity(br.cropmanager.chest.inventory.TileCropDatabaseChest125.class, new ResourceLocation(ID, "chest_125"));
         FluidRegistry.registerFluid(GRIN_EXTRACT);
+        FluidRegistry.registerFluid(DILUTED_REDSTONE);
         ManagerNetwork.init();
         proxy.registerClientResources();
         NetworkRegistry.INSTANCE.registerGuiHandler(this, proxy);
