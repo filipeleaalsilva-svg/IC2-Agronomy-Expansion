@@ -30,8 +30,9 @@
 
 ### 2. Irrigation, Greenhouses & Hydroponics
 * **Sprinklers (`sprinkler_mk1`..`mk3` & `sprinkler_diagonal`):** Zero-EU 3D sprinklers (`9×9` on Mk1/Mk2, `17×17` on Mk3; `4×` speed on Mk2/Mk3; 4 independent `9×9` quadrants on Diagonal). Toggle 3 Redstone modes via `Sneak + Right-Click`.
-* **Greenhouse Glass (`greenhouse_glass`):** Boosts random-tick growth on immature crops directly underneath when light `>= 9`.
-* **Hydroponic Chamber (`hydroponic_chamber`):** Tier 2 (`50,000 EU`, `16 EU/t`, `16,000 mB` water tank) that grows IC2 Seed Bags safely inside a `VirtualCropTile` (contains `Radbloom` radiation). Requires `Greenhouse Glass` above and valid subsoil below; gains `+25%` speed from a `3×3` glass dome and `+50%` speed from an adjacent `IHeatSource` (`20 HU/t`).
+* **Greenhouse Glass (`greenhouse_glass`, `timber_greenhouse_glass`, `luminous_greenhouse_glass`, `reinforced_greenhouse_glass`):** Boosts random-tick growth on immature crops directly underneath (`luminous_greenhouse_glass` emits light `15` and works underground/at night; `reinforced_greenhouse_glass` is blast-resistant). All variants work in Hydroponic Chamber domes.
+* **Greenhouse Architecture & Lighting:** Connected **Foundation Wall** (`greenhouse_wall`), material-isolated **Steel/Garden Fences & Gate**, light-transparent **Drainage Catwalk** (`greenhouse_catwalk`), **Louvered Vent**, fertile **Raised Planter Bed** (valid Hydroponic subsoil), **Frames**, **Trellises**, and level-15 lamps.
+* **Hydroponic Chamber (`hydroponic_chamber`):** Tier 2 (`50,000 EU`, `16 EU/t`, `16,000 mB` water tank) that grows IC2 Seed Bags safely inside a `VirtualCropTile` (contains `Radbloom` radiation). Requires any Greenhouse Glass above and valid subsoil below (`dirt`/`farmland`/`grass`/`raised_planter_bed`, or `radioactive_soil` for `radbloom`); gains `+25%` speed from a `3×3` glass dome and `+50%` speed from an adjacent `IHeatSource` (`20 HU/t`).
 
 ### 3. Chemistry, Composting & Biogas Ecosystem
 * **Manual & Electric Composters:** Convert organic items (including IC2 `Weed`, `Bio-Fiber`, and `Nitro Essence`) into **Organic Compost** or **IC2 Fertilizer**.
@@ -47,8 +48,8 @@
   * *Standard:* `Grinbloom` (Grin Powder), `Bioreed` (`Bio-Fiber`, plantable directly on sticks), `Nitrobulb` (`Nitro Essence`), `Glowbloom` (Glowstone + light 6/12), `Sulfurbud` (Sulfur), `Resincane` (Sticky Resin), `Cryolotus` (Snowballs).
   * *Catalyzed (require **Catalytic Fertilizer** past stage 2):* `Lazuli Bloom` (Lapis), `Quartzreed` (Nether Quartz), `Cupric Moss` (Copper, needs `ore:blockCopper` subsoil), `Stannum Herb` (Tin, needs `ore:blockTin` subsoil), `Lithivine` (Lithium), `Voltreed` (Redstone, needs `Redstone Block` subsoil), `Radbloom` (Uranium-238, needs `Radioactive Soil`, emits IC2 radiation), and `Irid Moss` (Iridium Shard).
 
-### 5. `3×5×3` Multiblocks & Wireless EU Grid
+### 5. Heavy Multiblocks (`3×5×3` / `3×8×3`) & Wireless EU Grid
 * **Agricultural Reservoir (`agricultural_reservoir`):** Dual-tank `3×5×3` multiblock with Tier 1 EU auto-delivery, fluid filters, `Capacity Expansion`, `Reinforced Pump`, and `Reserve Valve`.
-* **Industrial Fluid Reservoir (`fluid_tank`) & Agricultural Grain Silo (`agricultural_silo`):** Zero-EU `3×5×3` bulk storage (`128,000` base + up to 8 upgrades = `384,000`), face port config, Redstone auto-eject, and comparator output on casings.
+* **Industrial Fluid Reservoir (`fluid_tank`, `3×5×3`) & Agricultural Grain Silo (`agricultural_silo`, `3×8×3`):** Zero-EU bulk storage (`128,000` base + up to 8 upgrades = `384,000`), face port config, Redstone auto-eject, and comparator output on casings (`41` casings for the Tank, `65` casings for the Silo).
 * **Fluid Pipe (`fluid_pipe`):** Zero-EU fluid equalization and transport (`250 mB / 5 ticks`).
 * **Wi-Fi EU Grid & Dish Antenna (`eu_wifi_plug`, `eu_wifi_point`, `eu_dish_antenna`):** 1,000 public/private EU channels (`100,000 EU` buffer, selectable `T1–T4` output) + area wireless EU distribution for **Wireless EU Upgrades**.

@@ -2,7 +2,7 @@
 
 **IC2: Agronomy Expansion** is a complete agricultural automation, genetics, logistics, and wireless EU addon for **Minecraft 1.12.2** and **IndustrialCraft 2 Experimental (`2.8.222-ex112`)**.
 
-It turns IC2 crop breeding and farming into a cohesive industrial system: 3D crop care and harvesting, remote telemetry with hysteresis rules, closed-enclosure hydroponics, Weed-Ex chemistry, a Biogas-powered farm ecosystem, `3×5×3` multiblock storage, wireless EU distribution, 500-slot indexed seed storage, and **15 custom IC2 crop species**.
+It turns IC2 crop breeding and farming into a cohesive industrial system: 3D crop care and harvesting, remote telemetry with hysteresis rules, closed-enclosure hydroponics, Weed-Ex chemistry, a Biogas-powered farm ecosystem, `3×5×3` and `3×8×3` multiblock storage, wireless EU distribution, 500-slot indexed seed storage, and **15 custom IC2 crop species**.
 
 ---
 
@@ -24,8 +24,8 @@ It turns IC2 crop breeding and farming into a cohesive industrial system: 3D cro
 
 ### 2. Irrigation, Greenhouses & Hydroponic Chamber
 * **Agricultural Sprinklers (Mk1–Mk3) & Diagonal Sprinkler:** Zero-EU 3D sprinklers covering `9×9` (`Mk1/Mk2`), `17×17` (`Mk3`, `4×` speed), or 4 independently toggled `9×9` quadrants leaving a dry cross walkway (**Diagonal Sprinkler**).
-* **Greenhouse Glass & Decor:** **Greenhouse Glass** accelerates immature IC2 crops underneath when light `>= 9`. Includes **Greenhouse Frame**, **Garden Trellis**, and 4 level-15 decorative lamps (**Farm Lantern**, **Wooden Sconce**, **Industrial Lantern**, **Glass Lamp**).
-* **Hydroponic Chamber:** Tier 2 EU machine (`50,000 EU`, `16 EU/t`, `16,000 mB` water tank) that cultivates IC2 Seed Bags safely inside a `VirtualCropTile` (safely containing **Radbloom** radiation). Requires Greenhouse Glass above and valid subsoil below, with optional `3×3` glass dome (`+25%` speed) and adjacent IC2 heat (`+50%` speed) bonuses.
+* **Greenhouse Glass & Architecture:** 4 **Greenhouse Glass** variants (Standard, Timber, light-15 **Luminous** for underground/night farms, and blast-resistant **Reinforced**) accelerate immature IC2 crops underneath. Includes **Greenhouse Frames**, **Garden Trellises**, **Foundation Walls**, **Steel/Garden Fences & Gates**, **Drainage Catwalks**, **Louvered Vents**, **Raised Planter Beds**, and 4 level-15 lamps.
+* **Hydroponic Chamber:** Tier 2 EU machine (`50,000 EU`, `16 EU/t`, `16,000 mB` water tank) that cultivates IC2 Seed Bags safely inside a `VirtualCropTile` (containing **Radbloom** radiation). Requires any Greenhouse Glass above and valid subsoil below (`dirt`/`farmland`/`grass`/`raised_planter_bed`, or `radioactive_soil` for `radbloom`), with optional `3×3` glass dome (`+25%` speed) and adjacent IC2 heat (`+50%` speed) bonuses.
 
 ### 3. Chemistry, Composting & Biogas Ecosystem
 * **Manual & Electric Composters:** Early-game **Manual Composter** (0 EU, `2×` speed with water) produces **Organic Compost**, while the **Electric Composter** converts organic items (including IC2 `Weed`, `Bio-Fiber`, and `Nitro Essence`) + water into **IC2 Fertilizer**.
@@ -45,9 +45,9 @@ It turns IC2 crop breeding and farming into a cohesive industrial system: 3D cro
   * *Support & Resource Crops:* **Grinbloom**, **Bioreed** (`Bio-Fiber` plantable directly on sticks), **Nitrobulb**, **Glowbloom** (emits light), **Sulfurbud**, **Resincane**, **Cryolotus**.
   * *Catalyzed Crops (require **Catalytic Fertilizer** past stage 2):* **Lazuli Bloom**, **Quartzreed**, **Cupric Moss** (`ore:blockCopper`), **Stannum Herb** (`ore:blockTin`), **Lithivine**, **Voltreed** (`Redstone Block`), **Radbloom** (`Radioactive Soil` + IC2 radiation), and **Irid Moss** (`Iridium Shard`).
 
-### 5. `3×5×3` Multiblocks & Wireless EU Grid
+### 5. Heavy Multiblocks (`3×5×3` / `3×8×3`) & Wireless EU Grid
 * **Agricultural Reservoir:** Tier 1 EU `3×5×3` dual-tank multiblock with fluid filters, face ports, `Capacity Expansion`, `Reinforced Pump`, and `Reserve Valve`.
-* **Industrial Fluid Reservoir & Agricultural Grain Silo:** Zero-EU `3×5×3` bulk storage (`128,000` base up to `384,000` with 8 upgrades), configurable face ports, Redstone auto-eject, and comparator output on casings.
+* **Industrial Fluid Reservoir (`3×5×3`) & Agricultural Grain Silo (`3×8×3`):** Zero-EU bulk storage (`128,000` base up to `384,000` with 8 upgrades), configurable face ports, Redstone auto-eject, and comparator output on casings.
 * **Fluid Pipe:** Zero-EU fluid transport and safe tank equalization.
 * **Wi-Fi EU Grid & Dish Antenna:** `1,000` public/private EU channels (`100,000 EU` buffer, selectable `T1–T4` output) + area wireless EU distribution for **Wireless EU Upgrades** (works in both mod machines and native IC2 machines).
 

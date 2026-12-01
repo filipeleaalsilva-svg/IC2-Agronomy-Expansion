@@ -13,7 +13,7 @@
 
 O **IC2: Agronomy Expansion** (`modid: cropmanager`) é um addon de automação agrícola, genética, logística e energia sem fio para **Minecraft 1.12.2** e **IndustrialCraft 2 Experimental (`2.8.222-ex112`)**.
 
-Ele reúne cuidado automático de cultivos IC2, monitoramento remoto com regras de parada, produção de Weed-Ex e fertilizantes, ecossistema movido a Biogás, Câmara Hidropônica fechada, armazenamento indexado de 500 sementes, multiblocos `3×5×3` de fluidos e grãos, rede Wi-Fi de EU e **15 espécies customizadas de crops IC2**.
+Ele reúne cuidado automático de cultivos IC2, monitoramento remoto com regras de parada, produção de Weed-Ex e fertilizantes, ecossistema movido a Biogás, Câmara Hidropônica fechada, armazenamento indexado de 500 sementes, multiblocos `3×5×3` e `3×8×3` de fluidos e grãos, rede Wi-Fi de EU e **15 espécies customizadas de crops IC2**.
 
 ---
 
@@ -52,7 +52,7 @@ Ele reúne cuidado automático de cultivos IC2, monitoramento remoto com regras 
 2. **Genética e Polinização:** Use a **Sonda Agrícola** (`agricultural_probe`), o **Analisador de Sementes** (`seed_analyzer`), a **Ferramenta de Cruzamento** (`crossing_tool`) e a **Colmeia Polinizadora** (`pollinator_hive`) com **Pó Mutagênico** (`mutagenic_powder`) para cruzar e indexar sementes no **Baú de Dados de Cultivos** (`crop_database_chest`).
 3. **Química e Biogás:** Automatize fertilizante na **Composteira Elétrica** (`electric_composter`), produza Weed-Ex na linha **Moedor de Grin → Extrator de Grin → Misturador de Weed-Ex** e elimine ervas sem gastar EU com o **Capinador a Biogás** (`biogas_weeder`) e o **Pulverizador a Biogás** (`biogas_sprayer`).
 4. **Automação Tier 2 e Telemetria:** Instale o **Crop Manager Avançado** (`advanced_crop_manager`) vinculado ao **Monitor Agrícola** (`agricultural_monitor`) para cuidar de até `17×17×3` com regras automáticas de parada e transferência sem fio de colheitas.
-5. **Endgame Agrícola:** Cultive em ambiente fechado na **Câmara Hidropônica** (`hydroponic_chamber`) com **Vidro de Estufa** e calor (`IHeatSource`), armazene fluidos e grãos em torres multibloco `3×5×3`, distribua energia pela **Rede Wi-Fi de EU** e **Antena Parabólica**, e desbloqueie os **Crops Catalisados** (incluindo `Erva-Rádio` e `Musgo de Irídio`).
+5. **Endgame Agrícola:** Cultive em ambiente fechado na **Câmara Hidropônica** (`hydroponic_chamber`) com **Vidro de Estufa** e calor (`IHeatSource`), armazene fluidos e grãos em torres multibloco (`3×5×3` / `3×8×3`), distribua energia pela **Rede Wi-Fi de EU** e **Antena Parabólica**, e desbloqueie os **Crops Catalisados** (incluindo `Erva-Rádio` e `Musgo de Irídio`).
 
 ---
 

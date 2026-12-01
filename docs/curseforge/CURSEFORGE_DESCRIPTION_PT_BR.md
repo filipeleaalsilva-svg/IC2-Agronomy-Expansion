@@ -2,7 +2,7 @@
 
 **IC2: Agronomy Expansion** é um addon completo de automação agrícola, genética, logística e energia sem fio para **Minecraft 1.12.2** e **IndustrialCraft 2 Experimental (`2.8.222-ex112`)**.
 
-Ele transforma o cultivo e o cruzamento de plantas do IC2 em um sistema industrial coeso: cuidado e colheita em área 3D, telemetria remota com regras de histerese, hidroponia em ambiente fechado, química de Weed-Ex, ecossistema movido a Biogás, multiblocos `3×5×3`, rede Wi-Fi de EU, armazenamento indexado de 500 sementes e **15 espécies customizadas de crops IC2**.
+Ele transforma o cultivo e o cruzamento de plantas do IC2 em um sistema industrial coeso: cuidado e colheita em área 3D, telemetria remota com regras de histerese, hidroponia em ambiente fechado, química de Weed-Ex, ecossistema movido a Biogás, multiblocos `3×5×3` e `3×8×3`, rede Wi-Fi de EU, armazenamento indexado de 500 sementes e **15 espécies customizadas de crops IC2**.
 
 ---
 
@@ -24,8 +24,8 @@ Ele transforma o cultivo e o cruzamento de plantas do IC2 em um sistema industri
 
 ### 2. Irrigação, Estufas e Câmara Hidropônica
 * **Regadores Agrícolas (Mk1–Mk3) e Regador Diagonal:** regadores 3D sem EU cobrindo `9×9` (`Mk1/Mk2`), `17×17` (`Mk3`, velocidade `4×`) ou 4 quadrantes `9×9` independentes com corredor seco em cruz (**Regador Diagonal**).
-* **Vidro de Estufa e Decorativos:** o **Vidro de Estufa** acelera cultivos jovens abaixo quando há luz `>= 9`. Inclui **Armação de Estufa**, **Treliça de Jardim** e 4 luminárias nível 15 (**Lanterna Agrícola**, **Arandela de Madeira**, **Lanterna Industrial** e **Luminária de Vidro**).
-* **Câmara Hidropônica:** máquina Tier 2 EU (`50.000 EU`, `16 EU/t`, tanque `16.000 mB`) que cultiva `IC2 Seed Bags` em ambiente fechado (`VirtualCropTile`, contendo a radiação da **Erva-Rádio**). Exige Vidro de Estufa acima e subsolo válido abaixo, com bônus opcionais de cúpula `3×3` (`+25%`) e calor IC2 adjacente (`+50%`).
+* **Vidro de Estufa e Arquitetura:** 4 variantes de **Vidro de Estufa** (Padrão, Rústico, **Luminescente** luz 15 para subterrâneo/noite e **Blindado** resistente a explosões) aceleram cultivos IC2 abaixo. Inclui **Armação de Estufa**, **Treliça**, **Mureta de Fundação**, **Cercas de Aço/Jardim e Portão**, **Passarela Gradeada**, **Veneziana**, **Canteiro Elevado** e 4 luminárias nível 15.
+* **Câmara Hidropônica:** máquina Tier 2 EU (`50.000 EU`, `16 EU/t`, tanque `16.000 mB`) que cultiva `IC2 Seed Bags` em ambiente fechado (`VirtualCropTile`, contendo a radiação da **Erva-Rádio**). Exige qualquer Vidro de Estufa acima e subsolo válido abaixo (`dirt`/`farmland`/`grass`/`raised_planter_bed`, ou `radioactive_soil` para `radbloom`), com bônus opcionais de cúpula `3×3` (`+25%`) e calor IC2 adjacente (`+50%`).
 
 ### 3. Química, Compostagem e Ecossistema a Biogás
 * **Composteiras Manual e Elétrica:** a **Composteira Manual** (0 EU, `2×` com água) gera **Composto Orgânico** no início de jogo; a **Composteira Elétrica** converte itens orgânicos (incluindo `Weed` IC2, `Bio-Fibra` e `Essência Nitro`) + água em **Fertilizante IC2**.
@@ -45,9 +45,9 @@ Ele transforma o cultivo e o cruzamento de plantas do IC2 em um sistema industri
   * *Suporte e Recursos:* **Erva-Grin**, **Cana-Biomassa** (`Bio-Fibra` plantável direto nas estacas), **Nitro-Bulbo**, **Lúmen-Flor**, **Erva-Enxofre**, **Cana-Resina**, **Lótus-Gelo**.
   * *Catalisados (exigem **Fertilizante Catalítico** no estágio 2+):* **Flor Lazúli**, **Quartzo-Cana**, **Musgo de Cobre** (`ore:blockCopper`), **Erva de Estanho** (`ore:blockTin`), **Lítio-Vinha**, **Cana-Volt** (`Bloco de Redstone`), **Erva-Rádio** (`Terra Radioativa` + radiação IC2) e **Musgo de Irídio**.
 
-### 5. Multiblocos `3×5×3` e Rede Wi-Fi de EU
+### 5. Multiblocos (`3×5×3` / `3×8×3`) e Rede Wi-Fi de EU
 * **Reservatório Agrícola:** multibloco `3×5×3` com 2 tanques, energia Tier 1, filtros e módulos de expansão.
-* **Reservatório de Fluido Industrial e Silo Agrícola de Grãos:** armazenamento em massa sem EU (`128.000` base até `384.000` com 8 expansões), portas por face, auto-extração Redstone e comparador nas carcaças.
+* **Reservatório de Fluido Industrial (`3×5×3`) e Silo Agrícola de Grãos (`3×8×3`):** armazenamento em massa sem EU (`128.000` base até `384.000` com 8 expansões), portas por face, auto-extração Redstone e comparador nas carcaças.
 * **Tubo de Fluidos:** transporte sem EU com equalização segura entre tanques.
 * **Rede Wi-Fi de EU e Antena Parabólica:** `1.000` canais públicos/privados (`100.000 EU` de buffer, saída `T1–T4`) e distribuição sem fio por área para **Upgrades Wireless EU** (compatíveis com máquinas do mod e do IC2).
 

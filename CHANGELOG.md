@@ -5,6 +5,28 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/)
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Projeto e documentação
+
+- O projeto Forge agora usa a raiz do repositório para o build e os testes. O código e os recursos ficam em `src/` e os scripts em `scripts/`.
+- O catálogo e o Vault documentam as quatro etapas de automação e cultivo, com os recursos e cenários de teste associados.
+
+### Automação e cultivo avançado
+
+- **Tanques:** configure alarmes de nível baixo ou alto com dois limiares. A saída de Redstone fica na frente do controlador e conserva o estado entre limiares ao recarregar. O reservatório agrícola usa o total de água e Weed-Ex. Os comparadores continuam indicando o nível proporcional.
+- **Monitor Agrícola:** vincule um tanque pela Sonda para ver nível, modo, limiares e motivo do alarme. O modo Problema espelha o sinal e libera a saída após 20 ticks de indisponibilidade. Vincule o Aquecedor de Estufa para ver calor, falha de vedação e falta de fornecimento.
+- **Estufa aquecida:** construa um recinto de 5×5×4 a 9×9×5 com paredes contínuas, teto de vidro de estufa e porta fechada. Instale o aquecedor como parte da parede, com a grade voltada para dentro. Alimente a traseira com até 32 HU/t de um queimador a biogás ou tubo térmico. Uma abertura acelera a perda de calor.
+- **Ósmio:** com um fornecedor que registre `ingotOsmium` e `blockOsmium`, plante um lingote em estacas com bloco de ósmio sob a terra arada. O cultivo exige pelo menos 50% de calor para completar o crescimento. Frio prolongado pode regredir um estágio e, depois, eliminar a planta. Nove fragmentos rendem um lingote.
+- **Fio de Redstone de Superfície:** instale em piso, parede ou teto. O fio contorna quinas externas e perde um nível de sinal por trecho. Cada espaço aceita uma peça.
+- **Machine Manager:** use a Sonda para vincular até três máquinas a 32 blocos. Uma entrada de Redstone alimenta os modos independentes Sempre, Com sinal, Sem sinal e Pulso alterna. A primeira versão controla a composteira elétrica, o moedor de Grin e o extrator de Grin e preserva o progresso ao pausar.
+- **Starmetal:** com Astral Sorcery 1.10.27, um lingote inicia a cultura. O último estágio exige céu aberto e produção real de luz estelar por um Cristal Coletor a até quatro blocos. Nove fragmentos rendem um lingote.
+- **Cabo de Fibra Híbrido:** conduz EU pela rede do IC2 e transporta um item a cada oito ticks em uma rota de até 32 cabos. Use uma chave para selecionar extração e entrega nas pontas. Clique na face de entrega com um item para copiar o filtro e agache com a mão vazia para limpá-lo. O transporte aguarda quando o destino está cheio.
+
+- A Ferramenta de Cruzamento mantém o vínculo com a mesma estaca entre colheitas e recargas do mundo. Quebrar a estaca encerra o vínculo. O estoque tem cinco slots e conserva as posições das três pilhas antigas.
+- A aba criativa e o HEI apresentam os sacos de sementes IC2 das 16 culturas do addon. As fichas e os tooltips mostram o tier da espécie.
+- Nove itens receberam texturas de 16 × 16 pixels. A Composteira Manual recebeu novas texturas para as tábuas, o aro e os três estados do conteúdo.
+
 ## [0.5.0-alpha.11] - 2026-11-25
 
 ### Adicionado
@@ -16,12 +38,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Ferramenta de Cruzamento (`crossing_tool`)** — vincula estacas duplas vazias, armazena estoque interno em 3 slots e colhe/rearma o cruzamento automaticamente com 1 clique direito.
 - **Rede Wi-Fi de EU (`eu_wifi_plug`, `eu_wifi_point`) e Antena Parabólica de EU (`eu_dish_antenna`)** — transmissão sem fio por canais compartilhados (públicos/privados com perda configurável entre dimensões) e transmissão em área para máquinas com `wireless_eu_upgrade`.
 - **5 Novos Crops IC2 (`resincane`, `cryolotus`, `cupric_moss`, `stannum_herb`, `voltreed`)** — expandindo a linha para `15` espécies customizadas integradas ao HEI/JEI e ao Manual Agrícola.
-- **Blocos Decorativos e Luminárias (`greenhouse_frame`, `garden_trellis`, `farm_lantern`, `wooden_sconce`, `industrial_lantern`, `glass_lamp`)** — iluminação nível `15` montável em chão, parede ou teto e acabamentos para estufas.
+- **Blocos Decorativos, Arquitetura de Estufa e Luminárias (`greenhouse_frame`, `garden_trellis`, `greenhouse_wall`, `industrial_steel_fence`, `treated_garden_fence`, `treated_garden_gate`, `greenhouse_catwalk`, `greenhouse_vent`, `raised_planter_bed`, `farm_lantern`, `wooden_sconce`, `industrial_lantern`, `glass_lamp`)** — iluminação nível `15` montável em chão, parede ou teto, muretas de fundação, cercas de aço/madeira isoladas, portão alinhável a muretas, passarela gradeada transparente à luz, veneziana de exaustão e canteiro elevado fértil (aceito como subsolo na Câmara Hidropônica).
 - **Reservatório Agrícola (`agricultural_reservoir`) e Carcaça (`reservoir_casing`)** — controlador de estrutura multibloco `3×5×3` com dois tanques independentes, filtros por fluido, suporte a recipientes e transferência automática com energia IC2.
 - **Tanque Industrial de Fluido (`fluid_tank`) e Carcaça (`fluid_tank_casing`)** — multibloco `3×5×3` sem consumo de EU para armazenamento em massa (`128.000 mB` base + até 8 upgrades de capacidade), portas por face e auto-extração por redstone.
-- **Silo Agrícola (`agricultural_silo`) e Carcaça (`silo_casing`)** — multibloco `3×5×3` sem consumo de EU para armazenamento em massa de um tipo de item (`128.000` base + até 8 upgrades de capacidade), trava de item e auto-extração por redstone.
+- **Silo Agrícola (`agricultural_silo`) e Carcaça (`silo_casing`)** — multibloco `3×8×3` sem consumo de EU para armazenamento em massa de um tipo de item (`128.000` base + até 8 upgrades de capacidade), trava de item e auto-extração por redstone.
 - **Tubos de Fluido (`fluid_pipe`)** — logística de fluidos sem EU com equalização entre tanques e distribuição round-robin.
-- **Colmeia Polinizadora (`pollinator_hive`) e Vidro de Estufa (`greenhouse_glass`)** — aceleração de cruzamentos em estacas duplas (com carga de **Pó Mutagênico**) e bônus de crescimento por random tick sob vidro de estufa.
+- **Colmeia Polinizadora (`pollinator_hive`) e Variantes de Vidro de Estufa (`greenhouse_glass`, `timber_greenhouse_glass`, `luminous_greenhouse_glass`, `reinforced_greenhouse_glass`)** — aceleração de cruzamentos em estacas duplas (com carga de **Pó Mutagênico**) e bônus de crescimento por random tick sob vidro de estufa (incluindo versão luminescente nível 15 que dispensa luz solar acima e versão blindada resistente a explosões).
 - **Manual Agrícola (`agricultural_manual`)** — guia ilustrado in-game com busca, navegação por categorias e páginas detalhadas.
 
 ### Alterado
@@ -41,7 +63,9 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - **Multiblocos de Armazenamento e Logística (`ReservoirCasingBlock`, `StorageMultiblockSupport`, `IndustrialTankTile`):** delegação de sinal de comparador nas carcaças do Reservatório Agrícola e saneamento de tags NBT de tanques (`readFluidTank`) prevenindo perda de fluidos após mesclagem de itens.
 - **Rede Wi-Fi de EU (`WirelessEuGridData`, `WirelessEuUpgrade`, `EuWifiPointTile`):** bloqueio de alteração de privacidade de canais públicos pertencentes a outro jogador, conservação de EU e preservação de `lastSourceDim` ao atender máquinas cheias em outra dimensão, atualização de `EnergyNet` ao trocar Tier, ciclagem completa de taxa e guarda contra `NaN` em `drawEnergy`.
 - **Renderers (`TESR`) e Traduções:** verificação do bloco antes de ler `FACING` em `AgriculturalSiloRenderer`, `IndustrialTankRenderer`, `BiogasGeneratorRenderer`, `MonitorRenderer` e `CropChestRenderer`; adição das 6 chaves de localização faltantes do Silo Agrícola em `en_us.lang` e `pt_br.lang`.
+- **Database Portátil, GUIs e Blockstate (`PortableCropInventory`, `ContainerCropDatabaseChest`, `EquipmentGui`, `ReservoirGui`, `BuildDarkGuiPack`):** validação estável do inventário portátil no cliente e vínculo via `Sneak + Clique Direito` no baú sem duplicação no cliente; correção de alinhamento de glifos no Tema Escuro e sobreposição de rótulos em `EquipmentGui` / `ReservoirGui`; ordenação alfabética de variantes em `hydroponic_chamber.json`.
 - **Testes de Regressão:** expansão abrangente das suítes de teste para o Reservatório Agrícola, Silo Agrícola, Gerador a Biogás, Tubos de Fluido e Tanque Industrial.
+- **Higiene Estrutural e Empacotamento:** reorganização do repositório separando `src/`, `art_src/`, `scripts/` (`build/`, `asset_gen/`, `viewers/`, `sync_catalog.py`) e `docs/` (`PROJECT_INDEX.md`, `catalog/`, `reports/`), com remoção de 26 texturas legadas/órfãs em `src/main/resources/assets/cropmanager/textures/` e scripts/exports obsoletos.
 
 ## [0.5.0-alpha.10] - 2026-11-21
 

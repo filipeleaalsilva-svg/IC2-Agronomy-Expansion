@@ -30,6 +30,9 @@ Referência completa de receitas registradas em código (`CropManager.java` e `b
 | **Tubo de Fluidos** (`×8`) | `III / GCG / III` | `I`: Barra de Ferro, `G`: Vidro, `C`: Universal Fluid Cell (IC2) ou Balde |
 | **Colmeia Polinizadora** | `PPP / FFF / PPP` | `P`: Tábuas (`plankWood`), `F`: Flor Amarela (Dandelion) |
 | **Vidro de Estufa** (`×8`) | `GGG / GIG / GGG` | `G`: Vidro, `I`: Barra de Ferro |
+| **Vidro de Estufa Rústico** (`×8`) | `PGP / GCG / PGP` | `P`: Tábuas (`plankWood`), `G`: Vidro, `C`: Lingote de Cobre IC2 (ou Pepita de Ferro) |
+| **Vidro de Estufa Luminescente** (`×4`) | ` G  / GLG /  G ` | `G`: Vidro de Estufa, `L`: Pedra Luminosa (Glowstone) |
+| **Vidro de Estufa Blindado** (`×4`) | `GBG / BAB / GBG` | `G`: Vidro de Estufa, `B`: Barras de Ferro, `A`: Liga Avançada IC2 (ou Barra de Ferro) |
 | **Terra Radioativa** (`×2`) | `DCD / CUC / DCD` | `D`: Terra, `C`: Composto Orgânico, `U`: Crushed Uranium ou Uranium-238 (IC2) |
 | **Reservatório Agrícola** | `GBG / BCB / III` | `G`: Vidro, `B`: Balde, `C`: Electronic Circuit, `I`: Barra de Ferro |
 | **Carcaça do Reservatório** (`×8`) | `III / PPP / III` | `I`: Barra de Ferro, `P`: Tábuas (`plankWood`) |
@@ -43,6 +46,13 @@ Referência completa de receitas registradas em código (`CropManager.java` e `b
 | **Baú de Dados de Cultivos** | `PMP / ACA / WLX` | `P`: Steel Plate (IC2), `M`: MFSU (IC2), `A`: Advanced Circuit, `C`: Advanced Machine Casing (IC2), `W`: Universal Cell (Água), `L`: Lapotron Crystal **100% carregado**, `X`: Universal Cell (Weed-Ex) — as células vazias retornam |
 | **Armação de Estufa** (`×8`) | `ISI / S S / ISI` | `I`: Barra de Ferro, `S`: Graveto (`stickWood`) |
 | **Treliça de Jardim** (`×4`) | `S S / SSS / S S` | `S`: Graveto (`stickWood`) |
+| **Mureta de Fundação de Estufa** (`×6`) | `NNN / SSS / SSS` | `N`: Pepita de Ferro, `S`: Pedra (`stone`) |
+| **Cerca Industrial de Aço** (`×6`) | `IBI / IBI` | `I`: Barra de Ferro, `B`: Barras de Ferro |
+| **Cerca de Jardim Tratada** (`×6`) | `PSP / PCP` | `P`: Tábuas (`plankWood`), `S`: Graveto, `C`: Lingote de Cobre IC2 (ou Pepita de Ferro) |
+| **Portão de Jardim Tratado** | `SPS / SCS` | `S`: Graveto, `P`: Tábuas (`plankWood`), `C`: Lingote de Cobre IC2 (ou Pepita de Ferro) |
+| **Passarela Gradeada de Drenagem** (`×6`) | `BBB / I I` | `B`: Barras de Ferro, `I`: Barra de Ferro |
+| **Veneziana de Ventilação de Estufa** (`×4`) | `IBI / BCB / IBI` | `I`: Barra de Ferro, `B`: Barras de Ferro, `C`: Lingote de Cobre IC2 (ou Pepita de Ferro) |
+| **Canteiro Agrícola Elevado** (`×4`) | `NCN / PDP / PPP` | `N`: Pepita de Ferro, `C`: Composto Orgânico, `D`: Terra, `P`: Tábuas (`plankWood`) |
 | **Lanterna Agrícola** (`×4`) | ` I  / IGI /  I ` | `I`: Barra de Ferro, `G`: Glowstone Dust |
 | **Arandela / Lanterna Ind. / Luminária Vidro** | `ML` | `M`: Tábuas / Barras de Ferro / Vidro, `L`: Lanterna Agrícola |
 

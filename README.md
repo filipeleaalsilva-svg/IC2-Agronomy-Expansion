@@ -82,14 +82,14 @@ py tools\verify_artifact.py
 - **Agricultural Sprinklers (`sprinkler_mk1`, `sprinkler_mk2`, `sprinkler_mk3`):** Zero-EU 3D blocks that hydrate farmland and IC2 crop sticks and accelerate growth (`9×9` on Mk1/Mk2, `17×17` on Mk3; `4×` speed on Mk2/Mk3), with 3 redstone modes via *Sneak + Right-Click*.
 - **Agricultural Reservoir (`agricultural_reservoir` + `reservoir_casing`):** `3×5×3` dual-tank multiblock with IC2 power, fluid filters, pump/reserve modules, and capacity upgrades.
 - **Industrial Fluid Tank (`fluid_tank` + `fluid_tank_casing`):** Zero-EU `3×5×3` multiblock for bulk single-fluid storage (`128,000 mB` base + up to 8 `+32,000 mB` upgrades), configurable face ports, and redstone auto-extract.
-- **Agricultural Silo (`agricultural_silo` + `silo_casing`):** Zero-EU `3×5×3` multiblock for bulk single-item storage (`128,000` base + up to 8 `+32,000` upgrades), template lock, configurable ports, and redstone auto-extract.
+- **Agricultural Silo (`agricultural_silo` + `silo_casing`):** Zero-EU `3×8×3` multiblock for bulk single-item storage (`128,000` base + up to 8 `+32,000` upgrades), template lock, configurable ports, and redstone auto-extract.
 - **Fluid Pipe (`fluid_pipe`):** Zero-EU fluid logistics with automatic tank equalization and round-robin distribution across adjacent tanks.
-- **Pollinator Hive (`pollinator_hive`) & Greenhouse Glass (`greenhouse_glass`):** The Hive speeds up cross-breeding on nearby double crop sticks (optionally consuming **Mutagenic Powder** to triple cadence); Greenhouse Glass grants a random-tick growth bonus to the crop directly below under adequate light.
-- **Hydroponic Chamber (`hydroponic_chamber`):** Tier 2 EU machine (`50,000 EU`, `16 EU/t`, `16,000 mB` water tank) that grows IC2 Seed Bags in a controlled enclosure (`VirtualCropTile`). Requires `greenhouse_glass` above and valid subsoil below (`dirt`/`farmland`/`grass`, or `radioactive_soil` for `radbloom`), with optional `3×3` glass dome (`+25%` speed) and adjacent IC2 heat (`+50%` speed) bonuses.
+- **Pollinator Hive (`pollinator_hive`) & Greenhouse Glass (`greenhouse_glass`, `timber_greenhouse_glass`, `luminous_greenhouse_glass`, `reinforced_greenhouse_glass`):** The Hive speeds up cross-breeding on nearby double crop sticks (optionally consuming **Mutagenic Powder** to triple cadence); Greenhouse Glass grants a random-tick growth bonus to the crop directly below (`luminous_greenhouse_glass` emits light `15` and works underground/at night without daylight above, while `reinforced_greenhouse_glass` is blast-resistant).
+- **Hydroponic Chamber (`hydroponic_chamber`):** Tier 2 EU machine (`50,000 EU`, `16 EU/t`, `16,000 mB` water tank) that grows IC2 Seed Bags in a controlled enclosure (`VirtualCropTile`). Requires any Greenhouse Glass variant above and valid subsoil below (`dirt`/`farmland`/`grass`/`raised_planter_bed`, or `radioactive_soil` for `radbloom`), with optional `3×3` glass dome (`+25%` speed) and adjacent IC2 heat (`+50%` speed) bonuses.
 - **Wi-Fi EU Grid & Dish Antenna (`eu_wifi_plug`, `eu_wifi_point`, `eu_dish_antenna`):** 1,000 public/private EU channels (`100,000 EU` smoothing buffer, selectable `T1–T4` output and redstone control) plus area wireless power distribution integrated with `WirelessEuUpgrade`.
 - **Biogas Ecosystem (`biogas_generator` + `biogas_generator_casing`, `biogas_sprayer`, `biogas_heat_burner`):** `3×3×3` multiblock EU generator with 3D OBJ/TESR model, EU-free crop sprayer, and IC2 `IHeatSource` burner (`32 HU/t`).
 - **Diagonal Sprinkler (`sprinkler_diagonal`) & Crossing Tool (`crossing_tool`):** Independently switched 4-quadrant `9×9` sprinkler with a dry cross walkway, plus a portable tool for harvesting and rearming double crop sticks.
-- **Greenhouse Decor & Lighting (`greenhouse_frame`, `garden_trellis`, `farm_lantern`, `wooden_sconce`, `industrial_lantern`, `glass_lamp`):** Structural frames, trellises, and light-level-15 wall/floor/ceiling lamps.
+- **Greenhouse Decor, Architecture & Lighting (`greenhouse_frame`, `garden_trellis`, `greenhouse_wall`, `industrial_steel_fence`, `treated_garden_fence`, `treated_garden_gate`, `greenhouse_catwalk`, `greenhouse_vent`, `raised_planter_bed`, `farm_lantern`, `wooden_sconce`, `industrial_lantern`, `glass_lamp`):** Structural frames, trellises, connected foundation walls, material-isolated fences & wall-aligning gates, light-transparent drainage catwalks, louvered vents, fertile planter beds, and light-level-15 wall/floor/ceiling lamps.
 - **Agricultural Manual (`agricultural_manual`) & HEI/JEI Plugin:** In-game illustrated guide with search and category index, plus optional HEI/JEI integration for IC2 seeds and mod crops.
 - **Wireless EU Upgrade (`wireless_eu_upgrade`):** Implements IC2 `IUpgradeItem`; binds via *Sneak + Right-Click* to `IEnergyStorage` blocks (`BatBox`, `CESU`, `MFE`, `MFSU`), Wi-Fi EU channels, or Dish Antennas to power any IC2 machine with upgrade slots.
 - **Custom Crops & Fertilizers:** Registers `15` IC2 crop species (`grinbloom`, `bioreed`, `nitrobulb`, `glowbloom`, `sulfurbud`, `lazuli_bloom`, `quartzreed`, `lithivine`, `irid_moss`, `radbloom` with `radioactive_soil`, plus `resincane`, `cryolotus`, `cupric_moss`, `stannum_herb`, and `voltreed`), materials (`bio_fiber`, `nitro_essence`, `mutagenic_powder`), and fertilizers (`organic_compost`, `catalytic_fertilizer`).
@@ -146,11 +146,13 @@ See [docs/CONFIGURACAO.md](docs/CONFIGURACAO.md) for detailed formulas.
 
 ## Additional Documentation
 
-- [Code Review Report (`docs/REVISAO_CODIGO.md`)](docs/REVISAO_CODIGO.md)
+- [Project Architecture & Category Index (`docs/PROJECT_INDEX.md`)](docs/PROJECT_INDEX.md)
+- [Code Review Report (`docs/reports/REVISAO_CODIGO.md`)](docs/reports/REVISAO_CODIGO.md)
+- [Technical Report (`docs/reports/RELATORIO_TECNICO.md`)](docs/reports/RELATORIO_TECNICO.md)
 - [Changelog (`CHANGELOG.md`)](CHANGELOG.md)
 - [Configuration & Formulas (`docs/CONFIGURACAO.md`)](docs/CONFIGURACAO.md)
-- [Cleanroom Validation Guide (`docs/VALIDACAO.md`)](docs/VALIDACAO.md)
-- [Previous Technical Verification (`VERIFICACAO.md`)](VERIFICACAO.md)
+- [Cleanroom Validation Guide (`docs/reports/VALIDACAO.md`)](docs/reports/VALIDACAO.md)
+- [Previous Technical Verification (`docs/reports/VERIFICACAO.md`)](docs/reports/VERIFICACAO.md)
 
 ---
 

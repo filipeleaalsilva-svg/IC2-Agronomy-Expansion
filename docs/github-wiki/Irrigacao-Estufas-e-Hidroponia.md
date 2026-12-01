@@ -29,13 +29,14 @@ Regador **sem EU** projetado para fazendas com caminhos em cruz:
 
 ---
 
-## 3. Vidro de Estufa
-*Nome em inglês: **Greenhouse Glass** · ID: `cropmanager:greenhouse_glass`*
+## 3. Vidro de Estufa e Variantes
+*IDs: `cropmanager:greenhouse_glass`, `timber_greenhouse_glass`, `luminous_greenhouse_glass`, `reinforced_greenhouse_glass`*
 
 * Posicione diretamente **acima** de um cultivo jovem do IC2.
-* Exige nível de luz **`>= 9`** no bloco logo acima do vidro.
+* Exige nível de luz **`>= 9`** no bloco logo acima do vidro — exceto o **Vidro de Estufa Luminescente** (`luminous_greenhouse_glass`), que emite luz `15` própria e funciona mesmo no subterrâneo ou à noite.
+* O **Vidro de Estufa Blindado** (`reinforced_greenhouse_glass`) oferece alta resistência a explosões para salas de *Erva-Rádio* ou áreas industriais; o **Vidro de Estufa Rústico** (`timber_greenhouse_glass`) traz esquadria de madeira tratada e cobre.
 * A cada random tick recebido pelo vidro, concede **`+20` pontos de crescimento** (padrão) ao cultivo diretamente abaixo (ignora estacas vazias, ervas daninhas e plantas já maduras).
-* Construir uma estufa fechada completa é opcional para crops no mundo, mas obrigatório para o bônus de cúpula da Câmara Hidropônica.
+* Todas as 4 variantes contam igualmente como teto e cúpula `3×3` da **Câmara Hidropônica** e aceitam luminárias montadas.
 
 ---
 
@@ -54,23 +55,31 @@ Máquina **Tier 2 EU** que cultiva um **Saco de Sementes IC2** (`IC2 Seed Bag`) 
 | **Automação Segura** | A `Seed Bag` inserida é **preservada** e protegida contra extração externa; apenas os 4 slots de saída são extraíveis por tubos/funis, e apenas **Fertilizante Catalítico** entra via automação no slot de catalisador |
 
 ### Requisitos de Estrutura e Bônus
-1. **Obrigatório acima:** `1` bloco de **Vidro de Estufa** (`greenhouse_glass`) diretamente acima da máquina.
-2. **Obrigatório abaixo (subsolo):** `Dirt`, `Farmland` ou `Grass` para crops comuns; para **Erva-Rádio** (`radbloom`), exige **Terra Radioativa** (`radioactive_soil`); para `Musgo de Cobre`, `Erva de Estanho` e `Cana-Volt`, exige respectivamente `ore:blockCopper`, `ore:blockTin` e `Bloco de Redstone`.
-3. **Bônus de Cúpula (`+25%` velocidade):** complete uma camada `3×3` de **Vidro de Estufa** acima da câmara.
+1. **Obrigatório acima:** `1` bloco de **Vidro de Estufa** (qualquer variante: padrão, rústico, luminescente ou blindado) diretamente acima da máquina.
+2. **Obrigatório abaixo (subsolo):** `Dirt`, `Farmland`, `Grass` ou **Canteiro Agrícola Elevado** (`raised_planter_bed`) para crops comuns; para **Erva-Rádio** (`radbloom`), exige **Terra Radioativa** (`radioactive_soil`); para `Musgo de Cobre`, `Erva de Estanho` e `Cana-Volt`, exige respectivamente `ore:blockCopper`, `ore:blockTin` e `Bloco de Redstone`.
+3. **Bônus de Cúpula (`+25%` velocidade):** complete uma camada `3×3` de **Vidro de Estufa** (podendo misturar variantes) acima da câmara.
 4. **Bônus Térmico (`+50%` velocidade):** conecte uma fonte de calor `IHeatSource` adjacente (como o **Queimador Térmico a Biogás**, um **Tubo Térmico** ou um aquecedor IC2), consumindo `20 HU/t`.
 5. **Segurança Nuclear:** como a planta cresce em `VirtualCropTile` interno, cultivos de **Erva-Rádio** dentro da Câmara Hidropônica **contêm a radiação** e não irradiam o jogador ao redor.
 
 ---
 
-## 5. Decorativos e Iluminação de Estufa (Luz 15)
+## 5. Decorativos, Arquitetura de Estufa e Iluminação (Luz 15)
 
 | Bloco | ID | Uso |
 |---|---|---|
-| **Armação de Estufa** (*Greenhouse Frame*) | `cropmanager:greenhouse_frame` | Estrutura decorativa de ferro e madeira para combinar com Vidro de Estufa |
+| **Armação de Estufa** (*Greenhouse Frame*) | `cropmanager:greenhouse_frame` | Treliça estrutural vazada de aço escovado IC2 para combinar com o Vidro de Estufa padrão |
+| **Armação de Estufa Rústica** (*Timber Greenhouse Frame*) | `cropmanager:timber_greenhouse_frame` | Treliça estrutural vazada em madeira tratada e cobre para combinar com o Vidro de Estufa Rústico |
+| **Armação de Estufa Blindada** (*Reinforced Greenhouse Frame*) | `cropmanager:reinforced_greenhouse_frame` | Treliça estrutural em liga escura IC2 resistente a explosões para combinar com o Vidro de Estufa Blindado |
 | **Treliça de Jardim** (*Garden Trellis*) | `cropmanager:garden_trellis` | Gradeado decorativo de madeira para cercas e bordas |
+| **Mureta de Fundação de Estufa** (*Greenhouse Foundation Wall*) | `cropmanager:greenhouse_wall` | Mureta conectável de alvenaria e aço (altura de colisão `1,5`) para rodapés de estufas |
+| **Cerca Industrial de Aço** (*Industrial Steel Fence*) | `cropmanager:industrial_steel_fence` | Cerca tubular de aço IC2 com luvas de cobre (não funde com cercas de madeira) |
+| **Cerca de Jardim Tratada** (*Treated Garden Fence*) | `cropmanager:treated_garden_fence` | Cerca de madeira tratada com cintas de cobre para lavouras e caminhos |
+| **Portão de Jardim Tratado** (*Treated Garden Gate*) | `cropmanager:treated_garden_gate` | Portão em madeira tratada e cobre; alinha automaticamente com Muretas de Estufa |
+| **Passarela Gradeada de Drenagem** (*Steel Drainage Catwalk*) | `cropmanager:greenhouse_catwalk` | Piso gradeado de aço (`3 px`) sem opacidade à luz para caminhar sobre tubos |
+| **Canteiro Agrícola Elevado** (*Raised Planter Bed*) | `cropmanager:raised_planter_bed` | Bloco fértil sem pisoteio; sustenta plantas e serve de subsolo na Câmara Hidropônica |
 | **Lanterna Agrícola** (*Farm Lantern*) | `cropmanager:farm_lantern` | Lanterna em gaiola de ferro com luz nível `15` |
 | **Arandela de Madeira** (*Wooden Sconce*) | `cropmanager:wooden_sconce` | Luminária nível `15` montável em chão, parede ou teto |
 | **Lanterna Industrial** (*Industrial Lantern*) | `cropmanager:industrial_lantern` | Luminária metálica nível `15` montável em chão, parede ou teto |
 | **Luminária de Vidro** (*Glass Lamp*) | `cropmanager:glass_lamp` | Luminária de vidro nível `15` montável em chão, parede ou teto |
 
-> As luminárias montáveis podem ser fixadas em faces sólidas, no **Vidro de Estufa** ou na **Armação de Estufa**, e caem caso o bloco de apoio seja removido.
+> As luminárias montáveis podem ser fixadas em faces sólidas, em qualquer variante de **Vidro de Estufa**, na **Armação de Estufa** e no topo de **Muretas**, **Cercas** ou **Passarelas Gradeadas**, caindo caso o bloco de apoio seja removido.

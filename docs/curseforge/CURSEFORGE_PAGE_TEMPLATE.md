@@ -9,7 +9,7 @@ Este documento reúne todos os metadados, caminhos de imagens e o código-fonte 
 - **Project Name:** `IC2: Agronomy Expansion` *(ou `IC2: Agronomy Expansion (Crop Manager)`)*
 - **URL Slug Sugerido:** `ic2-agronomy-expansion`
 - **Summary (Descrição Curta - máx. 255 caracteres):**
-  > IndustrialCraft 2 Experimental addon for Minecraft 1.12.2 featuring 3D crop automation, Weed-Ex & Biogas chemistry, seed genetics analysis, 500-slot seed database, 3x5x3 fluid/item multiblocks, wireless Wi-Fi EU grid, hydroponics, and 15 custom crops.
+  > IndustrialCraft 2 Experimental addon for Minecraft 1.12.2 featuring 3D crop automation, Weed-Ex & Biogas chemistry, seed genetics analysis, 500-slot seed database, 3x5x3 & 3x8x3 multiblocks, wireless Wi-Fi EU grid, hydroponics, and 15 custom crops.
 - **Primary Category:** `Technology`
 - **Secondary Categories:** `Technology - Farming`, `Technology - Energy, Fluid, and Item Transport`, `Technology - Processing`, `Addons - Industrial Craft`
 - **Game Version:** `Minecraft 1.12.2`
@@ -53,7 +53,7 @@ Este documento reúne todos os metadados, caminhos de imagens e o código-fonte 
 </p>
 
 <p align="center">
-  <b>IC2: Agronomy Expansion</b> (<i>Crop Manager</i>) transforms traditional <b>IndustrialCraft 2 Experimental</b> agriculture into a full-scale industrial ecosystem. Engineer automated multi-layer farms, synthesize Weed-Ex and Biogas, decode crop genetics, store hundreds of seeds in indexed databases, erect <code>3×5×3</code> fluid and item multiblocks, and beam wireless EU across your facility!
+  <b>IC2: Agronomy Expansion</b> (<i>Crop Manager</i>) transforms traditional <b>IndustrialCraft 2 Experimental</b> agriculture into a full-scale industrial ecosystem. Engineer automated multi-layer farms, synthesize Weed-Ex and Biogas, decode crop genetics, store hundreds of seeds in indexed databases, erect <code>3×5×3</code> and <code>3×8×3</code> fluid and item multiblocks, and beam wireless EU across your facility!
 </p>
 
 ---
@@ -68,7 +68,7 @@ While native IC2 provides a deep cross-breeding and crop stat system (`Growth`, 
 - **Chunk-Safe 3D Scanning:** Never force-loads neighbor chunks; configurable scan radius (`3×3` up to `17×17`) across 3 vertical layers with 3D offset controls.
 - **Complete Chemical & Biogas Loop:** Turn spider eyes, redstone, and organic waste into **Grin Extract**, **Weed-Ex**, **IC2 Fertilizer**, and **Biogas**.
 - **Deep Genetics & Storage:** Analyze seeds up to Level 4 and organize up to **500 Seed Bags** per database chest with search, sorting, favorites, and interdimensional remote access.
-- **Heavy Multiblocks & Wireless Power:** Build `3×5×3` Reservoirs, Fluid Tanks, and Silos, and power your greenhouses through a **1,000-channel Wi-Fi EU Grid**.
+- **Heavy Multiblocks & Wireless Power:** Build `3×5×3` Reservoirs & Fluid Tanks, `3×8×3` Grain Silos, and power your greenhouses through a **1,000-channel Wi-Fi EU Grid**.
 
 ---
 
@@ -120,10 +120,10 @@ While native IC2 provides a deep cross-breeding and crop stat system (`Growth`, 
   <img src="../artwork/curseforge/gallery/04_multiblock_logistics.png" alt="Multiblock Logistics" width="92%">
 </p>
 
-### Heavy 3×5×3 Multiblocks & Fluid Logistics
+### Heavy Multiblocks (`3×5×3` / `3×8×3`) & Fluid Logistics
 - **Agricultural Reservoir (`3×5×3`):** Powered dual-tank multiblock with fluid filters, active pump/reserve modules, and capacity upgrades.
 - **Industrial Fluid Tank (`3×5×3`):** Zero-EU bulk single-fluid tank (`128,000 mB` base, expandable up to `384,000 mB` with 8 upgrades), configurable face ports, and redstone auto-extraction.
-- **Agricultural Silo (`3×5×3`):** Zero-EU bulk single-item silo (`128,000` items base, expandable up to `384,000` items), template lock, and automated port routing.
+- **Agricultural Silo (`3×8×3`):** Zero-EU bulk single-item silo (`128,000` items base, expandable up to `384,000` items), template lock, and automated port routing.
 - **Fluid Pipes & Thermal Pipe:** Zero-EU Fluid Pipes (automatic tank equalization and multi-branch distribution) plus a `100 HU/t` **Thermal Pipe** for IC2 `IHeatSource` integration.
 
 <p align="center">
@@ -132,9 +132,9 @@ While native IC2 provides a deep cross-breeding and crop stat system (`Growth`, 
 
 ### Wi-Fi EU Wireless Grid, Hydroponics & Biogas Ecosystem
 - **Wi-Fi EU Plug, Point & Dish Antenna:** Broadcast IC2 power across **1,000 public or private channels** (`100,000 EU` smoothing buffer, selectable Tier 1–4 output) and power any IC2 machine equipped with a **Wireless EU Upgrade**.
-- **Hydroponic Chamber (`hydroponic_chamber`):** Self-contained Tier 2 growth enclosure (`50,000 EU`, `16 EU/t`) that cultivates IC2 Seed Bags under *Greenhouse Glass*, gaining `+25%` speed from a `3×3` glass dome and `+50%` speed from adjacent IC2 heat sources.
+- **Hydroponic Chamber (`hydroponic_chamber`):** Self-contained Tier 2 growth enclosure (`50,000 EU`, `16 EU/t`) that cultivates IC2 Seed Bags under any *Greenhouse Glass* variant (Standard, Timber, light-15 Luminous, or blast-resistant Reinforced) and valid subsoil (*Raised Planter Bed*, dirt/farmland, or *Radioactive Soil*), gaining `+25%` speed from a `3×3` glass dome and `+50%` speed from adjacent IC2 heat sources.
 - **Biogas Multiblock Generator (`3×3×3`):** High-detail 3D OBJ/TESR multiblock generator paired with the *Biogas Sprayer* and *Biogas Heat Burner* (`32 HU/t`).
-- **Greenhouse Decor & Lighting:** Structural *Greenhouse Frames*, *Garden Trellises*, and light-level-15 *Farm Lanterns*, *Wooden Sconces*, *Industrial Lanterns*, and *Glass Lamps*.
+- **Greenhouse Architecture & Lighting:** Connected *Foundation Walls*, material-isolated *Steel/Garden Fences & Gates*, light-transparent *Drainage Catwalks*, *Louvered Vents*, *Raised Planter Beds*, *Frames*, *Trellises*, and light-level-15 *Farm Lanterns*, *Wooden Sconces*, *Industrial Lanterns*, and *Glass Lamps*.
 
 ---
 
@@ -161,7 +161,7 @@ Um addon completo de agronomia industrial, automação 3D, genética de sementes
 - **Automação Agrícola 3D:** O *Advanced Crop Manager* varre áreas de `3×3` a `17×17` em até 3 camadas verticais com deslocamento 3D configurável, sem forçar carregamento de chunks, além de painel de telemetria remota via *Agricultural Monitor* e *Probe*.
 - **Linha Química & Biogás:** Produza *Weed-Ex* a partir de olhos de aranha e redstone (*Grin Grinder*, *Grin Extractor*, *Weed-Ex Fabricator*), converta resíduos orgânicos em fertilizante nas composteiras e remova ervas daninhas sem gastar EU com o *Biogas Weeder* 3D.
 - **Genética, Banco de Sementes & 15 Culturas:** Analise sementes no *Seed Analyzer*, armazene até 500 sacos de sementes no *Crop Database Chest* (com acesso remoto interdimensional via *Portable Crop Database*), acelere cruzamentos com a *Pollinator Hive* e cultive 15 novas espécies (*Radbloom*, *Irid-Moss*, *Cryolotus*, *Glowbloom*, *Voltreed* e mais).
-- **Multiblocos 3×5×3, Hidroponia & Wi-Fi EU:** Construa o *Agricultural Reservoir*, *Industrial Fluid Tank*, *Agricultural Silo* e o *Biogas Generator 3×3×3*, cultive em câmaras fechadas (*Hydroponic Chamber*) e distribua energia em até 1.000 canais sem fio com *Wi-Fi EU Plugs*, *Dish Antenna* e *Wireless EU Upgrade*.
+- **Multiblocos (`3×5×3` / `3×8×3`), Hidroponia & Wi-Fi EU:** Construa o *Agricultural Reservoir* (`3×5×3`), *Industrial Fluid Tank* (`3×5×3`), *Agricultural Silo* (`3×8×3`) e o *Biogas Generator 3×3×3*, cultive em câmaras fechadas (*Hydroponic Chamber*) e distribua energia em até 1.000 canais sem fio com *Wi-Fi EU Plugs*, *Dish Antenna* e *Wireless EU Upgrade*.
 - **Totalmente Localizado:** Interface completa em **Português (pt_BR)** e **Inglês (en_US)** com interface padrão clássica do IC2 e Resource Pack opcional de Tema Escuro (`#1C1C1D`) com contraste adaptativo, suporte a **HEI/JEI** e **Manual Agrícola** ilustrado dentro do jogo.
 
 </details>

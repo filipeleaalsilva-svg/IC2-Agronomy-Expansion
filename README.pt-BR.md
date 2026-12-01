@@ -77,14 +77,14 @@ py tools\verify_artifact.py
 - **Regadores Agrícolas (`sprinkler_mk1`, `sprinkler_mk2`, `sprinkler_mk3`):** Blocos 3D sem EU que umedecem terra arada, hidratam estacas IC2 e aceleram crescimento (`9×9` em Mk1/Mk2, `17×17` em Mk3; velocidade `4×` em Mk2/Mk3), com 3 modos de redstone via *Agachar + Clique Direito*.
 - **Reservatório Agrícola (`agricultural_reservoir` + `reservoir_casing`):** Multibloco `3×5×3` de dois tanques independentes com energia IC2, filtros de fluido, módulos de bomba/reserva e upgrades de capacidade.
 - **Tanque Industrial de Fluido (`fluid_tank` + `fluid_tank_casing`):** Multibloco `3×5×3` sem EU para armazenamento em massa de um fluido (`128.000 mB` base + até 8 upgrades de `+32.000 mB`), portas configuráveis por face e auto-extração por redstone.
-- **Silo Agrícola (`agricultural_silo` + `silo_casing`):** Multibloco `3×5×3` sem EU para armazenamento em massa de um tipo de item (`128.000` base + até 8 upgrades de `+32.000`), trava de template, portas configuráveis e auto-extração por redstone.
+- **Silo Agrícola (`agricultural_silo` + `silo_casing`):** Multibloco `3×8×3` sem EU para armazenamento em massa de um tipo de item (`128.000` base + até 8 upgrades de `+32.000`), trava de template, portas configuráveis e auto-extração por redstone.
 - **Tubo de Fluido (`fluid_pipe`):** Logística de fluidos sem energia com equalização automática entre tanques e distribuição round-robin entre vizinhos.
-- **Colmeia Polinizadora (`pollinator_hive`) e Vidro de Estufa (`greenhouse_glass`):** A Colmeia acelera cruzamentos em estacas duplas próximas (com carga opcional de **Pó Mutagênico** para triplicar a cadência); o Vidro de Estufa concede bônus de crescimento por random tick ao cultivo diretamente abaixo sob luz adequada.
-- **Câmara Hidropônica (`hydroponic_chamber`):** Máquina Tier 2 EU (`50.000 EU`, `16 EU/t`, tanque de `16.000 mB` de água) que cultiva Sacos de Sementes IC2 em ambiente fechado (`VirtualCropTile`). Exige `greenhouse_glass` acima e subsolo válido abaixo (`dirt`/`farmland`/`grass`, ou `radioactive_soil` para `radbloom`), com bônus opcionais de cúpula `3×3` (`+25%`) e calor IC2 adjacente (`+50%`).
+- **Colmeia Polinizadora (`pollinator_hive`) e Vidro de Estufa (`greenhouse_glass`, `timber_greenhouse_glass`, `luminous_greenhouse_glass`, `reinforced_greenhouse_glass`):** A Colmeia acelera cruzamentos em estacas duplas próximas (com carga opcional de **Pó Mutagênico** para triplicar a cadência); o Vidro de Estufa concede bônus de crescimento por random tick ao cultivo diretamente abaixo (`luminous_greenhouse_glass` emite luz `15` e funciona à noite/subterrâneo sem luz acima, e `reinforced_greenhouse_glass` é resistente a explosões).
+- **Câmara Hidropônica (`hydroponic_chamber`):** Máquina Tier 2 EU (`50.000 EU`, `16 EU/t`, tanque de `16.000 mB` de água) que cultiva Sacos de Sementes IC2 em ambiente fechado (`VirtualCropTile`). Exige qualquer variante de Vidro de Estufa acima e subsolo válido abaixo (`dirt`/`farmland`/`grass`/`raised_planter_bed`, ou `radioactive_soil` para `radbloom`), com bônus opcionais de cúpula `3×3` (`+25%`) e calor IC2 adjacente (`+50%`).
 - **Rede Wi-Fi de EU e Antena Parabólica (`eu_wifi_plug`, `eu_wifi_point`, `eu_dish_antenna`):** 1.000 canais públicos/privados (`100.000 EU` de buffer, saída selecionável `T1–T4` e controle redstone) e distribuição sem fio por área integrada ao `WirelessEuUpgrade`.
 - **Ecossistema a Biogás (`biogas_generator` + `biogas_generator_casing`, `biogas_sprayer`, `biogas_heat_burner`):** Gerador multibloco `3×3×3` com modelo 3D OBJ/TESR, pulverizador agrícola sem EU e queimador térmico `IHeatSource` (`32 HU/t`).
 - **Regador Diagonal (`sprinkler_diagonal`) e Ferramenta de Cruzamento (`crossing_tool`):** Regador de 4 quadrantes `9×9` diagonais selecionáveis com corredor seco em cruz, além de ferramenta portátil para colher e rearmar estacas duplas.
-- **Decorativos e Iluminação (`greenhouse_frame`, `garden_trellis`, `farm_lantern`, `wooden_sconce`, `industrial_lantern`, `glass_lamp`):** Molduras de estufa, treliças e luminárias nível 15 para chão, parede ou teto.
+- **Decorativos, Arquitetura de Estufa e Iluminação (`greenhouse_frame`, `garden_trellis`, `greenhouse_wall`, `industrial_steel_fence`, `treated_garden_fence`, `treated_garden_gate`, `greenhouse_catwalk`, `greenhouse_vent`, `raised_planter_bed`, `farm_lantern`, `wooden_sconce`, `industrial_lantern`, `glass_lamp`):** Molduras de estufa, treliças, muretas de fundação conectáveis, cercas isoladas por material, portões alinháveis a muretas, passarelas gradeadas transparentes à luz, venezianas, canteiros elevados férteis e luminárias nível 15.
 - **Manual Agrícola (`agricultural_manual`) e Plugin HEI/JEI:** Guia ilustrado in-game com busca e índice por categorias, além de integração opcional com HEI/JEI para sementes IC2 e cultivos do mod.
 - **Upgrade Wireless EU (`wireless_eu_upgrade`):** Implementa `IUpgradeItem` do IC2; vincula-se via *Agachar + Clique Direito* em armazenadores `IEnergyStorage` (`BatBox`, `CESU`, `MFE`, `MFSU`), canais Wi-Fi ou Antenas Parabólicas para alimentar qualquer máquina IC2 com slots de upgrade.
 - **Cultivos e Fertilizantes:** Registra `15` espécies IC2 (`grinbloom`, `bioreed`, `nitrobulb`, `glowbloom`, `sulfurbud`, `lazuli_bloom`, `quartzreed`, `lithivine`, `irid_moss`, `radbloom` com `radioactive_soil`, além de `resincane`, `cryolotus`, `cupric_moss`, `stannum_herb` e `voltreed`), materiais (`bio_fiber`, `nitro_essence`, `mutagenic_powder`) e fertilizantes (`organic_compost`, `catalytic_fertilizer`).
@@ -141,11 +141,13 @@ Mais detalhes de cálculo em [docs/CONFIGURACAO.md](docs/CONFIGURACAO.md).
 
 ## Documentação Adicional
 
-- [Relatório de Revisão de Código (`docs/REVISAO_CODIGO.md`)](docs/REVISAO_CODIGO.md) — auditoria detalhada nos 5 eixos (correção, legibilidade, arquitetura, segurança e desempenho) e achados por severidade.
+- [Índice Geral do Projeto por Categoria (`docs/PROJECT_INDEX.md`)](docs/PROJECT_INDEX.md)
+- [Relatório de Revisão de Código (`docs/reports/REVISAO_CODIGO.md`)](docs/reports/REVISAO_CODIGO.md) — auditoria detalhada nos 5 eixos (correção, legibilidade, arquitetura, segurança e desempenho) e achados por severidade.
+- [Relatório Técnico (`docs/reports/RELATORIO_TECNICO.md`)](docs/reports/RELATORIO_TECNICO.md)
 - [Histórico de Versões (`CHANGELOG.md`)](CHANGELOG.md)
 - [Configuração e Fórmulas (`docs/CONFIGURACAO.md`)](docs/CONFIGURACAO.md)
-- [Guia de Validação Cleanroom (`docs/VALIDACAO.md`)](docs/VALIDACAO.md)
-- [Verificação Técnica Anterior (`VERIFICACAO.md`)](VERIFICACAO.md)
+- [Guia de Validação Cleanroom (`docs/reports/VALIDACAO.md`)](docs/reports/VALIDACAO.md)
+- [Verificação Técnica Anterior (`docs/reports/VERIFICACAO.md`)](docs/reports/VERIFICACAO.md)
 
 ---
 

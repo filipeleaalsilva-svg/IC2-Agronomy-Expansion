@@ -1,15 +1,15 @@
 # Multiblocos e Logística
 
-O mod adiciona **3 torres multibloco `3×5×3`** (base `3×3`, altura `5` blocos) para armazenamento em massa e **Tubos de Fluidos** sem gasto de energia.
+O mod adiciona **2 torres multibloco `3×5×3`** (base `3×3`, altura `5` blocos) para armazenamento de fluidos, **1 silo multibloco `3×8×3`** (base `3×3`, altura `8` blocos) para grãos e itens em massa, além de **Tubos de Fluidos** sem gasto de energia.
 
 ---
 
-## Padrão de Montagem das Torres `3×5×3`
+## Padrão de Montagem das Torres (`3×5×3` e `3×8×3`)
 
-Todas as três estruturas abaixo seguem exatamente a mesma geometria:
-1. **Base e Topo:** camadas `Y=0` e `Y=4` totalmente fechadas (`3×3`, `9` carcaças cada).
-2. **Paredes Intermediárias (`Y=1..3`):** `8` blocos de borda por camada com o **núcleo interno `1×3×1` vazio (oco)**.
-3. **Controlador:** substitua **1 carcaça** do centro de uma das paredes laterais intermediárias pelo bloco controlador voltado para fora (`41` carcaças + `1` controlador = `42` blocos).
+As três estruturas abaixo seguem o mesmo princípio de casca oca `3×H×3`:
+1. **Base e Topo:** camadas inferior (`Y=0`) e superior (`Y=4` nas torres `3×5×3`; `Y=7` no Silo `3×8×3`) totalmente fechadas (`3×3`, `9` carcaças cada).
+2. **Paredes Intermediárias:** `8` blocos de borda por camada com o **núcleo interno vazio (oco)** (`1×3×1` em `Y=1..3` nas torres `3×5×3`; `1×6×1` em `Y=1..6` no Silo `3×8×3`).
+3. **Controlador:** substitua **1 carcaça** do centro de uma das paredes laterais intermediárias pelo bloco controlador voltado para fora (`41` carcaças + `1` controlador = `42` blocos nas torres `3×5×3`; `65` carcaças + `1` controlador = `66` blocos no Silo `3×8×3`).
 4. **Acesso e Automação:** clique com o botão direito em **qualquer carcaça** formada para abrir a interface. Tubos, funis e **Comparadores de Redstone** funcionam nas faces externas das carcaças conforme a configuração de portas.
 
 ---
@@ -43,7 +43,7 @@ Torre `3×5×3` **sem consumo de EU** para armazenamento em massa de um único f
 ## 3. Silo Agrícola de Grãos
 *Nome em inglês: **Agricultural Grain Silo** · IDs: `cropmanager:agricultural_silo` + `cropmanager:silo_casing`*
 
-Torre `3×5×3` **sem consumo de EU** para armazenamento em massa de um único tipo de item (sementes, fertilizantes, produtos colhidos, etc.).
+Torre `3×8×3` (`65` carcaças + `1` controlador) **sem consumo de EU** para armazenamento em massa de um único tipo de item (sementes, fertilizantes, produtos colhidos, etc.).
 
 * **Capacidade:** `128.000` itens base + até `8` **Expansões de Capacidade** (`+32.000` cada = **`384.000` itens** máximo).
 * **Trava de Modelo:** permite travar o tipo de item aceito mesmo quando o silo ficar vazio.
