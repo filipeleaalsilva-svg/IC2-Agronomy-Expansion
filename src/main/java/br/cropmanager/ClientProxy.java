@@ -42,13 +42,25 @@ public final class ClientProxy extends CommonProxy {
             }
         }
     }
+    @SubscribeEvent public static void catalogTooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent event) {
+        net.minecraft.item.ItemStack stack = event.getItemStack();
+        ic2.api.crops.CropCard card = CropCatalog.species(stack);
+        if (card == null && !CropManager.ID.equals(stack.getItem().getRegistryName().getNamespace())) return;
+        if (card != null) {
+            event.getToolTip().add(net.minecraft.client.resources.I18n.format("cropmanager.seed_tier", card.getProperties().getTier()));
+        }
+        String group = CropCatalog.group(stack).name().toLowerCase(java.util.Locale.ROOT);
+        event.getToolTip().add(net.minecraft.util.text.TextFormatting.DARK_GRAY
+                + net.minecraft.client.resources.I18n.format("cropmanager.catalog." + group) + " · /crop");
+    }
+
     @SubscribeEvent public static void stitch(net.minecraftforge.client.event.TextureStitchEvent.Pre event) {
         event.getMap().registerSprite(CropManager.GRIN_EXTRACT.getStill());
         event.getMap().registerSprite(CropManager.GRIN_EXTRACT.getFlowing());
     }
     @SubscribeEvent public static void models(ModelRegistryEvent event) {
         for (net.minecraft.block.Block block : new net.minecraft.block.Block[] {
-                CropManager.BIOGAS_HEAT_BURNER, CropManager.BIOGAS_GENERATOR, CropManager.BIOGAS_GENERATOR_CASING, CropManager.BIOGAS_SPRAYER, CropManager.SPRINKLER_DIAGONAL}) {
+                CropManager.BIOGAS_HEAT_BURNER, CropManager.GREENHOUSE_HEATER, CropManager.MACHINE_MANAGER, CropManager.BIOGAS_GENERATOR, CropManager.BIOGAS_GENERATOR_CASING, CropManager.BIOGAS_SPRAYER}) {
             ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(block), 0,
                     new ModelResourceLocation(block.getRegistryName(), "inventory"));
         }
@@ -67,7 +79,13 @@ public final class ClientProxy extends CommonProxy {
         ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.SPRINKLER_MK1), 0, new ModelResourceLocation(CropManager.SPRINKLER_MK1.getRegistryName(), "inventory"));
         ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.SPRINKLER_MK2), 0, new ModelResourceLocation(CropManager.SPRINKLER_MK2.getRegistryName(), "inventory"));
         ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.SPRINKLER_MK3), 0, new ModelResourceLocation(CropManager.SPRINKLER_MK3.getRegistryName(), "inventory"));
-        ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.FLUID_PIPE), 0, new ModelResourceLocation(CropManager.FLUID_PIPE.getRegistryName(), "inventory"));
+        for (FluidPipeBlock pipe : CropManager.FLUID_PIPES) {
+            ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(pipe), 0, new ModelResourceLocation(pipe.getRegistryName(), "inventory"));
+        }
+        ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.SURFACE_REDSTONE_WIRE), 0,
+                new ModelResourceLocation(CropManager.SURFACE_REDSTONE_WIRE.getRegistryName(), "inventory"));
+        ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.HYBRID_FIBER_CABLE), 0,
+                new ModelResourceLocation(CropManager.HYBRID_FIBER_CABLE.getRegistryName(), "inventory"));
         ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.DATABASE_CHEST), 0, new ModelResourceLocation(CropManager.DATABASE_CHEST.getRegistryName(), "inventory"));
         ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.AGRICULTURAL_RESERVOIR), 0,
                 new ModelResourceLocation(CropManager.AGRICULTURAL_RESERVOIR.getRegistryName(), "inventory"));
@@ -77,31 +95,66 @@ public final class ClientProxy extends CommonProxy {
                 new ModelResourceLocation(CropManager.FLUID_TANK.getRegistryName(), "inventory"));
         ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.FLUID_TANK_CASING), 0,
                 new ModelResourceLocation(CropManager.FLUID_TANK_CASING.getRegistryName(), "inventory"));
+        ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.FUEL_TANK), 0,
+                new ModelResourceLocation(CropManager.FUEL_TANK.getRegistryName(), "inventory"));
+        ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.FUEL_TANK_CASING), 0,
+                new ModelResourceLocation(CropManager.FUEL_TANK_CASING.getRegistryName(), "inventory"));
         ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.AGRICULTURAL_SILO), 0,
                 new ModelResourceLocation(CropManager.AGRICULTURAL_SILO.getRegistryName(), "inventory"));
         ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.SILO_CASING), 0,
                 new ModelResourceLocation(CropManager.SILO_CASING.getRegistryName(), "inventory"));
         ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.POLLINATOR_HIVE), 0,
                 new ModelResourceLocation(CropManager.POLLINATOR_HIVE.getRegistryName(), "inventory"));
-        ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.GREENHOUSE_GLASS), 0,
-                new ModelResourceLocation(CropManager.GREENHOUSE_GLASS.getRegistryName(), "inventory"));
-        for (DecorativeBlock decor : new DecorativeBlock[] {CropManager.GREENHOUSE_FRAME, CropManager.GARDEN_TRELLIS}) {
+        for (GreenhouseGlassBlock glass : CropManager.GREENHOUSE_GLASSES) {
+            ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(glass), 0,
+                    new ModelResourceLocation(glass.getRegistryName(), "inventory"));
+        }
+        for (GreenhouseGlassPaneBlock pane : CropManager.GREENHOUSE_GLASS_PANES) {
+            ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(pane), 0,
+                    new ModelResourceLocation(pane.getRegistryName(), "inventory"));
+        }
+        for (GreenhouseGlassStairsBlock stairs : CropManager.GREENHOUSE_GLASS_STAIRS_ALL) {
+            ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(stairs), 0,
+                    new ModelResourceLocation(stairs.getRegistryName(), "inventory"));
+        }
+        for (net.minecraft.block.Block steel : new net.minecraft.block.Block[] {
+                CropManager.STEEL_FRAMED_GREENHOUSE_GLASS_PANE, CropManager.STEEL_FRAMED_GREENHOUSE_GLASS_STAIRS}) {
+            ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(steel), 0,
+                    new ModelResourceLocation(steel.getRegistryName(), "inventory"));
+        }
+        ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.STEEL_FRAMED_GREENHOUSE_GLASS), 0,
+                new ModelResourceLocation(CropManager.STEEL_FRAMED_GREENHOUSE_GLASS.getRegistryName(), "inventory"));
+        for (DecorativeBlock frame : CropManager.GREENHOUSE_FRAMES) {
+            ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(frame), 0,
+                    new ModelResourceLocation(frame.getRegistryName(), "inventory"));
+        }
+        for (DecorativeBlock decor : new DecorativeBlock[] {
+                CropManager.GARDEN_TRELLIS, CropManager.RAISED_PLANTER_BED, CropManager.STEEL_GIRDER}) {
             ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(decor), 0,
                     new ModelResourceLocation(decor.getRegistryName(), "inventory"));
+        }
+        ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.GREENHOUSE_WALL), 0,
+                new ModelResourceLocation(CropManager.GREENHOUSE_WALL.getRegistryName(), "inventory"));
+        ModelLoader.setCustomStateMapper(
+                CropManager.TREATED_GARDEN_GATE,
+                new net.minecraft.client.renderer.block.statemap.StateMap.Builder()
+                        .ignore(net.minecraft.block.BlockFenceGate.POWERED).build());
+        for (net.minecraft.block.Block fenceOrGate : new net.minecraft.block.Block[] {
+                CropManager.INDUSTRIAL_STEEL_FENCE, CropManager.TREATED_GARDEN_FENCE,
+                CropManager.TREATED_GARDEN_GATE, CropManager.GREENHOUSE_CATWALK}) {
+            ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(fenceOrGate), 0,
+                    new ModelResourceLocation(fenceOrGate.getRegistryName(), "inventory"));
         }
         for (FarmLanternBlock lamp : CropManager.LANTERNS) {
             ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(lamp), 0,
                     new ModelResourceLocation(lamp.getRegistryName(), "inventory"));
         }
-        for (net.minecraft.block.Block wifi : new net.minecraft.block.Block[] {
-                CropManager.EU_WIFI_PLUG, CropManager.EU_WIFI_POINT, CropManager.EU_DISH_ANTENNA}) {
-            ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(wifi), 0,
-                    new ModelResourceLocation(wifi.getRegistryName(), "inventory"));
-        }
-        for (Item item : new Item[] {CropManager.PROBE, CropManager.WEED_KILLER, CropManager.WIRELESS_RANGE, CropManager.HARVEST_TRANSFER, CropManager.WIRELESS_EU, CropManager.GRINDING_BLADE, CropManager.RESERVOIR_CAPACITY, CropManager.RESERVOIR_PUMP, CropManager.RESERVOIR_RESERVE, CropManager.ORGANIC_COMPOST, CropManager.CATALYTIC_FERTILIZER, CropManager.MUTAGENIC_POWDER, CropManager.NITRO_ESSENCE, CropManager.BIO_FIBER, CropManager.PORTABLE_DATABASE, CropManager.CROSSING_TOOL, CropManager.UPGRADE_LINKER, CropManager.AGRICULTURAL_MANUAL}) ModelLoader.setCustomModelResourceLocation(item, 0, new ModelResourceLocation(item.getRegistryName(), "inventory"));
+        for (Item item : new Item[] {CropManager.PROBE, CropManager.WEED_KILLER, CropManager.WIRELESS_RANGE, CropManager.HARVEST_TRANSFER, CropManager.WIRELESS_EU, CropManager.GRINDING_BLADE, CropManager.RESERVOIR_CAPACITY, CropManager.RESERVOIR_PUMP, CropManager.RESERVOIR_RESERVE, CropManager.ORGANIC_COMPOST, CropManager.CATALYTIC_FERTILIZER, CropManager.MUTAGENIC_POWDER, CropManager.NITRO_ESSENCE, CropManager.BIO_FIBER, CropManager.OSMIUM_FRAGMENT, CropManager.STARMETAL_FRAGMENT, CropManager.WEED_SEED, CropManager.PORTABLE_DATABASE, CropManager.CROSSING_TOOL, CropManager.UPGRADE_LINKER, CropManager.AGRICULTURAL_MANUAL}) ModelLoader.setCustomModelResourceLocation(item, 0, new ModelResourceLocation(item.getRegistryName(), "inventory"));
         ClientRegistry.bindTileEntitySpecialRenderer(MonitorTile.class, new MonitorRenderer());
+        ClientRegistry.bindTileEntitySpecialRenderer(HydroponicChamberTile.class, new HydroponicChamberRenderer());
         ClientRegistry.bindTileEntitySpecialRenderer(AgriculturalReservoirTile.class, new ReservoirRenderer());
         ClientRegistry.bindTileEntitySpecialRenderer(IndustrialTankTile.class, new IndustrialTankRenderer());
+        ClientRegistry.bindTileEntitySpecialRenderer(FuelTankTile.class, new FuelTankRenderer());
         ClientRegistry.bindTileEntitySpecialRenderer(AgriculturalSiloTile.class, new AgriculturalSiloRenderer());
         ClientRegistry.bindTileEntitySpecialRenderer(BiogasGeneratorTile.class, new BiogasGeneratorRenderer());
         ClientRegistry.bindTileEntitySpecialRenderer(br.cropmanager.chest.inventory.TileCropDatabaseChest.class, new br.cropmanager.chest.client.CropChestRenderer());
@@ -125,19 +178,20 @@ public final class ClientProxy extends CommonProxy {
                             player.inventory, new br.cropmanager.chest.inventory.TileCropDatabaseChest(), x));
         }
         TileEntity tile = world.getTileEntity(new BlockPos(x, y, z));
-        if (id == DiagonalSprinklerTile.GUI && tile instanceof DiagonalSprinklerTile) return new AgriculturalMachineGui(player.inventory, (FarmTile) tile);
+        if (id == MachineManagerTile.GUI && tile instanceof MachineManagerTile) {
+            return new MachineManagerGui(player.inventory, (MachineManagerTile) tile);
+        }
         if (id == BiogasSprayerTile.GUI && tile instanceof BiogasSprayerTile) return new AgriculturalMachineGui(player.inventory, (FarmTile) tile);
         if (id == BiogasGeneratorTile.GUI && tile instanceof BiogasGeneratorTile) return new AgriculturalMachineGui(player.inventory, (BiogasGeneratorTile) tile);
+        if (id == FluidPipeTile.ROUTER_GUI && tile instanceof FluidPipeTile) return new FluidPipeRouterGui(player.inventory, (FluidPipeTile) tile);
         if (id == 15 && tile instanceof AgriculturalReservoirTile)
             return new ReservoirGui(player.inventory, (AgriculturalReservoirTile) tile);
         if (id == 16 && tile instanceof IndustrialTankTile)
             return new IndustrialTankGui(player.inventory, (IndustrialTankTile) tile);
+        if (id == FuelTankTile.GUI && tile instanceof FuelTankTile)
+            return new FuelTankGui(player.inventory, (FuelTankTile) tile);
         if (id == 17 && tile instanceof AgriculturalSiloTile)
             return new AgriculturalSiloGui(player.inventory, (AgriculturalSiloTile) tile);
-        if (id == 18 && tile instanceof EuWifiPlugTile || id == 19 && tile instanceof EuWifiPointTile)
-            return new EuWifiGui(player.inventory, (FarmTile) tile);
-        if (id == 20 && tile instanceof EuDishAntennaTile)
-            return new EuDishGui(player.inventory, (EuDishAntennaTile) tile);
         if (id == 11 && tile instanceof br.cropmanager.chest.inventory.TileCropDatabaseChest) {
             return new br.cropmanager.chest.client.GuiCropDatabaseChest(
                     new br.cropmanager.chest.inventory.ContainerCropDatabaseChest(
@@ -145,7 +199,7 @@ public final class ClientProxy extends CommonProxy {
         }
         if (id == 0 && tile instanceof ManagerTile) return new ManagerGui(player.inventory, (ManagerTile)tile);
         if (id == 8 && tile instanceof WeedExFabricatorTile) return new EquipmentGui(player.inventory, (FarmTile)tile);
-        if (id == 9 && tile instanceof GrinGrinderTile || id == 10 && tile instanceof GrinExtractorTile || id == 14 && tile instanceof SeedAnalyzerTile || id == HydroponicChamberTile.GUI && tile instanceof HydroponicChamberTile) return new EquipmentGui(player.inventory, (FarmTile)tile);
+        if (id == 9 && tile instanceof GrinGrinderTile || id == 10 && tile instanceof GrinExtractorTile || id == 14 && tile instanceof SeedAnalyzerTile || id == HydroponicChamberTile.GUI && tile instanceof HydroponicChamberTile || id == GeneTransposerTile.GUI && tile instanceof GeneTransposerTile) return new EquipmentGui(player.inventory, (FarmTile)tile);
         return (id == 2 && tile instanceof MonitorTile || id == 3 && tile instanceof ComposterTile || id == 7 && tile instanceof WeederTile) ? new EquipmentGui(player.inventory, (FarmTile)tile) : null;
     }
     @Override public void receiveState(ManagerNetwork.State message) {

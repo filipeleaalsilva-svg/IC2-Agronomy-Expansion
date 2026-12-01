@@ -35,6 +35,16 @@ public final class AgriculturalMachineBlock extends BlockHorizontal {
     @Override protected BlockStateContainer createBlockState() { return new BlockStateContainer(this, FACING); }
     @Override public boolean hasTileEntity(IBlockState state) { return true; }
     @Override public TileEntity createTileEntity(World world, IBlockState state) { return tileFactory.get(); }
+    @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
+    @Override public void addInformation(ItemStack stack, @Nullable World world, java.util.List<String> tooltip,
+            net.minecraft.client.util.ITooltipFlag flag) {
+        super.addInformation(stack, world, tooltip, flag);
+        if (this == CropManager.GREENHOUSE_HEATER) {
+            tooltip.add(net.minecraft.client.resources.I18n.format("cropmanager.greenhouse_heater_help"));
+        } else if (this == CropManager.MACHINE_MANAGER) {
+            tooltip.add(net.minecraft.client.resources.I18n.format("cropmanager.machine_manager_help"));
+        }
+    }
     @Override public IBlockState getStateFromMeta(int meta) { return getDefaultState().withProperty(FACING, EnumFacing.byHorizontalIndex(meta)); }
     @Override public int getMetaFromState(IBlockState state) { return state.getValue(FACING).getHorizontalIndex(); }
     @Override public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing side,
@@ -100,8 +110,10 @@ public final class AgriculturalMachineBlock extends BlockHorizontal {
             net.minecraft.entity.player.EntityPlayer player, net.minecraft.util.EnumHand hand, EnumFacing side,
             float x, float y, float z) {
         TileEntity tile = world.getTileEntity(pos);
-        if (tile instanceof DiagonalSprinklerTile) {
-            if (!world.isRemote) player.openGui(CropManager.instance, DiagonalSprinklerTile.GUI, world, pos.getX(), pos.getY(), pos.getZ());
+        if (tile instanceof MachineManagerTile) {
+            if (!world.isRemote && ((MachineManagerTile) tile).usable(player)) {
+                player.openGui(CropManager.instance, MachineManagerTile.GUI, world, pos.getX(), pos.getY(), pos.getZ());
+            }
             return true;
         }
         if (tile instanceof BiogasSprayerTile) {

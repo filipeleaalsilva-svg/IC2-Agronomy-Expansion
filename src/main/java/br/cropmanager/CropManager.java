@@ -32,13 +32,21 @@ import org.apache.logging.log4j.Logger;
 public final class CropManager {
     public static final String ID = "cropmanager";
     public static final String NAME = "IC2: Agronomy Expansion";
-    public static final String VERSION = "0.5.0-alpha11";
+    public static final String VERSION = "0.5.0-alpha12";
     public static final net.minecraft.creativetab.CreativeTabs TAB = new net.minecraft.creativetab.CreativeTabs(ID) {
+        @Override
+        @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
+        public void displayAllRelevantItems(net.minecraft.util.NonNullList<ItemStack> items) {
+            super.displayAllRelevantItems(items);
+            items.sort(java.util.Comparator.comparing(CropCatalog::group));
+            items.addAll(CropCatalog.seedBags());
+        }
         @Override public ItemStack createIcon() { return new ItemStack(ADVANCED); }
     };
     @Mod.Instance(ID)
     public static CropManager instance;
     public static Logger log;
+    public static final ManagerBlock BASIC = new ManagerBlock("crop_manager", 0);
     public static final ManagerBlock ADVANCED = new ManagerBlock("advanced_crop_manager", 1);
     public static final ManagerBlock MONITOR = new ManagerBlock("agricultural_monitor", 3);
     public static final ManagerBlock COMPOSTER = new ManagerBlock("electric_composter", 4);
@@ -46,26 +54,108 @@ public final class CropManager {
     public static final ManagerBlock WEEDER = new ManagerBlock("biogas_weeder", 8);
     public static final ManagerBlock GRIN_GRINDER = new ManagerBlock("grin_grinder", 10);
     public static final ManagerBlock GRIN_EXTRACTOR = new ManagerBlock("grin_extractor", 11);
-    public static final AgriculturalMachineBlock SPRINKLER_DIAGONAL = new AgriculturalMachineBlock("sprinkler_diagonal", DiagonalSprinklerTile::new);
     public static final AgriculturalMachineBlock BIOGAS_SPRAYER = new AgriculturalMachineBlock("biogas_sprayer", BiogasSprayerTile::new);
     public static final AgriculturalMachineBlock BIOGAS_GENERATOR =
             new AgriculturalMachineBlock("biogas_generator", BiogasGeneratorTile::new);
     public static final StorageCasingBlock BIOGAS_GENERATOR_CASING = new StorageCasingBlock("biogas_generator_casing");
     public static final AgriculturalMachineBlock BIOGAS_HEAT_BURNER = new AgriculturalMachineBlock("biogas_heat_burner", BiogasHeatBurnerTile::new);
+    public static final AgriculturalMachineBlock GREENHOUSE_HEATER = new AgriculturalMachineBlock("greenhouse_heater", GreenhouseHeaterTile::new);
+    public static final AgriculturalMachineBlock MACHINE_MANAGER = new AgriculturalMachineBlock("machine_manager", MachineManagerTile::new);
     public static final ManagerBlock THERMAL_PIPE = new ManagerBlock("thermal_pipe", 12);
+    public static final SurfaceRedstoneWireBlock SURFACE_REDSTONE_WIRE = new SurfaceRedstoneWireBlock();
+    public static final HybridFiberCableBlock HYBRID_FIBER_CABLE = new HybridFiberCableBlock();
     public static final FluidPipeBlock FLUID_PIPE = FluidPipeBlock.pipe();
+    public static final FluidPipeBlock FLUID_PIPE_VALVE = FluidPipeBlock.restrictor();
+    public static final FluidPipeBlock FLUID_PIPE_ROUTER = FluidPipeBlock.router();
+    public static final FluidPipeBlock ADVANCED_FLUID_PIPE = FluidPipeBlock.advanced();
+    public static final FluidPipeBlock FLUID_PIPE_OVERFLOW = FluidPipeBlock.overflow();
+    public static final FluidPipeBlock FLUID_PIPE_CHECK = FluidPipeBlock.check();
+    static final FluidPipeBlock[] FLUID_PIPES = {
+            FLUID_PIPE, FLUID_PIPE_VALVE, FLUID_PIPE_ROUTER, ADVANCED_FLUID_PIPE, FLUID_PIPE_OVERFLOW, FLUID_PIPE_CHECK
+    };
     public static final ManagerBlock SEED_ANALYZER = new ManagerBlock("seed_analyzer", 13);
     public static final ManagerBlock HYDROPONIC_CHAMBER = new ManagerBlock("hydroponic_chamber", 14);
+    public static final ManagerBlock GENE_TRANSPOSER = new ManagerBlock("gene_transposer", 15);
     public static final AgriculturalReservoirBlock AGRICULTURAL_RESERVOIR = new AgriculturalReservoirBlock();
     public static final ReservoirCasingBlock RESERVOIR_CASING = new ReservoirCasingBlock();
     public static final IndustrialTankBlock FLUID_TANK = new IndustrialTankBlock();
     public static final StorageCasingBlock FLUID_TANK_CASING = new StorageCasingBlock("fluid_tank_casing");
+    public static final FuelTankBlock FUEL_TANK = new FuelTankBlock();
+    public static final StorageCasingBlock FUEL_TANK_CASING = new StorageCasingBlock("fuel_tank_casing");
     public static final AgriculturalSiloBlock AGRICULTURAL_SILO = new AgriculturalSiloBlock();
     public static final StorageCasingBlock SILO_CASING = new StorageCasingBlock("silo_casing");
     public static final PollinatorHiveBlock POLLINATOR_HIVE = new PollinatorHiveBlock();
     public static final GreenhouseGlassBlock GREENHOUSE_GLASS = new GreenhouseGlassBlock();
+    public static final GreenhouseGlassBlock TIMBER_GREENHOUSE_GLASS =
+            new GreenhouseGlassBlock(GreenhouseGlassBlock.Variant.TIMBER);
+    public static final GreenhouseGlassBlock LUMINOUS_GREENHOUSE_GLASS =
+            new GreenhouseGlassBlock(GreenhouseGlassBlock.Variant.LUMINOUS);
+    public static final GreenhouseGlassBlock REINFORCED_GREENHOUSE_GLASS =
+            new GreenhouseGlassBlock(GreenhouseGlassBlock.Variant.REINFORCED);
+    public static final GreenhouseGlassBlock[] GREENHOUSE_GLASSES = {
+            GREENHOUSE_GLASS, TIMBER_GREENHOUSE_GLASS, LUMINOUS_GREENHOUSE_GLASS, REINFORCED_GREENHOUSE_GLASS
+    };
+    public static final GreenhouseGlassPaneBlock GREENHOUSE_GLASS_PANE =
+            new GreenhouseGlassPaneBlock(GreenhouseGlassBlock.Variant.STANDARD);
+    public static final GreenhouseGlassPaneBlock TIMBER_GREENHOUSE_GLASS_PANE =
+            new GreenhouseGlassPaneBlock(GreenhouseGlassBlock.Variant.TIMBER);
+    public static final GreenhouseGlassPaneBlock LUMINOUS_GREENHOUSE_GLASS_PANE =
+            new GreenhouseGlassPaneBlock(GreenhouseGlassBlock.Variant.LUMINOUS);
+    public static final GreenhouseGlassPaneBlock REINFORCED_GREENHOUSE_GLASS_PANE =
+            new GreenhouseGlassPaneBlock(GreenhouseGlassBlock.Variant.REINFORCED);
+    public static final GreenhouseGlassPaneBlock[] GREENHOUSE_GLASS_PANES = {
+            GREENHOUSE_GLASS_PANE, TIMBER_GREENHOUSE_GLASS_PANE,
+            LUMINOUS_GREENHOUSE_GLASS_PANE, REINFORCED_GREENHOUSE_GLASS_PANE
+    };
+    public static final GreenhouseGlassStairsBlock GREENHOUSE_GLASS_STAIRS =
+            new GreenhouseGlassStairsBlock(GREENHOUSE_GLASS);
+    public static final GreenhouseGlassStairsBlock TIMBER_GREENHOUSE_GLASS_STAIRS =
+            new GreenhouseGlassStairsBlock(TIMBER_GREENHOUSE_GLASS);
+    public static final GreenhouseGlassStairsBlock LUMINOUS_GREENHOUSE_GLASS_STAIRS =
+            new GreenhouseGlassStairsBlock(LUMINOUS_GREENHOUSE_GLASS);
+    public static final GreenhouseGlassStairsBlock REINFORCED_GREENHOUSE_GLASS_STAIRS =
+            new GreenhouseGlassStairsBlock(REINFORCED_GREENHOUSE_GLASS);
+    public static final GreenhouseGlassStairsBlock[] GREENHOUSE_GLASS_STAIRS_ALL = {
+            GREENHOUSE_GLASS_STAIRS, TIMBER_GREENHOUSE_GLASS_STAIRS,
+            LUMINOUS_GREENHOUSE_GLASS_STAIRS, REINFORCED_GREENHOUSE_GLASS_STAIRS
+    };
     public static final DecorativeBlock GREENHOUSE_FRAME = new DecorativeBlock(DecorativeBlock.Kind.GREENHOUSE_FRAME);
+    public static final DecorativeBlock TIMBER_GREENHOUSE_FRAME =
+            new DecorativeBlock(DecorativeBlock.Kind.TIMBER_GREENHOUSE_FRAME);
+    public static final DecorativeBlock REINFORCED_GREENHOUSE_FRAME =
+            new DecorativeBlock(DecorativeBlock.Kind.REINFORCED_GREENHOUSE_FRAME);
+    public static final DecorativeBlock[] GREENHOUSE_FRAMES = {
+            GREENHOUSE_FRAME, TIMBER_GREENHOUSE_FRAME, REINFORCED_GREENHOUSE_FRAME
+    };
     public static final DecorativeBlock GARDEN_TRELLIS = new DecorativeBlock(DecorativeBlock.Kind.GARDEN_TRELLIS);
+    public static final DecorativeBlock RAISED_PLANTER_BED =
+            new DecorativeBlock(DecorativeBlock.Kind.RAISED_PLANTER_BED);
+    public static final ConnectedGreenhouseGlassBlock STEEL_FRAMED_GREENHOUSE_GLASS =
+            new ConnectedGreenhouseGlassBlock();
+    public static final GreenhouseGlassPaneBlock STEEL_FRAMED_GREENHOUSE_GLASS_PANE =
+            new GreenhouseGlassPaneBlock(GreenhouseGlassBlock.Variant.STEEL_FRAMED);
+    public static final GreenhouseGlassStairsBlock STEEL_FRAMED_GREENHOUSE_GLASS_STAIRS =
+            new GreenhouseGlassStairsBlock(STEEL_FRAMED_GREENHOUSE_GLASS);
+    public static final DecorativeBlock STEEL_GIRDER = new DecorativeBlock(DecorativeBlock.Kind.STEEL_GIRDER);
+    public static final GreenhouseWallBlock GREENHOUSE_WALL = new GreenhouseWallBlock("greenhouse_wall");
+    public static final AgronomyFenceBlock INDUSTRIAL_STEEL_FENCE = new AgronomyFenceBlock(
+            "industrial_steel_fence",
+            net.minecraft.block.material.Material.IRON,
+            net.minecraft.block.material.MapColor.IRON,
+            net.minecraft.block.SoundType.METAL,
+            2.5F,
+            12.0F);
+    public static final AgronomyFenceBlock TREATED_GARDEN_FENCE = new AgronomyFenceBlock(
+            "treated_garden_fence",
+            net.minecraft.block.material.Material.WOOD,
+            net.minecraft.block.material.MapColor.WOOD,
+            net.minecraft.block.SoundType.WOOD,
+            2.0F,
+            5.0F);
+    public static final AgronomyFenceGateBlock TREATED_GARDEN_GATE = new AgronomyFenceGateBlock(
+            "treated_garden_gate", net.minecraft.block.SoundType.WOOD, 2.0F, 5.0F);
+    public static final GreenhouseCatwalkBlock GREENHOUSE_CATWALK =
+            new GreenhouseCatwalkBlock("greenhouse_catwalk");
     public static final FarmLanternBlock FARM_LANTERN = new FarmLanternBlock(
             "farm_lantern", net.minecraft.block.material.Material.IRON, net.minecraft.block.SoundType.GLASS);
     public static final FarmLanternBlock WOODEN_SCONCE = new FarmLanternBlock(
@@ -75,9 +165,6 @@ public final class CropManager {
     public static final FarmLanternBlock GLASS_LAMP = new FarmLanternBlock(
             "glass_lamp", net.minecraft.block.material.Material.GLASS, net.minecraft.block.SoundType.GLASS);
     static final FarmLanternBlock[] LANTERNS = {FARM_LANTERN, WOODEN_SCONCE, INDUSTRIAL_LANTERN, GLASS_LAMP};
-    public static final EuWifiBlock EU_WIFI_PLUG = new EuWifiBlock(EuWifiBlock.Kind.PLUG);
-    public static final EuWifiBlock EU_WIFI_POINT = new EuWifiBlock(EuWifiBlock.Kind.POINT);
-    public static final EuDishAntennaBlock EU_DISH_ANTENNA = new EuDishAntennaBlock();
     public static final ManualComposterBlock MANUAL_COMPOSTER = new ManualComposterBlock();
     public static final RadioactiveSoilBlock RADIOACTIVE_SOIL = new RadioactiveSoilBlock();
     public static final SprinklerBlock SPRINKLER_MK1 = new SprinklerBlock("sprinkler_mk1", 1);
@@ -92,7 +179,10 @@ public final class CropManager {
     public static final FertilizerItem CATALYTIC_FERTILIZER = new FertilizerItem("catalytic_fertilizer", FertilizerItem.Kind.CATALYTIC);
     public static final MutagenicPowderItem MUTAGENIC_POWDER = new MutagenicPowderItem();
     public static final Item NITRO_ESSENCE = new TooltipItem("nitro_essence", TAB, 64, "cropmanager.nitro_essence_help");
+    public static final Item OSMIUM_FRAGMENT = new TooltipItem("osmium_fragment", null, 64, "cropmanager.osmium_fragment_help");
+    public static final Item STARMETAL_FRAGMENT = new TooltipItem("starmetal_fragment", null, 64, "cropmanager.starmetal_fragment_help");
     public static final Item BIO_FIBER = new TooltipItem("bio_fiber", TAB, 64, "cropmanager.bio_fiber_help");
+    public static final Item WEED_SEED = new TooltipItem("weed_seed", TAB, 64, "cropmanager.weed_seed_help");
     public static final Fluid GRIN_EXTRACT = new Fluid("grin_extract", new ResourceLocation(ID, "blocks/grin_extract_still"), new ResourceLocation(ID, "blocks/grin_extract_flow")).setUnlocalizedName("grin_extract");
     public static final FarmTool PROBE = new FarmTool("agricultural_probe");
     public static final Item WEED_KILLER = new MonitorUpgradeItem(MonitorUpgradeItem.Role.WEED_KILLER);
@@ -104,7 +194,7 @@ public final class CropManager {
     public static final Item RESERVOIR_PUMP = new TooltipItem("reservoir_pump", TAB, 1, "cropmanager.reservoir_pump_help");
     public static final Item RESERVOIR_RESERVE = new TooltipItem("reservoir_reserve", TAB, 1, "cropmanager.reservoir_reserve_help");
     public static final Item AGRICULTURAL_MANUAL = new br.cropmanager.guide.ItemAgriculturalManual();
-    public static final ManagerBlock[] BLOCKS = {ADVANCED, MONITOR, COMPOSTER, WEEDER, WEED_EX_FABRICATOR, GRIN_GRINDER, GRIN_EXTRACTOR, THERMAL_PIPE, SEED_ANALYZER, HYDROPONIC_CHAMBER};
+    public static final ManagerBlock[] BLOCKS = {BASIC, ADVANCED, MONITOR, COMPOSTER, WEEDER, WEED_EX_FABRICATOR, GRIN_GRINDER, GRIN_EXTRACTOR, THERMAL_PIPE, SEED_ANALYZER, HYDROPONIC_CHAMBER, GENE_TRANSPOSER};
     @SidedProxy(clientSide = "br.cropmanager.ClientProxy", serverSide = "br.cropmanager.CommonProxy")
     public static CommonProxy proxy;
 
@@ -120,25 +210,27 @@ public final class CropManager {
         GameRegistry.registerTileEntity(WeederTile.class, new ResourceLocation(ID, "biogas_weeder"));
         GameRegistry.registerTileEntity(GrinGrinderTile.class, new ResourceLocation(ID, "grin_grinder"));
         GameRegistry.registerTileEntity(GrinExtractorTile.class, new ResourceLocation(ID, "grin_extractor"));
-        GameRegistry.registerTileEntity(DiagonalSprinklerTile.class, new ResourceLocation(ID, "sprinkler_diagonal"));
         GameRegistry.registerTileEntity(BiogasSprayerTile.class, new ResourceLocation(ID, "biogas_sprayer"));
         GameRegistry.registerTileEntity(BiogasGeneratorTile.class, new ResourceLocation(ID, "biogas_generator"));
         GameRegistry.registerTileEntity(BiogasHeatBurnerTile.class, new ResourceLocation(ID, "biogas_heat_burner"));
+        GameRegistry.registerTileEntity(GreenhouseHeaterTile.class, new ResourceLocation(ID, "greenhouse_heater"));
+        GameRegistry.registerTileEntity(MachineManagerTile.class, new ResourceLocation(ID, "machine_manager"));
         GameRegistry.registerTileEntity(ThermalPipeTile.class, new ResourceLocation(ID, "thermal_pipe"));
+        GameRegistry.registerTileEntity(SurfaceRedstoneWireTile.class, new ResourceLocation(ID, "surface_redstone_wire"));
+        GameRegistry.registerTileEntity(HybridFiberCableTile.class, new ResourceLocation(ID, "hybrid_fiber_cable"));
         GameRegistry.registerTileEntity(FluidPipeTile.class, new ResourceLocation(ID, "fluid_pipe"));
         GameRegistry.registerTileEntity(SeedAnalyzerTile.class, new ResourceLocation(ID, "seed_analyzer"));
         GameRegistry.registerTileEntity(HydroponicChamberTile.class, new ResourceLocation(ID, "hydroponic_chamber"));
+        GameRegistry.registerTileEntity(GeneTransposerTile.class, new ResourceLocation(ID, "gene_transposer"));
         GameRegistry.registerTileEntity(AgriculturalReservoirTile.class, new ResourceLocation(ID, "agricultural_reservoir"));
         GameRegistry.registerTileEntity(ReservoirCasingTile.class, new ResourceLocation(ID, "reservoir_casing"));
         GameRegistry.registerTileEntity(IndustrialTankTile.class, new ResourceLocation(ID, "fluid_tank"));
+        GameRegistry.registerTileEntity(FuelTankTile.class, new ResourceLocation(ID, "fuel_tank"));
         GameRegistry.registerTileEntity(AgriculturalSiloTile.class, new ResourceLocation(ID, "agricultural_silo"));
         GameRegistry.registerTileEntity(StorageCasingTile.class, new ResourceLocation(ID, "storage_casing"));
         GameRegistry.registerTileEntity(PollinatorHiveTile.class, new ResourceLocation(ID, "pollinator_hive"));
         GameRegistry.registerTileEntity(ManualComposterTile.class, new ResourceLocation(ID, "manual_composter"));
         GameRegistry.registerTileEntity(SprinklerTile.class, new ResourceLocation(ID, "sprinkler"));
-        GameRegistry.registerTileEntity(EuWifiPlugTile.class, new ResourceLocation(ID, "eu_wifi_plug"));
-        GameRegistry.registerTileEntity(EuWifiPointTile.class, new ResourceLocation(ID, "eu_wifi_point"));
-        GameRegistry.registerTileEntity(EuDishAntennaTile.class, new ResourceLocation(ID, "eu_dish_antenna"));
         GameRegistry.registerTileEntity(LegacyRecoveryTile.Collector.class, new ResourceLocation(ID, "agricultural_collector"));
         GameRegistry.registerTileEntity(LegacyRecoveryTile.Sorter.class, new ResourceLocation(ID, "seed_classifier"));
         GameRegistry.registerTileEntity(LegacyRecoveryTile.Bench.class, new ResourceLocation(ID, "seed_workbench"));
@@ -152,56 +244,96 @@ public final class CropManager {
         NetworkRegistry.INSTANCE.registerGuiHandler(this, proxy);
     }
 
+    @Mod.EventHandler
+    public void postInit(net.minecraftforge.fml.common.event.FMLPostInitializationEvent event) {
+        br.cropmanager.crop.CropPluginCompat.register();
+    }
+
     @SubscribeEvent public static void blocks(RegistryEvent.Register<Block> event) {
         event.getRegistry().registerAll(BLOCKS);
-        event.getRegistry().registerAll(BIOGAS_HEAT_BURNER, BIOGAS_GENERATOR, BIOGAS_GENERATOR_CASING, BIOGAS_SPRAYER, SPRINKLER_DIAGONAL);
+        event.getRegistry().registerAll(BIOGAS_HEAT_BURNER, GREENHOUSE_HEATER, MACHINE_MANAGER, BIOGAS_GENERATOR, BIOGAS_GENERATOR_CASING, BIOGAS_SPRAYER);
         event.getRegistry().register(AGRICULTURAL_RESERVOIR);
         event.getRegistry().register(RESERVOIR_CASING);
         event.getRegistry().register(FLUID_TANK);
         event.getRegistry().register(FLUID_TANK_CASING);
+        event.getRegistry().register(FUEL_TANK);
+        event.getRegistry().register(FUEL_TANK_CASING);
         event.getRegistry().register(AGRICULTURAL_SILO);
         event.getRegistry().register(SILO_CASING);
         event.getRegistry().register(POLLINATOR_HIVE);
-        event.getRegistry().register(GREENHOUSE_GLASS);
+        event.getRegistry().registerAll(GREENHOUSE_GLASSES);
+        event.getRegistry().register(STEEL_FRAMED_GREENHOUSE_GLASS);
+        event.getRegistry().registerAll(STEEL_FRAMED_GREENHOUSE_GLASS_PANE, STEEL_FRAMED_GREENHOUSE_GLASS_STAIRS);
+        event.getRegistry().registerAll(GREENHOUSE_GLASS_PANES);
+        event.getRegistry().registerAll(GREENHOUSE_GLASS_STAIRS_ALL);
         event.getRegistry().register(MANUAL_COMPOSTER);
         event.getRegistry().register(RADIOACTIVE_SOIL);
         event.getRegistry().register(SPRINKLER_MK1);
         event.getRegistry().register(SPRINKLER_MK2);
         event.getRegistry().register(SPRINKLER_MK3);
-        event.getRegistry().register(FLUID_PIPE);
+        event.getRegistry().registerAll(FLUID_PIPES);
+        event.getRegistry().register(SURFACE_REDSTONE_WIRE);
+        event.getRegistry().register(HYBRID_FIBER_CABLE);
         event.getRegistry().register(DATABASE_CHEST);
         event.getRegistry().registerAll(LANTERNS);
-        event.getRegistry().registerAll(GREENHOUSE_FRAME, GARDEN_TRELLIS,
-                EU_WIFI_PLUG, EU_WIFI_POINT, EU_DISH_ANTENNA);
+        event.getRegistry().registerAll(GREENHOUSE_FRAMES);
+        event.getRegistry().registerAll(GARDEN_TRELLIS, RAISED_PLANTER_BED, STEEL_GIRDER,
+                GREENHOUSE_WALL, INDUSTRIAL_STEEL_FENCE, TREATED_GARDEN_FENCE, TREATED_GARDEN_GATE, GREENHOUSE_CATWALK);
     }
     @SubscribeEvent public static void items(RegistryEvent.Register<Item> event) {
         for (ManagerBlock block : BLOCKS) event.getRegistry().register(new ItemBlock(block).setRegistryName(block.getRegistryName()));
         for (net.minecraft.block.Block block : new net.minecraft.block.Block[] {
-                BIOGAS_HEAT_BURNER, BIOGAS_GENERATOR, BIOGAS_GENERATOR_CASING, BIOGAS_SPRAYER, SPRINKLER_DIAGONAL}) {
+                BIOGAS_HEAT_BURNER, GREENHOUSE_HEATER, MACHINE_MANAGER, BIOGAS_GENERATOR, BIOGAS_GENERATOR_CASING, BIOGAS_SPRAYER}) {
             event.getRegistry().register(new ItemBlock(block).setRegistryName(block.getRegistryName()));
         }
         event.getRegistry().register(new ItemBlock(AGRICULTURAL_RESERVOIR).setRegistryName(AGRICULTURAL_RESERVOIR.getRegistryName()));
         event.getRegistry().register(new ItemBlock(RESERVOIR_CASING).setRegistryName(RESERVOIR_CASING.getRegistryName()));
         event.getRegistry().register(new ItemBlock(FLUID_TANK).setRegistryName(FLUID_TANK.getRegistryName()));
         event.getRegistry().register(new ItemBlock(FLUID_TANK_CASING).setRegistryName(FLUID_TANK_CASING.getRegistryName()));
+        event.getRegistry().register(new ItemBlock(FUEL_TANK).setRegistryName(FUEL_TANK.getRegistryName()));
+        event.getRegistry().register(new ItemBlock(FUEL_TANK_CASING).setRegistryName(FUEL_TANK_CASING.getRegistryName()));
         event.getRegistry().register(new ItemBlock(AGRICULTURAL_SILO).setRegistryName(AGRICULTURAL_SILO.getRegistryName()));
         event.getRegistry().register(new ItemBlock(SILO_CASING).setRegistryName(SILO_CASING.getRegistryName()));
         event.getRegistry().register(new ItemBlock(POLLINATOR_HIVE).setRegistryName(POLLINATOR_HIVE.getRegistryName()));
-        event.getRegistry().register(new ItemBlock(GREENHOUSE_GLASS).setRegistryName(GREENHOUSE_GLASS.getRegistryName()));
-        event.getRegistry().register(new ItemBlock(GREENHOUSE_FRAME).setRegistryName(GREENHOUSE_FRAME.getRegistryName()));
+        for (GreenhouseGlassBlock glass : GREENHOUSE_GLASSES) {
+            event.getRegistry().register(new ItemBlock(glass).setRegistryName(glass.getRegistryName()));
+        }
+        for (GreenhouseGlassPaneBlock pane : GREENHOUSE_GLASS_PANES) {
+            event.getRegistry().register(new ItemBlock(pane).setRegistryName(pane.getRegistryName()));
+        }
+        for (GreenhouseGlassStairsBlock stairs : GREENHOUSE_GLASS_STAIRS_ALL) {
+            event.getRegistry().register(new ItemBlock(stairs).setRegistryName(stairs.getRegistryName()));
+        }
+        event.getRegistry().register(new ItemBlock(STEEL_FRAMED_GREENHOUSE_GLASS)
+                .setRegistryName(STEEL_FRAMED_GREENHOUSE_GLASS.getRegistryName()));
+        event.getRegistry().register(new ItemBlock(STEEL_FRAMED_GREENHOUSE_GLASS_PANE)
+                .setRegistryName(STEEL_FRAMED_GREENHOUSE_GLASS_PANE.getRegistryName()));
+        event.getRegistry().register(new ItemBlock(STEEL_FRAMED_GREENHOUSE_GLASS_STAIRS)
+                .setRegistryName(STEEL_FRAMED_GREENHOUSE_GLASS_STAIRS.getRegistryName()));
+        for (DecorativeBlock frame : GREENHOUSE_FRAMES) {
+            event.getRegistry().register(new ItemBlock(frame).setRegistryName(frame.getRegistryName()));
+        }
         event.getRegistry().register(new ItemBlock(GARDEN_TRELLIS).setRegistryName(GARDEN_TRELLIS.getRegistryName()));
+        event.getRegistry().register(new ItemBlock(RAISED_PLANTER_BED).setRegistryName(RAISED_PLANTER_BED.getRegistryName()));
+        event.getRegistry().register(new ItemBlock(STEEL_GIRDER).setRegistryName(STEEL_GIRDER.getRegistryName()));
+        event.getRegistry().register(new ItemBlock(GREENHOUSE_WALL).setRegistryName(GREENHOUSE_WALL.getRegistryName()));
+        for (Block fenceOrGate : new Block[] {
+                INDUSTRIAL_STEEL_FENCE, TREATED_GARDEN_FENCE, TREATED_GARDEN_GATE, GREENHOUSE_CATWALK}) {
+            event.getRegistry().register(new ItemBlock(fenceOrGate).setRegistryName(fenceOrGate.getRegistryName()));
+        }
         for (FarmLanternBlock lamp : LANTERNS) {
             event.getRegistry().register(new ItemBlock(lamp).setRegistryName(lamp.getRegistryName()));
         }
-        event.getRegistry().register(new ItemBlock(EU_WIFI_PLUG).setRegistryName(EU_WIFI_PLUG.getRegistryName()));
-        event.getRegistry().register(new ItemBlock(EU_WIFI_POINT).setRegistryName(EU_WIFI_POINT.getRegistryName()));
-        event.getRegistry().register(new ItemBlock(EU_DISH_ANTENNA).setRegistryName(EU_DISH_ANTENNA.getRegistryName()));
         event.getRegistry().register(new ItemBlock(MANUAL_COMPOSTER).setRegistryName(MANUAL_COMPOSTER.getRegistryName()));
         event.getRegistry().register(new ItemBlock(RADIOACTIVE_SOIL).setRegistryName(RADIOACTIVE_SOIL.getRegistryName()));
         event.getRegistry().register(new ItemBlock(SPRINKLER_MK1).setRegistryName(SPRINKLER_MK1.getRegistryName()));
         event.getRegistry().register(new ItemBlock(SPRINKLER_MK2).setRegistryName(SPRINKLER_MK2.getRegistryName()));
         event.getRegistry().register(new ItemBlock(SPRINKLER_MK3).setRegistryName(SPRINKLER_MK3.getRegistryName()));
-        event.getRegistry().register(new ItemBlock(FLUID_PIPE).setRegistryName(FLUID_PIPE.getRegistryName()));
+        for (FluidPipeBlock pipe : FLUID_PIPES) {
+            event.getRegistry().register(new ItemBlock(pipe).setRegistryName(pipe.getRegistryName()));
+        }
+        event.getRegistry().register(new ItemBlock(SURFACE_REDSTONE_WIRE).setRegistryName(SURFACE_REDSTONE_WIRE.getRegistryName()));
+        event.getRegistry().register(new ItemBlock(HYBRID_FIBER_CABLE).setRegistryName(HYBRID_FIBER_CABLE.getRegistryName()));
         event.getRegistry().register(new ItemBlock(DATABASE_CHEST).setRegistryName(DATABASE_CHEST.getRegistryName()));
         event.getRegistry().register(PROBE);
         event.getRegistry().register(WEED_KILLER);
@@ -217,6 +349,9 @@ public final class CropManager {
         event.getRegistry().register(MUTAGENIC_POWDER);
         event.getRegistry().register(NITRO_ESSENCE);
         event.getRegistry().register(BIO_FIBER);
+        event.getRegistry().register(OSMIUM_FRAGMENT);
+        event.getRegistry().register(STARMETAL_FRAGMENT);
+        event.getRegistry().register(WEED_SEED);
         event.getRegistry().register(PORTABLE_DATABASE);
         event.getRegistry().register(CROSSING_TOOL);
         event.getRegistry().register(UPGRADE_LINKER);
@@ -233,8 +368,9 @@ public final class CropManager {
                 continue;
             }
             if(!ID.equals(m.key.getNamespace()))continue;
-            String name=m.key.getPath();if(name.equals("crop_manager"))m.remap(ADVANCED);
-            else if(name.equals("agricultural_collector") || name.equals("seed_classifier") || name.equals("seed_workbench"))m.remap(COMPOSTER);
+            String name=m.key.getPath();
+            if(name.equals("agricultural_collector") || name.equals("seed_classifier") || name.equals("seed_workbench"))m.remap(COMPOSTER);
+            else if(name.equals("greenhouse_vent"))m.remap(GREENHOUSE_FRAME);
         }
     }
     @SubscribeEvent public static void missingItems(RegistryEvent.MissingMappings<Item> event) {
@@ -246,14 +382,19 @@ public final class CropManager {
                 continue;
             }
             if(!ID.equals(m.key.getNamespace()))continue;
-            String name=m.key.getPath();if(name.equals("crop_manager"))m.remap(Item.getItemFromBlock(ADVANCED));
-            else if(name.equals("configuration_card"))m.remap(net.minecraft.init.Items.PAPER);
+            String name=m.key.getPath();
+            if(name.equals("configuration_card"))m.remap(net.minecraft.init.Items.PAPER);
             else if(name.equals("agricultural_notebook") || name.equals("reservoir_guide"))m.remap(AGRICULTURAL_MANUAL);
             else if(name.equals("compost"))m.remap(Item.getItemFromBlock(net.minecraft.init.Blocks.DIRT));
             else if(name.equals("agricultural_collector") || name.equals("seed_classifier") || name.equals("seed_workbench"))m.remap(Item.getItemFromBlock(COMPOSTER));
+            else if(name.equals("greenhouse_vent"))m.remap(Item.getItemFromBlock(GREENHOUSE_FRAME));
         }
     }
     @SubscribeEvent public static void recipes(RegistryEvent.Register<IRecipe> event) {
+        ItemStack osmium = br.cropmanager.crop.OsmiumCrop.ingot();
+        if (!osmium.isEmpty()) recipe(event, "osmium_ingot", osmium, "FFF", "FFF", "FFF", 'F', OSMIUM_FRAGMENT);
+        ItemStack starmetal = br.cropmanager.crop.StarmetalCrop.ingot();
+        if (!starmetal.isEmpty()) recipe(event, "starmetal_ingot", starmetal, "FFF", "FFF", "FFF", 'F', STARMETAL_FRAGMENT);
         event.getRegistry().register(new net.minecraftforge.oredict.ShapelessOreRecipe(
                 new ResourceLocation(ID, "agriculture"), new ItemStack(AGRICULTURAL_MANUAL),
                 net.minecraft.init.Items.BOOK, RESERVOIR_CASING).setRegistryName(ID, "reservoir_guide"));
@@ -270,6 +411,7 @@ public final class CropManager {
         shapeless(event, RESERVOIR_PUMP, net.minecraft.init.Blocks.PISTON, net.minecraft.init.Items.BUCKET,
                 THERMAL_PIPE, basicCircuit);
         shapeless(event, RESERVOIR_RESERVE, RESERVOIR_CASING, THERMAL_PIPE, net.minecraft.init.Blocks.REDSTONE_TORCH);
+        recipe(event, "crop_manager", new ItemStack(BASIC), "HIC", "CMC", "III", 'H', harvester, 'I', net.minecraft.init.Items.IRON_INGOT, 'C', basicCircuit, 'M', matron);
         recipe(event, "advanced_crop_manager", new ItemStack(ADVANCED), "HIC", "CMC", "III", 'H', harvester, 'I', iridium, 'C', circuit, 'M', matron);
         recipe(event, "weed_killer_upgrade", new ItemStack(WEED_KILLER), "RGR", "CEC", "RGR", 'R', net.minecraft.init.Items.REDSTONE, 'G', net.minecraft.init.Items.GLOWSTONE_DUST, 'C', circuit, 'E', IC2Items.getItem("upgrade", "overclocker"));
         recipe(event, "wireless_range_upgrade", new ItemStack(WIRELESS_RANGE), " E ", "ECE", " R ", 'E', net.minecraft.init.Items.ENDER_PEARL, 'C', circuit, 'R', net.minecraft.init.Items.REDSTONE);
@@ -284,6 +426,12 @@ public final class CropManager {
         recipe(event, "fluid_tank", new ItemStack(FLUID_TANK), "IGI", "BGB", "IRI",
                 'I', net.minecraft.init.Items.IRON_INGOT, 'G', net.minecraft.init.Blocks.GLASS,
                 'B', net.minecraft.init.Items.BUCKET, 'R', net.minecraft.init.Items.REDSTONE);
+        recipe(event, "fuel_tank_casing", new ItemStack(FUEL_TANK_CASING, 8), "IBI", "BGB", "IPI",
+                'I', net.minecraft.init.Items.IRON_INGOT, 'B', net.minecraft.init.Blocks.IRON_BARS,
+                'G', net.minecraft.init.Blocks.GLASS, 'P', "plankWood");
+        recipe(event, "fuel_tank", new ItemStack(FUEL_TANK), "ICI", "BTB", "IRI",
+                'I', net.minecraft.init.Items.IRON_INGOT, 'C', basicCircuit,
+                'B', net.minecraft.init.Items.BUCKET, 'T', FLUID_TANK, 'R', net.minecraft.init.Items.REDSTONE);
         recipe(event, "silo_casing", new ItemStack(SILO_CASING, 8), "IBI", "IPI", "IBI",
                 'I', net.minecraft.init.Items.IRON_INGOT, 'B', net.minecraft.init.Blocks.IRON_BARS,
                 'P', "plankWood");
@@ -297,8 +445,6 @@ public final class CropManager {
         recipe(event, "grinding_blade", new ItemStack(GRINDING_BLADE), "II", "FS", " I", 'I', net.minecraft.init.Items.IRON_INGOT, 'F', net.minecraft.init.Items.FLINT, 'S', net.minecraft.init.Items.STICK);
         recipe(event, "grin_grinder", new ItemStack(GRIN_GRINDER), "III", "ICI", "IRI", 'I', net.minecraft.init.Items.IRON_INGOT, 'C', circuit, 'R', net.minecraft.init.Items.REDSTONE);
         recipe(event, "grin_extractor", new ItemStack(GRIN_EXTRACTOR), "IGI", "FCF", "IRI", 'I', net.minecraft.init.Items.IRON_INGOT, 'G', net.minecraft.init.Blocks.GLASS, 'F', net.minecraft.init.Blocks.FURNACE, 'C', basicCircuit, 'R', net.minecraft.init.Items.REDSTONE);
-        recipe(event, "sprinkler_diagonal", new ItemStack(SPRINKLER_DIAGONAL), " S ", "SCS", " S ",
-                'S', SPRINKLER_MK1, 'C', basicCircuit);
         recipe(event, "biogas_sprayer", new ItemStack(BIOGAS_SPRAYER), "WSB",
                 'W', WEEDER, 'S', SPRINKLER_MK1, 'B', net.minecraft.init.Items.BUCKET);
         recipe(event, "biogas_generator", new ItemStack(BIOGAS_GENERATOR), "GCI", "II ",
@@ -307,10 +453,24 @@ public final class CropManager {
                 'I', required("plate", "iron"));
         recipe(event, "biogas_heat_burner", new ItemStack(BIOGAS_HEAT_BURNER), "IFI", " T ",
                 'I', net.minecraft.init.Items.IRON_INGOT, 'F', net.minecraft.init.Blocks.FURNACE, 'T', THERMAL_PIPE);
+        recipe(event, "greenhouse_heater", new ItemStack(GREENHOUSE_HEATER), "IGI", "ITI", "III",
+                'I', net.minecraft.init.Items.IRON_INGOT, 'G', GREENHOUSE_GLASS, 'T', THERMAL_PIPE);
+        recipe(event, "machine_manager", new ItemStack(MACHINE_MANAGER), "IGI", "CRC", "III",
+                'I', net.minecraft.init.Items.IRON_INGOT, 'G', net.minecraft.init.Blocks.GLASS, 'C', circuit,
+                'R', SURFACE_REDSTONE_WIRE);
         recipe(event, "thermal_pipe", new ItemStack(THERMAL_PIPE, 8), "III", "ICI", "III", 'I', net.minecraft.init.Items.IRON_INGOT, 'C', required("crafting", "heat_conductor"));
+        recipe(event, "surface_redstone_wire", new ItemStack(SURFACE_REDSTONE_WIRE, 8), "RRR", "CCC",
+                'R', net.minecraft.init.Items.REDSTONE, 'C', required("plate", "copper"));
+        recipe(event, "hybrid_fiber_cable", new ItemStack(HYBRID_FIBER_CABLE, 4), "PPP", "FFF", "PPP",
+                'P', required("plate", "copper"), 'F', required("cable", "type:glass,insulation:0"));
         ItemStack fluidCell = IC2Items.getItem("fluid_cell");
         Object pipeCore = (fluidCell != null && !fluidCell.isEmpty()) ? fluidCell : net.minecraft.init.Items.BUCKET;
         recipe(event, "fluid_pipe", new ItemStack(FLUID_PIPE, 8), "III", "GCG", "III", 'I', net.minecraft.init.Items.IRON_INGOT, 'G', net.minecraft.init.Blocks.GLASS, 'C', pipeCore);
+        recipe(event, "fluid_pipe_valve", new ItemStack(FLUID_PIPE_VALVE, 2), " R ", "PLP", " R ", 'R', net.minecraft.init.Items.REDSTONE, 'P', FLUID_PIPE, 'L', net.minecraft.init.Blocks.LEVER);
+        recipe(event, "fluid_pipe_router", new ItemStack(FLUID_PIPE_ROUTER, 2), " P ", "PCP", " P ", 'P', FLUID_PIPE, 'C', basicCircuit);
+        recipe(event, "advanced_fluid_pipe", new ItemStack(ADVANCED_FLUID_PIPE, 4), "GPG", "PCP", "GPG", 'G', net.minecraft.init.Items.GOLD_INGOT, 'P', FLUID_PIPE, 'C', basicCircuit);
+        recipe(event, "fluid_pipe_overflow", new ItemStack(FLUID_PIPE_OVERFLOW, 2), " P ", "PBP", " H ", 'P', FLUID_PIPE, 'B', net.minecraft.init.Blocks.IRON_BARS, 'H', net.minecraft.init.Blocks.HOPPER);
+        recipe(event, "fluid_pipe_check", new ItemStack(FLUID_PIPE_CHECK, 4), " I ", "PBP", " I ", 'I', net.minecraft.init.Items.IRON_INGOT, 'P', FLUID_PIPE, 'B', net.minecraft.init.Blocks.PISTON);
         recipe(event, "harvest_transfer_upgrade", new ItemStack(HARVEST_TRANSFER), "IDI", "CEC", "IDI", 'I', iridium, 'D', net.minecraft.init.Items.DIAMOND, 'C', circuit, 'E', net.minecraft.init.Items.ENDER_PEARL);
         recipe(event, "wireless_eu_upgrade", new ItemStack(WIRELESS_EU), "ERE", "ASA", "ETE", 'E', net.minecraft.init.Items.ENDER_PEARL, 'R', net.minecraft.init.Items.REDSTONE, 'A', circuit, 'S', required("upgrade", "energy_storage"), 'T', required("upgrade", "transformer"));
         recipe(event, "upgrade_linker", new ItemStack(UPGRADE_LINKER), " E ", "ICI", " R ", 'E', net.minecraft.init.Items.ENDER_PEARL, 'I', net.minecraft.init.Items.IRON_INGOT, 'C', circuit, 'R', net.minecraft.init.Items.REDSTONE);
@@ -319,10 +479,55 @@ public final class CropManager {
                 'P', "plankWood", 'F', net.minecraft.init.Blocks.YELLOW_FLOWER);
         recipe(event, "greenhouse_glass", new ItemStack(GREENHOUSE_GLASS, 8), "GGG", "GIG", "GGG",
                 'G', net.minecraft.init.Blocks.GLASS, 'I', net.minecraft.init.Items.IRON_INGOT);
+        ItemStack copperIngot = IC2Items.getItem("ingot", "copper");
+        Object timberCore = (copperIngot != null && !copperIngot.isEmpty())
+                ? copperIngot : net.minecraft.init.Items.IRON_NUGGET;
+        recipe(event, "timber_greenhouse_glass", new ItemStack(TIMBER_GREENHOUSE_GLASS, 8), "PGP", "GCG", "PGP",
+                'P', "plankWood", 'G', net.minecraft.init.Blocks.GLASS, 'C', timberCore);
+        recipe(event, "luminous_greenhouse_glass", new ItemStack(LUMINOUS_GREENHOUSE_GLASS, 4), " G ", "GLG", " G ",
+                'G', GREENHOUSE_GLASS, 'L', net.minecraft.init.Blocks.GLOWSTONE);
+        ItemStack advAlloy = IC2Items.getItem("crafting", "alloy");
+        Object reinforcedCore = (advAlloy != null && !advAlloy.isEmpty())
+                ? advAlloy : net.minecraft.init.Items.IRON_INGOT;
+        recipe(event, "reinforced_greenhouse_glass", new ItemStack(REINFORCED_GREENHOUSE_GLASS, 4), "GBG", "BAB", "GBG",
+                'G', GREENHOUSE_GLASS, 'B', net.minecraft.init.Blocks.IRON_BARS, 'A', reinforcedCore);
+        for (int i = 0; i < GREENHOUSE_GLASSES.length; i++) {
+            GreenhouseGlassPaneBlock pane = GREENHOUSE_GLASS_PANES[i];
+            recipe(event, pane.getRegistryName().getPath(), new ItemStack(pane, 16), "GGG", "GGG",
+                    'G', GREENHOUSE_GLASSES[i]);
+            GreenhouseGlassStairsBlock stairs = GREENHOUSE_GLASS_STAIRS_ALL[i];
+            recipe(event, stairs.getRegistryName().getPath(), new ItemStack(stairs, 4), "G  ", "GG ", "GGG",
+                    'G', GREENHOUSE_GLASSES[i]);
+        }
         recipe(event, "greenhouse_frame", new ItemStack(GREENHOUSE_FRAME, 8), "ISI", "S S", "ISI",
                 'I', net.minecraft.init.Items.IRON_INGOT, 'S', "stickWood");
+        recipe(event, "timber_greenhouse_frame", new ItemStack(TIMBER_GREENHOUSE_FRAME, 8), "PSP", "SCS", "PSP",
+                'P', "plankWood", 'S', "stickWood", 'C', timberCore);
+        recipe(event, "reinforced_greenhouse_frame", new ItemStack(REINFORCED_GREENHOUSE_FRAME, 4), "FBF", "BAB", "FBF",
+                'F', GREENHOUSE_FRAME, 'B', net.minecraft.init.Blocks.IRON_BARS, 'A', reinforcedCore);
+        recipe(event, "steel_framed_greenhouse_glass", new ItemStack(STEEL_FRAMED_GREENHOUSE_GLASS, 4), "IGI", "G G", "IGI",
+                'I', net.minecraft.init.Items.IRON_INGOT, 'G', GREENHOUSE_GLASS);
+        recipe(event, "steel_framed_greenhouse_glass_pane", new ItemStack(STEEL_FRAMED_GREENHOUSE_GLASS_PANE, 16),
+                "GGG", "GGG", 'G', STEEL_FRAMED_GREENHOUSE_GLASS);
+        recipe(event, "steel_framed_greenhouse_glass_stairs", new ItemStack(STEEL_FRAMED_GREENHOUSE_GLASS_STAIRS, 4),
+                "G  ", "GG ", "GGG", 'G', STEEL_FRAMED_GREENHOUSE_GLASS);
+        recipe(event, "steel_girder", new ItemStack(STEEL_GIRDER, 4), "IBI", "BIB", "IBI",
+                'I', net.minecraft.init.Items.IRON_INGOT, 'B', net.minecraft.init.Blocks.IRON_BARS);
         recipe(event, "garden_trellis", new ItemStack(GARDEN_TRELLIS, 4), "S S", "SSS", "S S",
                 'S', "stickWood");
+        recipe(event, "greenhouse_wall", new ItemStack(GREENHOUSE_WALL, 6), "NNN", "SSS", "SSS",
+                'N', net.minecraft.init.Items.IRON_NUGGET, 'S', "stone");
+        recipe(event, "industrial_steel_fence", new ItemStack(INDUSTRIAL_STEEL_FENCE, 6), "IBI", "IBI",
+                'I', net.minecraft.init.Items.IRON_INGOT, 'B', net.minecraft.init.Blocks.IRON_BARS);
+        recipe(event, "treated_garden_fence", new ItemStack(TREATED_GARDEN_FENCE, 6), "PSP", "PCP",
+                'P', "plankWood", 'S', "stickWood", 'C', timberCore);
+        recipe(event, "treated_garden_gate", new ItemStack(TREATED_GARDEN_GATE), "SPS", "SCS",
+                'P', "plankWood", 'S', "stickWood", 'C', timberCore);
+        recipe(event, "greenhouse_catwalk", new ItemStack(GREENHOUSE_CATWALK, 6), "BBB", "I I",
+                'B', net.minecraft.init.Blocks.IRON_BARS, 'I', net.minecraft.init.Items.IRON_INGOT);
+        recipe(event, "raised_planter_bed", new ItemStack(RAISED_PLANTER_BED, 4), "NCN", "PDP", "PPP",
+                'N', net.minecraft.init.Items.IRON_NUGGET, 'C', ORGANIC_COMPOST,
+                'D', net.minecraft.init.Blocks.DIRT, 'P', "plankWood");
         recipe(event, "crossing_tool", new ItemStack(CROSSING_TOOL), "SCC",
                 'S', net.minecraft.init.Items.SHEARS, 'C', new ItemStack(ic2.core.ref.ItemName.crop_stick.getInstance()));
         recipe(event, "farm_lantern", new ItemStack(FARM_LANTERN, 4), " I ", "IGI", " I ",
@@ -333,19 +538,11 @@ public final class CropManager {
                 'M', net.minecraft.init.Blocks.IRON_BARS, 'L', FARM_LANTERN);
         recipe(event, "glass_lamp", new ItemStack(GLASS_LAMP), "ML",
                 'M', net.minecraft.init.Blocks.GLASS, 'L', FARM_LANTERN);
-        recipe(event, "eu_wifi_plug", new ItemStack(EU_WIFI_PLUG), "ERE", "ICI", "IWI",
-                'E', net.minecraft.init.Items.ENDER_PEARL, 'R', net.minecraft.init.Items.REDSTONE,
-                'I', net.minecraft.init.Items.IRON_INGOT, 'C', circuit, 'W', WIRELESS_EU);
-        recipe(event, "eu_wifi_point", new ItemStack(EU_WIFI_POINT), "IWI", "ICI", "ERE",
-                'E', net.minecraft.init.Items.ENDER_PEARL, 'R', net.minecraft.init.Items.REDSTONE,
-                'I', net.minecraft.init.Items.IRON_INGOT, 'C', circuit, 'W', WIRELESS_EU);
-        recipe(event, "eu_dish_antenna", new ItemStack(EU_DISH_ANTENNA), "I I", "RER", "ICI",
-                'I', net.minecraft.init.Items.IRON_INGOT, 'R', net.minecraft.init.Items.REDSTONE,
-                'E', net.minecraft.init.Items.ENDER_PEARL, 'C', circuit);
         ItemStack cropnalyzer = IC2Items.getItem("cropnalyzer");
         if (cropnalyzer == null || cropnalyzer.isEmpty()) cropnalyzer = basicCircuit;
         recipe(event, "seed_analyzer", new ItemStack(SEED_ANALYZER), "IGI", "CAC", "IRI", 'I', net.minecraft.init.Items.IRON_INGOT, 'G', net.minecraft.init.Blocks.GLASS, 'C', basicCircuit, 'A', cropnalyzer, 'R', net.minecraft.init.Items.REDSTONE);
         recipe(event, "hydroponic_chamber", new ItemStack(HYDROPONIC_CHAMBER), "GGG", "ICI", "RBR", 'G', GREENHOUSE_GLASS, 'I', net.minecraft.init.Items.IRON_INGOT, 'C', circuit, 'R', net.minecraft.init.Items.REDSTONE, 'B', net.minecraft.init.Items.WATER_BUCKET);
+        recipe(event, "gene_transposer", new ItemStack(GENE_TRANSPOSER), "IMI", "CSC", "IRI", 'I', net.minecraft.init.Items.IRON_INGOT, 'M', MUTAGENIC_POWDER, 'C', circuit, 'S', SEED_ANALYZER, 'R', net.minecraft.init.Items.REDSTONE);
         ItemStack grinPowder = required("crop_res", "grin_powder");
         recipe(event, "catalytic_fertilizer", new ItemStack(CATALYTIC_FERTILIZER, 2), " C ", "NGN", " C ", 'C', ORGANIC_COMPOST, 'N', NITRO_ESSENCE, 'G', grinPowder);
         recipe(event, "mutagenic_powder", new ItemStack(MUTAGENIC_POWDER, 2), " G ", "NPN", " G ", 'G', net.minecraft.init.Items.GLOWSTONE_DUST, 'N', NITRO_ESSENCE, 'P', grinPowder);
@@ -353,6 +550,12 @@ public final class CropManager {
         if (plantBall != null && !plantBall.isEmpty()) {
             recipe(event, "bio_fiber_plant_ball", plantBall.copy(), "FF", "FF", 'F', BIO_FIBER);
         }
+        ItemStack weedRes = IC2Items.getItem("crop_res", "weed");
+        Object weedIngredient = (weedRes != null && !weedRes.isEmpty()) ? weedRes : net.minecraft.init.Blocks.TALLGRASS;
+        event.getRegistry().register(new net.minecraftforge.oredict.ShapelessOreRecipe(
+                new ResourceLocation(ID, "agriculture"), new ItemStack(WEED_SEED, 2),
+                weedIngredient, weedIngredient, net.minecraft.init.Items.WHEAT_SEEDS)
+                .setRegistryName(ID, "weed_seed"));
         ItemStack uraniumCore = IC2Items.getItem("crushed", "uranium");
         if (uraniumCore == null || uraniumCore.isEmpty()) uraniumCore = IC2Items.getItem("nuclear", "uranium_238");
         if (uraniumCore != null && !uraniumCore.isEmpty()) {

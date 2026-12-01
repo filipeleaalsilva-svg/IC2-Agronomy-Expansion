@@ -1,0 +1,7 @@
+{
+  "parent": "block/pane_side",
+  "textures": {
+    "pane": "cropmanager:blocks/timber_greenhouse_glass_pane",
+    "edge": "cropmanager:blocks/timber_greenhouse_glass_pane_top"
+  }
+}

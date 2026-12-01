@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "cropmanager:machine_manager" },
+    "facing=east": { "model": "cropmanager:machine_manager", "y": 90 },
+    "facing=south": { "model": "cropmanager:machine_manager", "y": 180 },
+    "facing=west": { "model": "cropmanager:machine_manager", "y": 270 }
+  }
+}

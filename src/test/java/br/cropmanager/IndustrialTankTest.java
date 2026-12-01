@@ -163,6 +163,35 @@ public final class IndustrialTankTest {
     }
 
     @Test
+    public void levelAlarmHonorsClientAndDistanceGuardsAndSurvivesSave() throws Exception {
+        MockStructure s = new MockStructure();
+        s.controller.tryForm();
+        assertTrue(s.controller.formed);
+        EntityPlayer player = mock(EntityPlayer.class);
+        player.world = s.world;
+        when(player.getDistanceSq(any(BlockPos.class))).thenReturn(100.0);
+        assertFalse(s.controller.control(50, player));
+        when(player.getDistanceSq(s.controllerPos)).thenReturn(4.0);
+
+        Field remote = World.class.getDeclaredField("isRemote");
+        remote.setAccessible(true);
+        remote.setBoolean(s.world, true);
+        assertFalse(s.controller.control(50, player));
+        s.controller.update();
+        assertEquals(0, s.controller.levelAlarmSignal());
+        remote.setBoolean(s.world, false);
+
+        assertTrue(s.controller.control(50, player));
+        s.controller.update();
+        assertEquals(15, s.controller.levelAlarmSignal());
+        assertEquals(0, s.controller.redstoneMode());
+        IndustrialTankTile restored = new IndustrialTankTile();
+        restored.readFromNBT(s.controller.writeToNBT(new NBTTagCompound()));
+        assertTrue(restored.levelAlarm().active());
+        assertEquals(0, restored.redstoneMode());
+    }
+
+    @Test
     public void formsWith41CasingsRejectsInvalidCenterAndDefersUnloaded() {
         MockStructure s = new MockStructure();
         s.controller.tryForm();
@@ -336,15 +365,16 @@ public final class IndustrialTankTest {
         s.powered = true;
         assertEquals(500, downHandler.drain(500, true).amount);
         s.controller.autoEjectFluids();
-        assertEquals(2000, destTank.getFluidAmount());
-        assertEquals(3000, s.controller.tank.getFluidAmount());
+        assertEquals(5000, destTank.getFluidAmount());
+        assertEquals(0, s.controller.tank.getFluidAmount());
 
         // Internal shell neighbor is never ejected into even if configured OUTPUT
         // Configure BACK (relative NORTH, facing=NORTH -> world SOUTH) to OUTPUT and verify self-casings skipped
         s.controller.control(10 + EnumFacing.NORTH.getIndex(), player); // CLOSED->INPUT
         s.controller.control(10 + EnumFacing.NORTH.getIndex(), player); // INPUT->OUTPUT
+        s.controller.tank.fill(new FluidStack(FluidRegistry.WATER, 2000), true);
         s.controller.autoEjectFluids();
-        assertEquals(4000, destTank.getFluidAmount());
+        assertEquals(7000, destTank.getFluidAmount());
 
         // Client update() is strictly a no-op
         try {
@@ -356,7 +386,24 @@ public final class IndustrialTankTest {
         }
         when(s.world.getTotalWorldTime()).thenReturn(40L);
         s.controller.update();
-        assertEquals(4000, destTank.getFluidAmount());
+        assertEquals(7000, destTank.getFluidAmount());
+    }
+
+    @Test
+    public void containerSlotsAcceptStacksForUniversalCanAutomation() {
+        MockStructure structure = new MockStructure();
+        IndustrialTankTile tile = structure.controller;
+        tile.tryForm();
+        assertEquals(64, tile.inventory.getSlotLimit(IndustrialTankTile.CONTAINER_IN_SLOT));
+        assertEquals(64, tile.inventory.getSlotLimit(IndustrialTankTile.CONTAINER_OUT_SLOT));
+        assertEquals(8, tile.inventory.getSlotLimit(IndustrialTankTile.CAPACITY_SLOT));
+        tile.tank.fill(new FluidStack(FluidRegistry.WATER, 2000), true);
+        tile.inventory.setStackInSlot(IndustrialTankTile.CONTAINER_IN_SLOT, new ItemStack(Items.BUCKET, 3));
+        tile.processContainers();
+        tile.processContainers();
+        assertEquals(2, tile.inventory.getStackInSlot(IndustrialTankTile.CONTAINER_IN_SLOT).getCount());
+        assertEquals(Items.WATER_BUCKET, tile.inventory.getStackInSlot(IndustrialTankTile.CONTAINER_OUT_SLOT).getItem());
+        assertEquals(1000, tile.tank.getFluidAmount());
     }
 
     @Test
@@ -622,5 +669,41 @@ public final class IndustrialTankTest {
         s.controller.autoEjectFluids();
         assertEquals(ejectedBeforePower, destTank.getFluidAmount());
         assertEquals(500, upHandler.fill(new FluidStack(FluidRegistry.WATER, 500), true));
+    }
+
+    @Test
+    public void autoInputPullsFromInputFaceAndPersists() {
+        MockStructure s = new MockStructure();
+        s.controller.tryForm();
+        assertTrue(s.controller.formed);
+
+        EntityPlayer player = mock(EntityPlayer.class);
+        when(player.getDistanceSq(s.controllerPos)).thenReturn(4.0);
+        player.world = s.world;
+
+        BlockPos topPos = s.center.up(IndustrialTankTile.FIXED_HEIGHT - 1);
+        final FluidTank sourceTank = new FluidTank(new FluidStack(FluidRegistry.WATER, 15000), 15000);
+        TileEntity sourceTile = mock(TileEntity.class);
+        when(sourceTile.isInvalid()).thenReturn(false);
+        when(sourceTile.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, EnumFacing.DOWN)).thenReturn(sourceTank);
+        s.externalTiles.put(topPos.up(), sourceTile);
+
+        assertFalse(s.controller.autoInput);
+        s.controller.autoPullFluids();
+        assertEquals(0, s.controller.tank.getFluidAmount());
+
+        assertTrue(s.controller.control(2, player));
+        assertTrue(s.controller.autoInput);
+        s.controller.autoPullFluids();
+        assertEquals(ManagerConfig.industrialTankAutoEjectRate, s.controller.tank.getFluidAmount());
+        assertEquals(15000 - ManagerConfig.industrialTankAutoEjectRate, sourceTank.getFluidAmount());
+
+        NBTTagCompound saved = s.controller.writeToNBT(new NBTTagCompound());
+        IndustrialTankTile restored = new IndustrialTankTile();
+        restored.readFromNBT(saved);
+        assertTrue(restored.autoInput);
+        IndustrialTankTile client = new IndustrialTankTile();
+        client.acceptGuiState(s.controller.guiState());
+        assertTrue(client.autoInput);
     }
 }

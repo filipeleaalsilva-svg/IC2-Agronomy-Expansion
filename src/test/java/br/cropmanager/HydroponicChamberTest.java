@@ -105,6 +105,12 @@ public final class HydroponicChamberTest {
     public static void bootstrap() {
         Bootstrap.register();
         TileEntity.register("cropmanager:hydroponic_chamber", HydroponicChamberTile.class);
+        if (!net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.containsKey(CropManager.WEED_SEED.getRegistryName())) {
+            net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.register(CropManager.WEED_SEED);
+        }
+        if (!net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.containsKey(CropManager.BIO_FIBER.getRegistryName())) {
+            net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.register(CropManager.BIO_FIBER);
+        }
     }
 
     @Test
@@ -325,5 +331,55 @@ public final class HydroponicChamberTest {
         assertTrue(virtual.isBlockBelow(CropManager.RADIOACTIVE_SOIL));
         assertFalse(virtual.isBlockBelow(Blocks.DIRT));
         assertEquals(Items.WHEAT, card.getGain(virtual).getItem());
+    }
+
+    @Test
+    public void clocheRendererStageProgressBaseSeedsAndSyncPacketsWork() {
+        HydroponicChamberTile tile = new HydroponicChamberTile();
+        tile.setPos(POS);
+        assertNull(tile.activeCrop());
+        assertEquals(0, tile.visualCropStage(null));
+        assertNull(HydroponicChamberRenderer.stageSpriteLocation(null, 1));
+
+        // Direct base seeds (Weed Seed -> WEED_CROP, Bio-Fiber -> BIOREED) are accepted in slot 0
+        assertTrue(HydroponicChamberTile.isValidSeedBag(new ItemStack(CropManager.WEED_SEED)));
+        assertTrue(HydroponicChamberTile.isValidSeedBag(new ItemStack(CropManager.BIO_FIBER)));
+        tile.inventory.setStackInSlot(HydroponicChamberTile.SLOT_SEED, new ItemStack(CropManager.WEED_SEED));
+        CropCard weedCrop = tile.activeCrop();
+        assertEquals(br.cropmanager.crop.CropRegistry.WEED_CROP, weedCrop);
+
+        // Stage scales from 1..4 as progress advances from 0..maxProgress
+        tile.workTicks = 100;
+        tile.progress = 0;
+        assertEquals(1, tile.visualCropStage(weedCrop));
+        assertEquals("blocks/crops/weed_crop_1",
+                HydroponicChamberRenderer.stageSpriteLocation(weedCrop, tile.visualCropStage(weedCrop)).getPath());
+
+        tile.progress = 120; // 120 / 400 = 0.30 -> stage 2
+        assertEquals(2, tile.visualCropStage(weedCrop));
+        assertEquals("blocks/crops/weed_crop_2",
+                HydroponicChamberRenderer.stageSpriteLocation(weedCrop, tile.visualCropStage(weedCrop)).getPath());
+
+        tile.progress = 240; // 240 / 400 = 0.60 -> stage 3
+        assertEquals(3, tile.visualCropStage(weedCrop));
+        assertEquals("blocks/crops/weed_crop_3",
+                HydroponicChamberRenderer.stageSpriteLocation(weedCrop, tile.visualCropStage(weedCrop)).getPath());
+
+        tile.progress = 360; // 360 / 400 = 0.90 -> stage 4
+        assertEquals(4, tile.visualCropStage(weedCrop));
+        assertEquals("blocks/crops/weed_crop_4",
+                HydroponicChamberRenderer.stageSpriteLocation(weedCrop, tile.visualCropStage(weedCrop)).getPath());
+
+        // Render bounding box covers both the machine block and the upper glass dome (2 blocks high)
+        net.minecraft.util.math.AxisAlignedBB box = tile.renderBounds();
+        assertEquals(POS.getY(), box.minY, 1e-6);
+        assertEquals(POS.getY() + 2.0, box.maxY, 1e-6);
+
+        // Update tag / packet round-trip synchronizes seed & progress to the client renderer
+        NBTTagCompound updateTag = tile.getUpdateTag();
+        HydroponicChamberTile clientTile = new HydroponicChamberTile();
+        clientTile.handleUpdateTag(updateTag);
+        assertEquals(br.cropmanager.crop.CropRegistry.WEED_CROP, clientTile.activeCrop());
+        assertEquals(4, clientTile.visualCropStage(clientTile.activeCrop()));
     }
 }

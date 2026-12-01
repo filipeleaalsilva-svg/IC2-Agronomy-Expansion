@@ -9,6 +9,7 @@ import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ITickable;
 import net.minecraft.util.math.BlockPos;
@@ -27,6 +28,7 @@ abstract class PoweredMachineTile extends FarmTile implements ITickable, IUpgrad
     public String condition;
     protected boolean upgradesDirty = true;
     public final BasicSink energy;
+    private BlockPos machineManager;
 
     protected PoweredMachineTile(int energyCapacity, int sinkTier, int initialDuration,
             double initialEuPerTick, String initialCondition) {
@@ -114,7 +116,40 @@ abstract class PoweredMachineTile extends FarmTile implements ITickable, IUpgrad
         tickUpgrades(this, inv, upgradeStartSlot(), upgradeEndSlot());
         dischargeBattery(inv, batterySlot(), energy);
         energy.update();
+        if (!machineManagerAllowsWork()) {
+            condition = "machine_manager_paused";
+            setActive(false);
+            return;
+        }
         setActive(processMachineTick());
+    }
+
+    @Nullable BlockPos machineManager() { return machineManager; }
+
+    void setMachineManager(@Nullable BlockPos controller) {
+        machineManager = controller == null ? null : controller.toImmutable();
+        markDirty();
+    }
+
+    boolean hasOtherMachineManager(BlockPos proposed) {
+        if (machineManager == null || machineManager.equals(proposed)) return false;
+        // Preserve exclusive ownership while the previous controller cannot be checked.
+        return !world.isBlockLoaded(machineManager, false) || validMachineManager() != null;
+    }
+
+    private boolean machineManagerAllowsWork() {
+        MachineManagerTile manager = validMachineManager();
+        return manager == null || manager.allows(this);
+    }
+
+    @Nullable private MachineManagerTile validMachineManager() {
+        if (machineManager == null || machineManager.getY() < 0 || machineManager.getY() >= world.getHeight()
+                || pos.distanceSq(machineManager) > MachineManagerTile.RANGE * MachineManagerTile.RANGE
+                || !world.isBlockLoaded(machineManager, false)) return null;
+        TileEntity tile = world.getTileEntity(machineManager);
+        if (!(tile instanceof MachineManagerTile) || tile.isInvalid()) return null;
+        MachineManagerTile manager = (MachineManagerTile) tile;
+        return manager.owns(this) ? manager : null;
     }
 
     protected void recalculateUpgrades() {
@@ -162,10 +197,13 @@ abstract class PoweredMachineTile extends FarmTile implements ITickable, IUpgrad
         tag.setTag("Inventory", machineInventory().serializeNBT());
         tag.setInteger("Work", progress);
         tag.setInteger("Duration", workTicks);
+        if (machineManager != null) tag.setLong("MachineManagerPos", machineManager.toLong());
     }
 
     protected void readPoweredNBT(NBTTagCompound tag) {
         energy.readFromNBT(tag);
+        machineManager = MachineManagerTile.supports(this) && tag.hasKey("MachineManagerPos", 4)
+                ? BlockPos.fromLong(tag.getLong("MachineManagerPos")) : null;
         double savedEu = energy.getEnergyStored();
         ItemStackHandler inv = machineInventory();
         NBTTagCompound items = tag.getCompoundTag("Inventory").copy();

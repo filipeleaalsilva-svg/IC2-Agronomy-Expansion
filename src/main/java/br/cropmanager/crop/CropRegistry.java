@@ -135,21 +135,54 @@ public final class CropRegistry {
             crop -> crop.isBlockBelow(Blocks.REDSTONE_BLOCK) || crop.isBlockBelow("blockRedstone")
     );
 
+    public static final BaseCropCard WEED_CROP = new BaseCropCard(
+            "weed_crop",
+            new CropProperties(1, 0, 1, 1, 1, 2),
+            new String[] {"Weed", "Green", "Compost"},
+            () -> {
+                ItemStack stack = safeIc2("crop_res", "weed", new ItemStack(CropManager.WEED_SEED)).copy();
+                stack.setCount(2);
+                return stack;
+            },
+            false
+    );
+
+    public static final OsmiumCrop OSMIUM = new OsmiumCrop();
+    public static final StarmetalCrop STARMETAL = new StarmetalCrop();
+
     public static final List<BaseCropCard> ALL = Collections.unmodifiableList(
             Arrays.asList(GRINBLOOM, BIOREED, NITROBULB, LAZULI_BLOOM, IRID_MOSS, RADBLOOM,
                     GLOWBLOOM, QUARTZREED, LITHIVINE, SULFURBUD,
-                    RESINCANE, CRYOLOTUS, CUPRIC_MOSS, STANNUM_HERB, VOLTREED)
+                    RESINCANE, CRYOLOTUS, CUPRIC_MOSS, STANNUM_HERB, VOLTREED, WEED_CROP, OSMIUM, STARMETAL)
     );
 
     private CropRegistry() {}
 
+    public static List<BaseCropCard> available() {
+        boolean osmium = OsmiumCrop.available();
+        boolean starmetal = StarmetalCrop.available();
+        if (osmium && starmetal) return ALL;
+        if (!starmetal) return ALL.subList(0, ALL.size() - (osmium ? 1 : 2));
+        List<BaseCropCard> crops = new java.util.ArrayList<>(ALL.subList(0, ALL.size() - 2));
+        crops.add(STARMETAL);
+        return Collections.unmodifiableList(crops);
+    }
+
     public static void registerAll() {
         if (!ManagerConfig.enableCustomCrops || Crops.instance == null) return;
-        for (CropCard card : ALL) {
+        for (CropCard card : available()) {
             Crops.instance.registerCrop(card);
         }
-        // Allow planting Bioreed directly from Bio-Fiber as an entry point into the custom crop line.
+        if (OsmiumCrop.available()) {
+            for (ItemStack stack : net.minecraftforge.oredict.OreDictionary.getOres("ingotOsmium")) {
+                Crops.instance.registerBaseSeed(stack, OSMIUM, 1, 1, 1, 1);
+            }
+        }
+        ItemStack starmetal = StarmetalCrop.ingot();
+        if (!starmetal.isEmpty()) Crops.instance.registerBaseSeed(starmetal, STARMETAL, 1, 1, 1, 1);
+        // Allow planting Bioreed directly from Bio-Fiber and Domesticated Weed from Weed Seed.
         Crops.instance.registerBaseSeed(new ItemStack(CropManager.BIO_FIBER), BIOREED, 1, 1, 1, 1);
+        Crops.instance.registerBaseSeed(new ItemStack(CropManager.WEED_SEED), WEED_CROP, 1, 1, 1, 1);
     }
 
     private static ItemStack safeIc2(String name, String variant, ItemStack fallback) {

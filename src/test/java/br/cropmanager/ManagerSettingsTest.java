@@ -44,7 +44,7 @@ public class ManagerSettingsTest {
     }
 
     @Test public void managerTilePersistsAndClampsOffsetsInNbt() {
-        ManagerTile source = new ManagerTile();
+        ManagerTile source = new AdvancedManagerTile();
         source.settings(4, 7, 15, 7, -3, 12);
         assertEquals(7, source.offsetX);
         assertEquals(-3, source.offsetY);
@@ -57,7 +57,7 @@ public class ManagerSettingsTest {
         assertEquals(12, source.offsetZ);
 
         NBTTagCompound saved = source.writeToNBT(new NBTTagCompound());
-        ManagerTile restored = new ManagerTile();
+        ManagerTile restored = new AdvancedManagerTile();
         restored.readFromNBT(saved);
         assertEquals(7, restored.offsetX);
         assertEquals(-3, restored.offsetY);
@@ -73,7 +73,7 @@ public class ManagerSettingsTest {
     }
 
     @Test public void managerTileSyncsOffsetsViaGuiStateAndControls() {
-        ManagerTile server = new ManagerTile();
+        ManagerTile server = new AdvancedManagerTile();
         assertTrue(server.control(241, null));
         assertEquals(1, server.offsetX);
         assertTrue(server.control(240, null));
@@ -89,7 +89,7 @@ public class ManagerSettingsTest {
 
         server.settings(5, 3, 15, -4, 2, 9);
         NBTTagCompound state = server.guiState();
-        ManagerTile client = new ManagerTile();
+        ManagerTile client = new AdvancedManagerTile();
         client.acceptGuiState(state);
         assertEquals(5, client.radius);
         assertEquals(3, client.layers);
@@ -101,5 +101,38 @@ public class ManagerSettingsTest {
         assertEquals(0, server.offsetX);
         assertEquals(0, server.offsetY);
         assertEquals(0, server.offsetZ);
+    }
+
+    @Test public void basicCropManagerLocksAreaTo9x9AndRejectsMonitor() {
+        ManagerTile basic = new ManagerTile();
+        assertFalse(basic.advanced);
+        assertEquals(4, basic.radius);
+        assertEquals(7, basic.layers);
+        assertEquals(0, basic.offsetX);
+        assertEquals(0, basic.offsetY);
+        assertEquals(0, basic.offsetZ);
+
+        assertFalse(basic.control(210, null));
+        assertFalse(basic.control(215, null));
+        assertFalse(basic.control(241, null));
+        basic.settings(8, 2, 14, 3, 1, -2);
+        assertEquals(4, basic.radius);
+        assertEquals(7, basic.layers);
+        assertEquals(0, basic.offsetX);
+        assertEquals(0, basic.offsetY);
+        assertEquals(0, basic.offsetZ);
+        assertEquals(14, basic.functions);
+
+        NBTTagCompound nbt = basic.writeToNBT(new NBTTagCompound());
+        nbt.setInteger("Radius", 8);
+        nbt.setInteger("Layers", 2);
+        nbt.setInteger("OffsetX", 5);
+        basic.readFromNBT(nbt);
+        assertEquals(4, basic.radius);
+        assertEquals(7, basic.layers);
+        assertEquals(0, basic.offsetX);
+
+        assertFalse(MonitorTile.supported(basic));
+        assertTrue(MonitorTile.supported(new AdvancedManagerTile()));
     }
 }

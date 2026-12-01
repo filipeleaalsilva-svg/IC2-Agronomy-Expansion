@@ -1,0 +1,303 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "support": "down"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire"
+      }
+    },
+    {
+      "when": {
+        "support": "down",
+        "north": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_north"
+      }
+    },
+    {
+      "when": {
+        "support": "down",
+        "east": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_east"
+      }
+    },
+    {
+      "when": {
+        "support": "down",
+        "south": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_south"
+      }
+    },
+    {
+      "when": {
+        "support": "down",
+        "west": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_west"
+      }
+    },
+    {
+      "when": {
+        "support": "up"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "support": "up",
+        "north": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_north",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "support": "up",
+        "east": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_east",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "support": "up",
+        "south": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_south",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "support": "up",
+        "west": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_west",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "support": "north"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "support": "north",
+        "north": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_north",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "support": "north",
+        "east": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_east",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "support": "north",
+        "south": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_south",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "support": "north",
+        "west": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_west",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "support": "south"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "support": "south",
+        "north": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_north",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "support": "south",
+        "east": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_east",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "support": "south",
+        "south": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_south",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "support": "south",
+        "west": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_west",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "support": "east"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "support": "east",
+        "north": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_north",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "support": "east",
+        "east": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_east",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "support": "east",
+        "south": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_south",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "support": "east",
+        "west": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_west",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "support": "west"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire",
+        "x": 270,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "support": "west",
+        "north": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_north",
+        "x": 270,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "support": "west",
+        "east": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_east",
+        "x": 270,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "support": "west",
+        "south": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_south",
+        "x": 270,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "support": "west",
+        "west": "true"
+      },
+      "apply": {
+        "model": "cropmanager:surface_redstone_wire_west",
+        "x": 270,
+        "y": 270
+      }
+    }
+  ]
+}

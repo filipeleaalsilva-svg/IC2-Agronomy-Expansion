@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "formed=false": { "model": "cropmanager:fuel_tank_casing" },
+    "formed=true": { "model": "cropmanager:fuel_tank_empty" }
+  }
+}

@@ -27,7 +27,7 @@ final class MultiblockObjModel {
     private final double fillMinY;
     private final double fillMaxY;
     private final Map<String, ResourceLocation> textures = new LinkedHashMap<>();
-    private final Map<String, List<Vertex[]>> groups = new LinkedHashMap<>();
+    private final Map<String, List<Face>> groups = new LinkedHashMap<>();
     private boolean loaded;
 
     MultiblockObjModel(String modelPath, double fillMinY, double fillMaxY) {
@@ -49,7 +49,7 @@ final class MultiblockObjModel {
         }
         GlStateManager.disableLighting();
         BufferBuilder buffer = Tessellator.getInstance().getBuffer();
-        for (Map.Entry<String, List<Vertex[]>> group : groups.entrySet()) {
+        for (Map.Entry<String, List<Face>> group : groups.entrySet()) {
             boolean glass = "glass".equals(group.getKey());
             ResourceLocation tex = textures.get(group.getKey());
             if (tex == null) continue;
@@ -59,9 +59,9 @@ final class MultiblockObjModel {
                 GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
             }
             buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-            for (Vertex[] face : group.getValue()) {
-                int shade = shade(face);
-                for (Vertex v : face) {
+            for (Face face : group.getValue()) {
+                int shade = face.shade;
+                for (Vertex v : face.vertices) {
                     buffer.pos(v.x, v.y, v.z).tex(v.u, v.v).color(shade, shade, shade, 255).endVertex();
                 }
             }
@@ -74,8 +74,8 @@ final class MultiblockObjModel {
                     GlStateManager.enablePolygonOffset();
                     GlStateManager.doPolygonOffset(-1.0F, -1.0F);
                     buffer.begin(GL11.GL_TRIANGLES, DefaultVertexFormats.POSITION_COLOR);
-                    for (Vertex[] face : group.getValue()) {
-                        drawLevel(buffer, face, top, fillRgb);
+                    for (Face face : group.getValue()) {
+                        drawLevel(buffer, face.vertices, top, fillRgb);
                     }
                     Tessellator.getInstance().draw();
                     GlStateManager.disablePolygonOffset();
@@ -153,7 +153,7 @@ final class MultiblockObjModel {
 
     private void readMesh() throws IOException {
         List<double[]> positions = new ArrayList<>(), uv = new ArrayList<>();
-        List<Vertex[]> faces = null;
+        List<Face> faces = null;
         try (IResource resource = resource(".obj");
                 BufferedReader reader = new BufferedReader(new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8))) {
             for (String line; (line = reader.readLine()) != null;) {
@@ -184,15 +184,25 @@ final class MultiblockObjModel {
                             double[] t = uv.get(Integer.parseInt(indices[1]) - 1);
                             face[i] = new Vertex(p[0], p[1], p[2], t[0], t[1]);
                         }
-                        faces.add(face);
+                        faces.add(new Face(face, shade(face)));
                         break;
                     default:
                         break;
                 }
             }
         }
-        List<Vertex[]> glass = groups.remove("glass");
+        List<Face> glass = groups.remove("glass");
         if (glass != null) groups.put("glass", glass);
+    }
+
+    private static final class Face {
+        final Vertex[] vertices;
+        final int shade;
+
+        Face(Vertex[] vertices, int shade) {
+            this.vertices = vertices;
+            this.shade = shade;
+        }
     }
 
     private static final class Vertex {

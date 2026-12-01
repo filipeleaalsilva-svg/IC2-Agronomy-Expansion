@@ -34,15 +34,17 @@ final class AreaWidgets {
             if(b.id>=212 && b.id<=214){int bit=1<<(b.id-212);b.displayString=ManagerGui.tr(new String[]{"layer_below","layer_level","layer_above"}[b.id-212]);b.enabled=(layers&bit)==0 || Integer.bitCount(layers)>1;if(b instanceof FarmButton)((FarmButton)b).selected=(layers&bit)!=0;}
             if(b.id==11){b.displayString=ManagerGui.tr(AreaPreview.selected(tile)?"hide_area":"show_area");if(b instanceof FarmButton)((FarmButton)b).selected=AreaPreview.selected(tile);}
         }
-        if(tile instanceof ManagerTile){
-            ManagerTile m=(ManagerTile)tile;
+        if(tile instanceof ManagerTile || tile instanceof WeederTile){
+            int ox=tile instanceof ManagerTile?((ManagerTile)tile).offsetX:((WeederTile)tile).offsetX;
+            int oy=tile instanceof ManagerTile?((ManagerTile)tile).offsetY:((WeederTile)tile).offsetY;
+            int oz=tile instanceof ManagerTile?((ManagerTile)tile).offsetZ:((WeederTile)tile).offsetZ;
             for(GuiButton b:buttons){
-                if(b.id==240)b.enabled=m.offsetX>-ScanLogic.MAX_HORIZONTAL_OFFSET;
-                if(b.id==241)b.enabled=m.offsetX<ScanLogic.MAX_HORIZONTAL_OFFSET;
-                if(b.id==242)b.enabled=m.offsetY>-ScanLogic.MAX_VERTICAL_OFFSET;
-                if(b.id==243)b.enabled=m.offsetY<ScanLogic.MAX_VERTICAL_OFFSET;
-                if(b.id==244)b.enabled=m.offsetZ>-ScanLogic.MAX_HORIZONTAL_OFFSET;
-                if(b.id==245)b.enabled=m.offsetZ<ScanLogic.MAX_HORIZONTAL_OFFSET;
+                if(b.id==240)b.enabled=ox>-ScanLogic.MAX_HORIZONTAL_OFFSET;
+                if(b.id==241)b.enabled=ox<ScanLogic.MAX_HORIZONTAL_OFFSET;
+                if(b.id==242)b.enabled=oy>-ScanLogic.MAX_VERTICAL_OFFSET;
+                if(b.id==243)b.enabled=oy<ScanLogic.MAX_VERTICAL_OFFSET;
+                if(b.id==244)b.enabled=oz>-ScanLogic.MAX_HORIZONTAL_OFFSET;
+                if(b.id==245)b.enabled=oz<ScanLogic.MAX_HORIZONTAL_OFFSET;
             }
         }
     }
@@ -51,11 +53,17 @@ final class AreaWidgets {
         font.drawString(ManagerGui.tr("radius"),x,y+18,color);font.drawString(Integer.toString(radius),x+71,y+18,color);
     }
     static void draw(FontRenderer font,int x,int y,ManagerTile tile){
-        draw(font,x,y,tile.radius,tile.layers);
+        drawWithOffsets(font,x,y,tile.radius,tile.layers,tile.offsetX,tile.offsetY,tile.offsetZ);
+    }
+    static void draw(FontRenderer font,int x,int y,WeederTile tile){
+        drawWithOffsets(font,x,y,tile.radius,tile.layers,tile.offsetX,tile.offsetY,tile.offsetZ);
+    }
+    private static void drawWithOffsets(FontRenderer font,int x,int y,int radius,int layers,int ox,int oy,int oz){
+        draw(font,x,y,radius,layers);
         int color=ManagerGui.ink();
-        drawOffsetRow(font,x,y+84,"Off X",tile.offsetX,color);
-        drawOffsetRow(font,x,y+100,"Off Y",tile.offsetY,color);
-        drawOffsetRow(font,x,y+116,"Off Z",tile.offsetZ,color);
+        drawOffsetRow(font,x,y+84,"Off X",ox,color);
+        drawOffsetRow(font,x,y+100,"Off Y",oy,color);
+        drawOffsetRow(font,x,y+116,"Off Z",oz,color);
     }
     private static void drawOffsetRow(FontRenderer font,int x,int y,String label,int val,int color){
         font.drawString(label,x,y,color);

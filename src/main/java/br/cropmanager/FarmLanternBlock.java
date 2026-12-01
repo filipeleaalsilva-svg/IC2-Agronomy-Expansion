@@ -92,7 +92,9 @@ public final class FarmLanternBlock extends Block {
         if (!world.isBlockLoaded(support, false)) return false;
         IBlockState state = world.getBlockState(support);
         Block block = state.getBlock();
-        return block == CropManager.GREENHOUSE_GLASS || block == CropManager.GREENHOUSE_FRAME
+        return GreenhouseGlassBlock.isGreenhouseGlass(block) || DecorativeBlock.isGreenhouseFrame(block)
+                || ((block instanceof GreenhouseWallBlock || block instanceof AgronomyFenceBlock)
+                        && direction == EnumFacing.DOWN)
                 || state.isSideSolid(world, support, direction.getOpposite());
     }
 

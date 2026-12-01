@@ -66,6 +66,8 @@ public final class AgriculturalReservoirTile extends FarmTile implements ITickab
     private boolean legacyPorts;
     private int comparatorTank = BOTH;
     private int previousSignal = -1;
+    private final TankLevelAlarm levelAlarm = new TankLevelAlarm();
+    private int previousLevelAlarmSignal;
 
     public final BasicSink energy = createSink(ENERGY_CAPACITY, ENERGY_TIER);
     public final FluidTank water = new LockedTank(0);
@@ -147,6 +149,7 @@ public final class AgriculturalReservoirTile extends FarmTile implements ITickab
     public boolean formed;
     public boolean autoWater = true;
     public boolean autoWeed = true;
+    public boolean autoInput = false;
     /** Sub-50mB EU charge carried independently by each auto-transfer tank. */
     public final int[] euRemainder = new int[2];
 
@@ -289,6 +292,7 @@ public final class AgriculturalReservoirTile extends FarmTile implements ITickab
         energy.update();
         if (world.getTotalWorldTime() % TRANSFER_INTERVAL != 0) return;
         if (!formed) {
+            updateLevelAlarm();
             tryForm();
             return;
         }
@@ -299,8 +303,10 @@ public final class AgriculturalReservoirTile extends FarmTile implements ITickab
         }
         if (validation == Validation.DEFER) return;
         processContainers();
+        autoPullFluids();
         transferToFarmTargets();
         if (legacyPorts) equalizeTouchingReservoirs();
+        updateLevelAlarm();
     }
 
     /** Tries the three permitted controller levels without loading chunks. */
@@ -413,6 +419,7 @@ public final class AgriculturalReservoirTile extends FarmTile implements ITickab
         if (!formed) return;
         formed = false;
         unlinkCasings();
+        updateLevelAlarm();
         previousSignal = 0;
         updateShellComparators();
     }
@@ -458,6 +465,46 @@ public final class AgriculturalReservoirTile extends FarmTile implements ITickab
         return mode == 2;
     }
 
+    void autoPullFluids() {
+        if (!autoInput || center == null) return;
+        int rate = hasModule(1) ? ManagerConfig.reservoirAutoTransferRate * 2 : ManagerConfig.reservoirAutoTransferRate;
+        if (rate <= 0) return;
+        int[] budgets = {
+            redstoneAllows(0) ? Math.min(rate, Math.max(0, water.getCapacity() - water.getFluidAmount())) : 0,
+            redstoneAllows(1) ? Math.min(rate, Math.max(0, weed.getCapacity() - weed.getFluidAmount())) : 0
+        };
+        if (budgets[0] <= 0 && budgets[1] <= 0) return;
+        Set<BlockPos> visited = new HashSet<>();
+        for (BlockPos shell : shellPositions(center, baseY, height)) {
+            for (EnumFacing face : EnumFacing.values()) {
+                if (!isExterior(shell, face) || (!allows(face, 0, INPUT) && !allows(face, 1, INPUT))) continue;
+                BlockPos sourcePos = shell.offset(face);
+                if (!world.isBlockLoaded(sourcePos, false) || !visited.add(sourcePos)) continue;
+                if (sourcePos.equals(pos)) continue;
+                TileEntity source = world.getTileEntity(sourcePos);
+                if (source == null || source.isInvalid()
+                        || source instanceof AgriculturalReservoirTile || source instanceof ReservoirCasingTile) continue;
+                IFluidHandler handler = source.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, face.getOpposite());
+                if (handler == null) continue;
+                for (int i = 0; i < 2; i++) {
+                    if (budgets[i] <= 0 || !allows(face, i, INPUT)) continue;
+                    FluidTank other = tank(1 - i);
+                    if (filters[i] == null && tank(i).getFluid() == null && other.getFluid() != null) {
+                        FluidStack check = handler.drain(new FluidStack(other.getFluid(), 1), false);
+                        if (check != null && check.amount > 0) continue;
+                    }
+                    int pulled = StorageMultiblockSupport.pullFluidFromHandler(tank(i), filters[i], handler, budgets[i]);
+                    if (pulled > 0) {
+                        budgets[i] -= pulled;
+                        markDirty();
+                        break;
+                    }
+                }
+                if (budgets[0] <= 0 && budgets[1] <= 0) return;
+            }
+        }
+    }
+
     private void transferToFarmTargets() {
         for (int tankIndex = 0; tankIndex < 2; tankIndex++) {
             if (!autoEnabled(tankIndex) || available(tankIndex) <= 0 || !redstoneAllows(tankIndex)) continue;
@@ -483,7 +530,8 @@ public final class AgriculturalReservoirTile extends FarmTile implements ITickab
         FluidTank source = tank(tankIndex);
         FluidStack current = source.getFluid();
         if (current == null) return;
-        int proposed = Math.min(hasModule(1) ? MAX_AUTO_TRANSFER * 2 : MAX_AUTO_TRANSFER, available(tankIndex));
+        int maxRate = hasModule(1) ? ManagerConfig.reservoirAutoTransferRate * 2 : ManagerConfig.reservoirAutoTransferRate;
+        int proposed = Math.min(maxRate, available(tankIndex));
         proposed = affordableTransfer(tankIndex, proposed);
         if (proposed <= 0) return;
         int affordable = proposed;
@@ -570,7 +618,30 @@ public final class AgriculturalReservoirTile extends FarmTile implements ITickab
         return positions;
     }
 
+    TankLevelAlarm levelAlarm() {
+        return levelAlarm;
+    }
+
+    int levelAlarmSignal() {
+        return formed && !isInvalid() && levelAlarm.active() ? 15 : 0;
+    }
+
+    private void updateLevelAlarm() {
+        if (world == null || world.isRemote || !world.isBlockLoaded(pos, false)) return;
+        if (formed && levelAlarm.update((long) water.getFluidAmount() + weed.getFluidAmount(),
+                (long) water.getCapacity() + weed.getCapacity())) markDirty();
+        int signal = levelAlarmSignal();
+        if (signal == previousLevelAlarmSignal) return;
+        IBlockState state = world.getBlockState(pos);
+        if (state.getBlock() != CropManager.AGRICULTURAL_RESERVOIR) return;
+        BlockPos front = pos.offset(state.getValue(AgriculturalReservoirBlock.FACING));
+        if (!world.isBlockLoaded(front, false)) return;
+        previousLevelAlarmSignal = signal;
+        world.neighborChanged(front, state.getBlock(), pos);
+    }
+
     private void changed() {
+        updateLevelAlarm();
         markDirty();
         if (world != null && !world.isRemote && world.isBlockLoaded(pos, false)) {
             IBlockState state = world.getBlockState(pos);
@@ -640,6 +711,7 @@ public final class AgriculturalReservoirTile extends FarmTile implements ITickab
         if (center != null) tag.setLong("StructureCenter", center.toLong());
         tag.setBoolean("AutoWater", autoWater);
         tag.setBoolean("AutoWeed", autoWeed);
+        tag.setBoolean("AutoInput", autoInput);
         tag.setInteger("EURemainder0", euRemainder[0]);
         tag.setInteger("EURemainder1", euRemainder[1]);
         return tag;
@@ -682,6 +754,7 @@ public final class AgriculturalReservoirTile extends FarmTile implements ITickab
         center = tag.hasKey("StructureCenter", 4) ? BlockPos.fromLong(tag.getLong("StructureCenter")) : null;
         autoWater = !tag.hasKey("AutoWater") || tag.getBoolean("AutoWater");
         autoWeed = !tag.hasKey("AutoWeed") || tag.getBoolean("AutoWeed");
+        autoInput = tag.getBoolean("AutoInput");
         euRemainder[0] = Math.max(0, Math.min(49, tag.getInteger("EURemainder0")));
         euRemainder[1] = Math.max(0, Math.min(49, tag.getInteger("EURemainder1")));
         boolean worldSave = tag.hasKey("x") && tag.hasKey("y") && tag.hasKey("z");
@@ -697,6 +770,7 @@ public final class AgriculturalReservoirTile extends FarmTile implements ITickab
         tag.setDouble("EnergyCapacity", energy.getCapacity()); tag.setInteger("Tier", energy.getSinkTier());
         tag.setInteger("Height", height); tag.setBoolean("Formed", formed);
         tag.setBoolean("AutoWater", autoWater); tag.setBoolean("AutoWeed", autoWeed);
+        tag.setBoolean("AutoInput", autoInput);
         FluidStack f0 = water.getFluid(), f1 = weed.getFluid();
         tag.setString("WaterFluid", f0 == null ? "" : f0.getFluid().getName());
         tag.setString("WeedFluid", f1 == null ? "" : f1.getFluid().getName());
@@ -713,6 +787,7 @@ public final class AgriculturalReservoirTile extends FarmTile implements ITickab
         energy.setCapacity(tag.getDouble("EnergyCapacity")); energy.setSinkTier(tag.getInteger("Tier"));
         energy.setEnergyStored(Math.max(0, Math.min(ENERGY_CAPACITY, tag.getDouble("EU"))));
         formed = tag.getBoolean("Formed"); autoWater = tag.getBoolean("AutoWater"); autoWeed = tag.getBoolean("AutoWeed");
+        autoInput = tag.getBoolean("AutoInput");
     }
     private static void setClientFluid(FluidTank tank, String fluidName, int amount) {
         Fluid fluid = fluidName.isEmpty() ? null : FluidRegistry.getFluid(fluidName);
@@ -720,6 +795,7 @@ public final class AgriculturalReservoirTile extends FarmTile implements ITickab
     }
 
     private void writeSettings(NBTTagCompound tag) {
+        levelAlarm.write(tag);
         tag.setIntArray("ReservoirPorts", portModes);
         tag.setIntArray("ReservoirPortTanks", portTanks);
         tag.setIntArray("ReservoirRedstone", redstoneModes);
@@ -738,6 +814,7 @@ public final class AgriculturalReservoirTile extends FarmTile implements ITickab
     }
 
     private void readSettings(NBTTagCompound tag) {
+        levelAlarm.read(tag);
         readModes(tag.getIntArray("ReservoirPorts"), portModes, 2);
         readModes(tag.getIntArray("ReservoirPortTanks"), portTanks, 2);
         readModes(tag.getIntArray("ReservoirRedstone"), redstoneModes, 2);
@@ -754,11 +831,12 @@ public final class AgriculturalReservoirTile extends FarmTile implements ITickab
     }
 
     @Override public boolean control(int action, EntityPlayer player) {
-        if (!formed || !usable(player)) return false;
+        if (!formed || world == null || world.isRemote || player == null || !usable(player)) return false;
         if (action == 0) autoWater = !autoWater;
         else if (action == 1) autoWeed = !autoWeed;
         else if (action == 2 || action == 3) redstoneModes[action - 2] = (redstoneModes[action - 2] + 1) % 3;
         else if (action == 4) comparatorTank = (comparatorTank + 1) % 3;
+        else if (action == 5) autoInput = !autoInput;
         else if (action >= 10 && action < 16) {
             legacyPorts = false;
             portModes[action - 10] = (portModes[action - 10] + 1) % 3;
@@ -775,7 +853,7 @@ public final class AgriculturalReservoirTile extends FarmTile implements ITickab
             filters[action - 32] = null;
         } else if ((action == 40 || action == 41) && hasModule(2)) {
             reserveSteps[action - 40] = (reserveSteps[action - 40] + 1) % 4;
-        } else return false;
+        } else if (!levelAlarm.control(action)) return false;
         changed();
         return true;
     }

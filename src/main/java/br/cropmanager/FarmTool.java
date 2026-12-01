@@ -31,17 +31,55 @@ public final class FarmTool extends Item {
     private static void tell(EntityPlayer player, String key) { player.sendMessage(new TextComponentTranslation("cropmanager." + key)); }
     @Override public EnumActionResult onItemUseFirst(EntityPlayer player, World world, BlockPos pos, EnumFacing side, float x, float y, float z, EnumHand hand) {
         TileEntity tile = world.getTileEntity(pos);
-        if (!(MonitorTile.supported(tile) || tile instanceof MonitorTile || tile instanceof TileEntityCrop)) return EnumActionResult.PASS;
+        if (tile instanceof ManagerTile && !((ManagerTile) tile).advanced) {
+            if (!world.isRemote && player.isSneaking()) tell(player, "probe_basic_unsupported");
+            return player.isSneaking() ? EnumActionResult.SUCCESS : EnumActionResult.PASS;
+        }
+        boolean machineTarget = MachineManagerTile.supports(tile);
+        if (machineTarget && !player.isSneaking()) return EnumActionResult.PASS;
+        if (!(machineTarget || tile instanceof MachineManagerTile || MonitorTile.supported(tile)
+                || tile instanceof MonitorTile || tile instanceof TileEntityCrop)) return EnumActionResult.PASS;
         if (world.isRemote) return EnumActionResult.SUCCESS;
         if (!player.canPlayerEdit(pos, side, player.getHeldItem(hand)) || !world.isBlockModifiable(player, pos)) return EnumActionResult.FAIL;
         ItemStack stack = player.getHeldItem(hand);
         NBTTagCompound tag = stack.hasTagCompound() ? stack.getTagCompound() : new NBTTagCompound();
-        if (MonitorTile.supported(tile)) {
-            if (player.isSneaking()) { tag.setLong("Linked", pos.toLong()); tag.setInteger("Dimension", world.provider.getDimension()); stack.setTagCompound(tag); tell(player, "probe_linked"); }
+        if (machineTarget) {
+            tag.setLong("Linked", pos.toLong());
+            tag.setInteger("Dimension", world.provider.getDimension());
+            tag.setBoolean("LinkedMachine", true);
+            tag.setInteger("LinkSide", side.getIndex());
+            tag.removeTag("LinkedTank");
+            tag.removeTag("LinkedGreenhouse");
+            stack.setTagCompound(tag);
+            tell(player, "probe_linked");
+        } else if (tile instanceof MachineManagerTile) {
+            int dimension = tag.getInteger("Dimension");
+            BlockPos target = BlockPos.fromLong(tag.getLong("Linked"));
+            int face = tag.getInteger("LinkSide");
+            boolean linked = tag.getBoolean("LinkedMachine") && tag.hasKey("Linked", 4)
+                    && face >= 0 && face < EnumFacing.values().length && dimension == world.provider.getDimension()
+                    && world.isBlockLoaded(target, false) && world.isBlockModifiable(player, target)
+                    && player.canPlayerEdit(target, EnumFacing.byIndex(face), stack)
+                    && ((MachineManagerTile) tile).link(target, dimension);
+            tell(player, linked ? "machine_manager_linked" : "machine_manager_link_failed");
+        } else if (MonitorTile.supported(tile)) {
+            if (player.isSneaking()) {
+                tag.setLong("Linked", pos.toLong());
+                tag.setInteger("Dimension", world.provider.getDimension());
+                tag.setBoolean("LinkedTank", MonitorTile.isTankTarget(tile));
+                tag.setBoolean("LinkedGreenhouse", tile instanceof GreenhouseHeaterTile);
+                tag.removeTag("LinkedMachine");
+                stack.setTagCompound(tag);
+                tell(player, "probe_linked");
+            }
             else tell(player, "probe_link_help");
         } else if (tile instanceof MonitorTile) {
-            if (!tag.hasKey("Linked")) tell(player, "probe_link_help");
-            else { ((MonitorTile)tile).link(BlockPos.fromLong(tag.getLong("Linked")), tag.getInteger("Dimension")); tell(player, "monitor_linked"); }
+            if (!tag.hasKey("Linked") || tag.getBoolean("LinkedMachine")) tell(player, "probe_link_help");
+            else {
+                ((MonitorTile) tile).link(BlockPos.fromLong(tag.getLong("Linked")), tag.getInteger("Dimension"),
+                        tag.getBoolean("LinkedTank"), tag.getBoolean("LinkedGreenhouse"));
+                tell(player, "monitor_linked");
+            }
         } else if (tile instanceof TileEntityCrop) {
             NBTTagCompound data = cropReadout((TileEntityCrop)tile);
             ManagerNetwork.CHANNEL.sendTo(new ManagerNetwork.Readout(data), (EntityPlayerMP)player);

@@ -49,6 +49,7 @@ public final class ComposterTile extends PoweredMachineTile {
         @Override protected void onContentsChanged() { markDirty(); }
     };
     public final ItemStackHandler inventory = new ItemStackHandler(7) {
+        @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) { return slot == 1 || isItemValid(slot, stack) ? super.insertItem(slot, stack, simulate) : stack; }
         @Override public boolean isItemValid(int slot, ItemStack stack) { return slot == 0 ? organic(stack) : slot == 6 ? isBattery(stack) : slot >= 2 ? ManagerTile.isIc2Upgrade(stack) : ManagerTile.isFertilizer(stack); }
         @Override protected void onContentsChanged(int slot) { if (slot >= 2 && slot < 6) upgradesDirty = true; markDirty(); }
     };
@@ -57,10 +58,9 @@ public final class ComposterTile extends PoweredMachineTile {
         // IC2 Crop Resources: Weed (ic2:crop_res, variant "weed", metadata 5).
         // Use the IC2 item API instead of a hard-coded metadata value so this
         // remains tied to the configured IC2 resource item.
-        ItemStack weed = ic2.api.item.IC2Items.getItem("crop_res", "weed");
-        if (weed != null && !weed.isEmpty() && ItemStack.areItemsEqual(stack, weed)) return true;
+        if (WeederTile.isWeedItem(stack)) return true;
         Item item = stack.getItem();
-        if (item == CropManager.BIO_FIBER || item == CropManager.NITRO_ESSENCE) return true;
+        if (item == CropManager.BIO_FIBER || item == CropManager.NITRO_ESSENCE || item == CropManager.WEED_SEED) return true;
         if (item == Items.WHEAT || item == Items.WHEAT_SEEDS || item == Items.PUMPKIN_SEEDS || item == Items.MELON_SEEDS
                 || item == Items.CARROT || item == Items.POTATO || item == Items.POISONOUS_POTATO || item == Items.BEETROOT
                 || item == Items.BEETROOT_SEEDS || item == Items.REEDS || item == Items.APPLE || item == Items.MELON
@@ -75,16 +75,26 @@ public final class ComposterTile extends PoweredMachineTile {
         }
         return false;
     }
+    /** IC2 Weed and Weed Seeds compost at 2:1 efficiency (half the normal organic requirement). */
+    public static int requiredItemsFor(ItemStack stack) {
+        if (!stack.isEmpty() && (WeederTile.isWeedItem(stack) || stack.getItem() == CropManager.WEED_SEED)) {
+            return Math.max(1, ManagerConfig.composterRequiredItems / 2);
+        }
+        return ManagerConfig.composterRequiredItems;
+    }
     boolean processTick() {
         if (upgradesDirty) recalculateUpgrades();
-        ItemStack input = inventory.getStackInSlot(0), output = ic2.api.item.IC2Items.getItem("crop_res", "fertilizer").copy();
-        if (!organic(input) || input.getCount() < ManagerConfig.composterRequiredItems) { condition = "compost_input"; return false; }
+        ItemStack input = inventory.getStackInSlot(0);
+        ItemStack fert = ic2.api.item.IC2Items.getItem("crop_res", "fertilizer");
+        ItemStack output = fert == null || fert.isEmpty() ? new ItemStack(CropManager.ORGANIC_COMPOST) : fert.copy();
+        int required = requiredItemsFor(input);
+        if (!organic(input) || input.getCount() < required) { condition = "compost_input"; return false; }
         if (water.getFluidAmount() < ManagerConfig.composterWaterPerRecipe) { condition = "no_water"; return false; }
         if (!inventory.insertItem(1, output, true).isEmpty()) { condition = "no_space"; return false; }
         if (!energy.useEnergy(euPerTick)) { condition = "no_energy"; return false; }
         condition = "working"; progress++; markDirty();
         if (progress >= workTicks) {
-            inventory.extractItem(0, ManagerConfig.composterRequiredItems, false);
+            inventory.extractItem(0, required, false);
             water.drainInternal(ManagerConfig.composterWaterPerRecipe, true);
             inventory.insertItem(1, output, false);
             progress = 0;

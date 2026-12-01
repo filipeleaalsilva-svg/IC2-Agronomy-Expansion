@@ -1,0 +1,39 @@
+{
+  "textures": {
+    "mark": "cropmanager:blocks/fluid_pipe_valve_off",
+    "particle": "cropmanager:blocks/fluid_pipe_valve_off"
+  },
+  "elements": [
+    {
+      "name": "junction",
+      "from": [4, 4, 4],
+      "to": [12, 12, 12],
+      "faces": {
+        "east": {
+          "texture": "#mark",
+          "uv": [0, 0, 16, 16]
+        },
+        "west": {
+          "texture": "#mark",
+          "uv": [0, 0, 16, 16]
+        },
+        "up": {
+          "texture": "#mark",
+          "uv": [0, 0, 16, 16]
+        },
+        "down": {
+          "texture": "#mark",
+          "uv": [0, 0, 16, 16]
+        },
+        "north": {
+          "texture": "#mark",
+          "uv": [0, 0, 16, 16]
+        },
+        "south": {
+          "texture": "#mark",
+          "uv": [0, 0, 16, 16]
+        }
+      }
+    }
+  ]
+}

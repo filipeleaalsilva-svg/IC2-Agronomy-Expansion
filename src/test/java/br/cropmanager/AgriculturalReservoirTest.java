@@ -766,6 +766,25 @@ public final class AgriculturalReservoirTest {
         assertNull(outPort.drain(100, true));
     }
 
+    @Test public void levelAlarmPreservesValveAndDoesNotNotifyUnloadedFront() throws Exception {
+        MockReservoirStructure s = new MockReservoirStructure();
+        s.controller.tryForm();
+        assertTrue(s.controller.formed);
+        EntityPlayer player = mock(EntityPlayer.class);
+        player.world = s.world;
+        when(player.getDistanceSq(s.controllerPos)).thenReturn(4.0);
+        assertTrue(s.controller.control(2, player));
+        assertEquals(1, s.controller.redstoneMode(0));
+
+        BlockPos front = s.controllerPos.north();
+        when(s.world.isBlockLoaded(front, false)).thenReturn(false);
+        clearInvocations(s.world);
+        assertTrue(s.controller.control(50, player));
+        assertEquals(15, s.controller.levelAlarmSignal());
+        verify(s.world, times(0)).neighborChanged(front, CropManager.AGRICULTURAL_RESERVOIR, s.controllerPos);
+        assertEquals(1, s.controller.redstoneMode(0));
+    }
+
     @Test public void redstoneModesGateAutoTransferToFarmTargetsWhileKeepingInputOpen() throws Exception {
         MockReservoirStructure s = new MockReservoirStructure();
         s.controller.tryForm();
@@ -802,7 +821,7 @@ public final class AgriculturalReservoirTest {
         s.powered = true;
         when(s.world.getTotalWorldTime()).thenReturn(40L);
         s.controller.update();
-        assertEquals(1000, manager.water.getFluidAmount());
+        assertEquals(4000, manager.water.getFluidAmount());
 
         // Mode 2: LOW — blocked when powered, transfers when unpowered, INPUT stays open
         assertTrue(s.controller.control(2, player));
@@ -810,12 +829,52 @@ public final class AgriculturalReservoirTest {
         s.powered = true;
         when(s.world.getTotalWorldTime()).thenReturn(60L);
         s.controller.update();
-        assertEquals(1000, manager.water.getFluidAmount());
+        assertEquals(4000, manager.water.getFluidAmount());
         assertEquals(500, inPort.fill(new FluidStack(FluidRegistry.WATER, 500), true));
 
         s.powered = false;
         when(s.world.getTotalWorldTime()).thenReturn(80L);
         s.controller.update();
-        assertEquals(2000, manager.water.getFluidAmount());
+        assertEquals(8000, manager.water.getFluidAmount());
+    }
+
+    @Test
+    public void autoInputPullsRespectingPortAndPersists() throws ReflectiveOperationException {
+        MockReservoirStructure s = new MockReservoirStructure();
+        s.controller.tryForm();
+        assertTrue(s.controller.formed);
+
+        EntityPlayer player = mock(EntityPlayer.class);
+        player.world = s.world;
+        when(player.getDistanceSq(s.controllerPos)).thenReturn(4.0);
+
+        BlockPos sourcePos = s.floorCenter.north().up(2).north();
+        FluidTank sourceTank = new FluidTank(new FluidStack(FluidRegistry.WATER, 10000), 10000);
+        TileEntity sourceTile = mock(TileEntity.class);
+        when(sourceTile.isInvalid()).thenReturn(false);
+        when(sourceTile.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, EnumFacing.SOUTH)).thenReturn(sourceTank);
+        s.externalTiles.put(sourcePos, sourceTile);
+
+        // autoInput OFF by default -> does not pull
+        assertFalse(s.controller.autoInput);
+        s.controller.autoPullFluids();
+        assertEquals(0, s.controller.water.getFluidAmount());
+
+        // Enable autoInput via action 5 -> pulls up to reservoirAutoTransferRate (4000 mB)
+        assertTrue(s.controller.control(5, player));
+        assertTrue(s.controller.autoInput);
+        s.controller.autoPullFluids();
+        assertEquals(ManagerConfig.reservoirAutoTransferRate, s.controller.water.getFluidAmount());
+        assertEquals(0, s.controller.weed.getFluidAmount());
+        assertEquals(10000 - ManagerConfig.reservoirAutoTransferRate, sourceTank.getFluidAmount());
+
+        // Persists in NBT and guiState
+        NBTTagCompound saved = s.controller.writeToNBT(new NBTTagCompound());
+        AgriculturalReservoirTile restored = new AgriculturalReservoirTile();
+        restored.readFromNBT(saved);
+        assertTrue(restored.autoInput);
+        AgriculturalReservoirTile client = new AgriculturalReservoirTile();
+        client.acceptGuiState(s.controller.guiState());
+        assertTrue(client.autoInput);
     }
 }

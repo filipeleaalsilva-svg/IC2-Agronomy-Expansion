@@ -11,14 +11,19 @@ import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.network.play.server.SPacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
@@ -81,6 +86,7 @@ public final class HydroponicChamberTile extends PoweredMachineTile {
                 progress = 0;
                 catalystCharges = 0;
                 structureTicks = 0;
+                syncVisuals();
             } else if (slot >= SLOT_UPG_START && slot < SLOT_UPG_END) {
                 upgradesDirty = true;
             }
@@ -118,9 +124,43 @@ public final class HydroponicChamberTile extends PoweredMachineTile {
     @Override protected boolean processMachineTick() { return processTick(); }
 
     public static boolean isValidSeedBag(ItemStack stack) {
-        if (stack.isEmpty() || !(stack.getItem() instanceof ICropSeed)) return false;
-        CropCard card = ((ICropSeed) stack.getItem()).getCropFromStack(stack);
-        return card != null && card != Crops.weed;
+        return resolveSeedCrop(stack) != null;
+    }
+
+    @Nullable
+    public static CropCard resolveSeedCrop(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return null;
+        if (stack.getItem() instanceof ICropSeed) {
+            CropCard card = ((ICropSeed) stack.getItem()).getCropFromStack(stack);
+            return card != null && card != Crops.weed ? card : null;
+        }
+        if (stack.getItem() == CropManager.WEED_SEED) return br.cropmanager.crop.CropRegistry.WEED_CROP;
+        if (stack.getItem() == CropManager.BIO_FIBER) return br.cropmanager.crop.CropRegistry.BIOREED;
+        return null;
+    }
+
+    @Nullable
+    public CropCard activeCrop() {
+        return resolveSeedCrop(inventory.getStackInSlot(SLOT_SEED));
+    }
+
+    public float growthRatio() {
+        int maxP = Math.max(1, workTicks) * PROGRESS_SCALE;
+        return Math.max(0.0F, Math.min(1.0F, progress / (float) maxP));
+    }
+
+    public int visualCropStage(CropCard card) {
+        if (card == null) return 0;
+        int maxSize = Math.max(1, card.getMaxSize());
+        int stage = 1 + (int) Math.floor(growthRatio() * maxSize);
+        return Math.max(1, Math.min(maxSize, stage));
+    }
+
+    private void syncVisuals() {
+        if (world != null && !world.isRemote && pos != null && world.isBlockLoaded(pos, false)) {
+            net.minecraft.block.state.IBlockState state = world.getBlockState(pos);
+            world.notifyBlockUpdate(pos, state, state, 3);
+        }
     }
 
     @Override
@@ -147,7 +187,7 @@ public final class HydroponicChamberTile extends PoweredMachineTile {
         }
         BlockPos above = pos.up();
         hasGlass = above.getY() < world.getHeight() && world.isBlockLoaded(above, false)
-                && world.getBlockState(above).getBlock() == CropManager.GREENHOUSE_GLASS;
+                && GreenhouseGlassBlock.isGreenhouseGlass(world.getBlockState(above).getBlock());
 
         if (hasGlass) {
             boolean fullDome = true;
@@ -155,7 +195,7 @@ public final class HydroponicChamberTile extends PoweredMachineTile {
                 for (int dz = -1; dz <= 1; dz++) {
                     BlockPos p = above.add(dx, 0, dz);
                     if (!world.isBlockLoaded(p, false)
-                            || world.getBlockState(p).getBlock() != CropManager.GREENHOUSE_GLASS) {
+                            || !GreenhouseGlassBlock.isGreenhouseGlass(world.getBlockState(p).getBlock())) {
                         fullDome = false;
                         break;
                     }
@@ -182,7 +222,7 @@ public final class HydroponicChamberTile extends PoweredMachineTile {
         if (block == null) return false;
         if (card instanceof RadbloomCropCard) return block == CropManager.RADIOACTIVE_SOIL;
         return block == Blocks.DIRT || block == Blocks.FARMLAND || block == Blocks.GRASS
-                || block == CropManager.RADIOACTIVE_SOIL;
+                || block == CropManager.RAISED_PLANTER_BED || block == CropManager.RADIOACTIVE_SOIL;
     }
 
     @Nullable
@@ -222,8 +262,7 @@ public final class HydroponicChamberTile extends PoweredMachineTile {
             return false;
         }
 
-        ICropSeed seed = (ICropSeed) seedStack.getItem();
-        CropCard card = seed.getCropFromStack(seedStack);
+        CropCard card = resolveSeedCrop(seedStack);
         if (structureTicks <= 0) {
             refreshStructure(card);
             structureTicks = 20;
@@ -266,13 +305,17 @@ public final class HydroponicChamberTile extends PoweredMachineTile {
             boolean heatActive = consumeHeat(ManagerConfig.hydroponicHeatPerTick);
             heatBonus = heatActive;
             int step = PROGRESS_SCALE + (heatActive ? 2 : 0) + (domeBonus ? 1 : 0);
+            int prevStage = visualCropStage(card);
             progress = Math.min(target, progress + step);
             condition = "hydroponic_working";
-            if (progress % 20 == 0 || progress >= target) markDirty();
+            if (visualCropStage(card) != prevStage || progress % 20 == 0 || progress >= target) {
+                markDirty();
+                syncVisuals();
+            }
         }
 
         if (progress >= target) {
-            ItemStack drop = computeDrop(card, seed, seedStack);
+            ItemStack drop = computeDrop(card, seedStack);
             if (!drop.isEmpty() && !canFitOutput(drop)) {
                 condition = "no_space";
                 return false;
@@ -288,6 +331,7 @@ public final class HydroponicChamberTile extends PoweredMachineTile {
             if (!drop.isEmpty()) insertOutput(drop);
             progress = 0;
             markDirty();
+            syncVisuals();
         }
         return true;
     }
@@ -303,17 +347,20 @@ public final class HydroponicChamberTile extends PoweredMachineTile {
         return false;
     }
 
-    private ItemStack computeDrop(CropCard card, ICropSeed seed, ItemStack seedStack) {
+    private ItemStack computeDrop(CropCard card, ItemStack seedStack) {
         if (card instanceof BaseCropCard) {
             ItemStack preview = ((BaseCropCard) card).previewGain();
             if (!preview.isEmpty()) return preview;
         }
+        int gr = 1, ga = 1, re = 1;
+        if (seedStack.getItem() instanceof ICropSeed) {
+            ICropSeed seed = (ICropSeed) seedStack.getItem();
+            gr = seed.getGrowthFromStack(seedStack);
+            ga = seed.getGainFromStack(seedStack);
+            re = seed.getResistanceFromStack(seedStack);
+        }
         VirtualCropTile virtual = new VirtualCropTile(
-                world, pos, card,
-                seed.getGrowthFromStack(seedStack),
-                seed.getGainFromStack(seedStack),
-                seed.getResistanceFromStack(seedStack),
-                cachedSubsoil);
+                world, pos, card, gr, ga, re, cachedSubsoil);
         ItemStack drop = card.getGain(virtual);
         return drop == null || drop.isEmpty() ? ItemStack.EMPTY : drop.copy();
     }
@@ -415,6 +462,49 @@ public final class HydroponicChamberTile extends PoweredMachineTile {
         int maxProgress = Math.max(1, workTicks) * PROGRESS_SCALE;
         progress = Math.max(0, Math.min(maxProgress, tag.getInteger("Work")));
         structureTicks = 0;
+    }
+
+    @Override
+    public NBTTagCompound getUpdateTag() {
+        return writeToNBT(new NBTTagCompound());
+    }
+
+    @Override
+    public SPacketUpdateTileEntity getUpdatePacket() {
+        return new SPacketUpdateTileEntity(pos, 1, getUpdateTag());
+    }
+
+    @Override
+    public void onDataPacket(NetworkManager net, SPacketUpdateTileEntity pkt) {
+        NBTTagCompound tag = pkt.getNbtCompound();
+        readFromNBT(tag);
+        applyClientProgressTag(tag);
+    }
+
+    @Override
+    public void handleUpdateTag(NBTTagCompound tag) {
+        readFromNBT(tag);
+        applyClientProgressTag(tag);
+    }
+
+    private void applyClientProgressTag(NBTTagCompound tag) {
+        if (tag.hasKey("Duration")) {
+            workTicks = Math.max(1, tag.getInteger("Duration"));
+        }
+        int maxProgress = Math.max(1, workTicks) * PROGRESS_SCALE;
+        progress = Math.max(0, Math.min(maxProgress, tag.getInteger("Work")));
+    }
+
+    public AxisAlignedBB renderBounds() {
+        if (pos == null) return new AxisAlignedBB(0, 0, 0, 1, 2, 1);
+        return new AxisAlignedBB(pos.getX(), pos.getY(), pos.getZ(),
+                pos.getX() + 1.0, pos.getY() + 2.0, pos.getZ() + 1.0);
+    }
+
+    @SideOnly(Side.CLIENT)
+    @Override
+    public AxisAlignedBB getRenderBoundingBox() {
+        return renderBounds();
     }
 
     @Override

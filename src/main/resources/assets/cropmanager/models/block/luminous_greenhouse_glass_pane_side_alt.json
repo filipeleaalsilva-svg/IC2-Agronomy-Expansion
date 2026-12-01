@@ -1,0 +1,7 @@
+{
+  "parent": "block/pane_side_alt",
+  "textures": {
+    "pane": "cropmanager:blocks/luminous_greenhouse_glass_pane",
+    "edge": "cropmanager:blocks/luminous_greenhouse_glass_pane_top"
+  }
+}

@@ -51,7 +51,10 @@ public final class IndustrialTankTile extends FarmTile implements ITickable, Sto
     private final int[] portModes = {OUTPUT, INPUT, CLOSED, CLOSED, CLOSED, CLOSED};
     private int redstoneMode;
     public boolean autoOutput = true;
+    public boolean autoInput = false;
     private int previousSignal = -1;
+    private final TankLevelAlarm levelAlarm = new TankLevelAlarm();
+    private int previousLevelAlarmSignal;
     private final IFluidHandler[] sideHandlers = new IFluidHandler[6];
     private final IFluidHandler unsidedPort = port(null);
 
@@ -63,6 +66,7 @@ public final class IndustrialTankTile extends FarmTile implements ITickable, Sto
     public final ItemStackHandler inventory = new ItemStackHandler(INVENTORY_SLOTS) {
         @Override
         public int getSlotLimit(int slot) {
+            if (slot == CONTAINER_IN_SLOT || slot == CONTAINER_OUT_SLOT) return 64;
             return slot == CAPACITY_SLOT ? MAX_CAPACITY_UPGRADES : 1;
         }
 
@@ -257,6 +261,7 @@ public final class IndustrialTankTile extends FarmTile implements ITickable, Sto
         if (world == null || world.isRemote) return;
         if (world.getTotalWorldTime() % TRANSFER_INTERVAL != 0) return;
         if (!formed) {
+            updateLevelAlarm();
             tryForm();
             return;
         }
@@ -267,7 +272,9 @@ public final class IndustrialTankTile extends FarmTile implements ITickable, Sto
         }
         if (validation == StorageMultiblockSupport.Validation.DEFER) return;
         processContainers();
+        autoPullFluids();
         autoEjectFluids();
+        updateLevelAlarm();
     }
 
     public void tryForm() {
@@ -343,20 +350,47 @@ public final class IndustrialTankTile extends FarmTile implements ITickable, Sto
         if (!formed) return;
         formed = false;
         linkCasings(null);
+        updateLevelAlarm();
         previousSignal = 0;
         updateShellComparators();
     }
 
     void processContainers() {
-        if (!inventory.getStackInSlot(CONTAINER_OUT_SLOT).isEmpty()) return;
+        if (world == null || world.isRemote) return;
         ItemStack source = inventory.getStackInSlot(CONTAINER_IN_SLOT);
         if (source.isEmpty()) return;
-        FluidActionResult result = FluidUtil.getFluidContained(source) == null
-                ? FluidUtil.tryFillContainer(source.copy(), tank, Integer.MAX_VALUE, null, true)
-                : FluidUtil.tryEmptyContainer(source.copy(), tank, Integer.MAX_VALUE, null, true);
-        if (result.isSuccess()) {
-            inventory.setStackInSlot(CONTAINER_IN_SLOT, ItemStack.EMPTY);
-            inventory.setStackInSlot(CONTAINER_OUT_SLOT, result.getResult());
+        ItemStack one = source.copy();
+        one.setCount(1);
+        if (FluidUtil.getFluidContained(one) == null)
+            fillFluidContainer(inventory, CONTAINER_IN_SLOT, CONTAINER_OUT_SLOT, tank);
+        else
+            emptyFluidContainer(inventory, CONTAINER_IN_SLOT, CONTAINER_OUT_SLOT, tank);
+    }
+
+    void autoPullFluids() {
+        if (!autoInput || !redstoneAllows() || tank.getFluidAmount() >= tank.getCapacity() || center == null) return;
+        int remainingBudget = Math.min(ManagerConfig.industrialTankAutoEjectRate, tank.getCapacity() - tank.getFluidAmount());
+        if (remainingBudget <= 0) return;
+        Set<BlockPos> visited = new HashSet<>();
+        for (BlockPos shell : shellPositions(center, baseY)) {
+            for (EnumFacing face : EnumFacing.values()) {
+                if (!isExterior(shell, face) || !allows(face, INPUT)) continue;
+                BlockPos sourcePos = shell.offset(face);
+                if (!world.isBlockLoaded(sourcePos, false) || !visited.add(sourcePos)) continue;
+                if (sourcePos.equals(pos) || containsCasing(sourcePos)) continue;
+                TileEntity source = world.getTileEntity(sourcePos);
+                if (source == null || source.isInvalid()) continue;
+                IFluidHandler handler = source.getCapability(
+                        CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, face.getOpposite());
+                if (handler != null) {
+                    int pulled = StorageMultiblockSupport.pullFluidFromHandler(tank, filter, handler, remainingBudget);
+                    if (pulled > 0) {
+                        markDirty();
+                        remainingBudget -= pulled;
+                    }
+                }
+                if (remainingBudget <= 0 || tank.getFluidAmount() >= tank.getCapacity()) return;
+            }
         }
     }
 
@@ -405,7 +439,29 @@ public final class IndustrialTankTile extends FarmTile implements ITickable, Sto
         return StorageMultiblockSupport.shellPositions(structureCenter, floorY, FIXED_HEIGHT);
     }
 
+    TankLevelAlarm levelAlarm() {
+        return levelAlarm;
+    }
+
+    int levelAlarmSignal() {
+        return formed && !isInvalid() && levelAlarm.active() ? 15 : 0;
+    }
+
+    private void updateLevelAlarm() {
+        if (world == null || world.isRemote || !world.isBlockLoaded(pos, false)) return;
+        if (formed && levelAlarm.update(tank.getFluidAmount(), tank.getCapacity())) markDirty();
+        int signal = levelAlarmSignal();
+        if (signal == previousLevelAlarmSignal) return;
+        IBlockState state = world.getBlockState(pos);
+        if (state.getBlock() != CropManager.FLUID_TANK) return;
+        BlockPos front = pos.offset(state.getValue(IndustrialTankBlock.FACING));
+        if (!world.isBlockLoaded(front, false)) return;
+        previousLevelAlarmSignal = signal;
+        world.neighborChanged(front, state.getBlock(), pos);
+    }
+
     private void changed() {
+        updateLevelAlarm();
         markDirty();
         if (world != null && !world.isRemote && world.isBlockLoaded(pos, false)) {
             IBlockState state = world.getBlockState(pos);
@@ -513,6 +569,7 @@ public final class IndustrialTankTile extends FarmTile implements ITickable, Sto
         tag.setBoolean("TankFormed", formed);
         if (center != null) tag.setLong("StructureCenter", center.toLong());
         tag.setBoolean("AutoOutput", autoOutput);
+        tag.setBoolean("AutoInput", autoInput);
         return tag;
     }
 
@@ -525,6 +582,7 @@ public final class IndustrialTankTile extends FarmTile implements ITickable, Sto
         baseY = tag.getInteger("StructureBaseY");
         center = tag.hasKey("StructureCenter", 4) ? BlockPos.fromLong(tag.getLong("StructureCenter")) : null;
         autoOutput = !tag.hasKey("AutoOutput") || tag.getBoolean("AutoOutput");
+        autoInput = tag.getBoolean("AutoInput");
         boolean worldSave = tag.hasKey("x") && tag.hasKey("y") && tag.hasKey("z");
         formed = worldSave && tag.getBoolean("TankFormed") && center != null;
         refreshCapacity();
@@ -539,6 +597,7 @@ public final class IndustrialTankTile extends FarmTile implements ITickable, Sto
         tag.setString("FluidName", fluid == null ? "" : fluid.getFluid().getName());
         tag.setBoolean("Formed", formed);
         tag.setBoolean("AutoOutput", autoOutput);
+        tag.setBoolean("AutoInput", autoInput);
         tag.setInteger("Signal", comparatorSignal());
         writeSettings(tag);
         return tag;
@@ -554,15 +613,18 @@ public final class IndustrialTankTile extends FarmTile implements ITickable, Sto
         tank.setFluid(fluid == null || amount <= 0 ? null : new FluidStack(fluid, amount));
         formed = tag.getBoolean("Formed");
         autoOutput = tag.getBoolean("AutoOutput");
+        autoInput = tag.getBoolean("AutoInput");
     }
 
     private void writeSettings(NBTTagCompound tag) {
+        levelAlarm.write(tag);
         tag.setIntArray("TankPorts", portModes);
         tag.setInteger("TankRedstone", redstoneMode);
         if (filter != null) tag.setTag("Filter", filter.writeToNBT(new NBTTagCompound()));
     }
 
     private void readSettings(NBTTagCompound tag) {
+        levelAlarm.read(tag);
         int[] saved = tag.getIntArray("TankPorts");
         if (saved.length == portModes.length) {
             for (int i = 0; i < portModes.length; i++) {
@@ -581,11 +643,13 @@ public final class IndustrialTankTile extends FarmTile implements ITickable, Sto
 
     @Override
     public boolean control(int action, EntityPlayer player) {
-        if (!formed || !usable(player)) return false;
+        if (!formed || world == null || world.isRemote || player == null || !usable(player)) return false;
         if (action == 0) {
             autoOutput = !autoOutput;
         } else if (action == 1) {
             redstoneMode = (redstoneMode + 1) % 3;
+        } else if (action == 2) {
+            autoInput = !autoInput;
         } else if (action >= 10 && action < 16) {
             int i = action - 10;
             portModes[i] = (portModes[i] + 1) % 3;
@@ -596,7 +660,7 @@ public final class IndustrialTankTile extends FarmTile implements ITickable, Sto
         } else if (action == 31) {
             if (!player.inventory.getItemStack().isEmpty()) return false;
             filter = null;
-        } else {
+        } else if (!levelAlarm.control(action)) {
             return false;
         }
         changed();

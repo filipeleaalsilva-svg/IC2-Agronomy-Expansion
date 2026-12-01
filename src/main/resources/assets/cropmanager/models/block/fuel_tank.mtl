@@ -1,0 +1,6 @@
+# Crop Manager - Industrial IBC Fuel Tank Material Library
+newmtl tank_mat
+Ka 1.000 1.000 1.000
+Kd 1.000 1.000 1.000
+d 1.0
+map_Kd cropmanager:blocks/fuel_tank_atlas

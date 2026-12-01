@@ -43,7 +43,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Archetype B test suite for the EU-free 3x5x3 Agricultural Grain Silo. */
+/** Archetype B test suite for the EU-free 3x8x3 Agricultural Grain Silo. */
 public final class AgriculturalSiloTest {
 
     @BeforeClass
@@ -91,12 +91,16 @@ public final class AgriculturalSiloTest {
         boolean powered = false;
 
         MockStructure() {
-            this(new BlockPos(0, 64, 0));
+            this(new BlockPos(0, 64, 0), 1);
         }
 
         MockStructure(BlockPos center) {
+            this(center, 1);
+        }
+
+        MockStructure(BlockPos center, int relativeY) {
             this.center = center;
-            this.controllerPos = center.north().up();
+            this.controllerPos = center.north().up(relativeY);
             try {
                 Field randField = World.class.getDeclaredField("rand");
                 randField.setAccessible(true);
@@ -156,23 +160,23 @@ public final class AgriculturalSiloTest {
     }
 
     @Test
-    public void formsWith41CasingsRejectsInvalidCenterAndDefersUnloaded() {
+    public void formsWith65CasingsRejectsInvalidCenterAndDefersUnloaded() {
         MockStructure s = new MockStructure();
         s.controller.tryForm();
         assertTrue(s.controller.formed);
-        assertEquals(41, s.casings.size());
+        assertEquals(65, s.casings.size());
         for (StorageCasingTile casing : s.casings.values()) {
             assertSame(s.controller, casing.controller());
         }
 
         // Unloaded shell block must defer without unforming
-        when(s.world.isBlockLoaded(eq(s.center.up(4)), eq(false))).thenReturn(false);
+        when(s.world.isBlockLoaded(eq(s.center.up(AgriculturalSiloTile.FIXED_HEIGHT - 1)), eq(false))).thenReturn(false);
         when(s.world.getTotalWorldTime()).thenReturn(20L);
         s.controller.update();
         assertTrue("Unloaded block must defer", s.controller.formed);
 
         // Restoring loaded + putting non-air inside core unforms cleanly
-        when(s.world.isBlockLoaded(eq(s.center.up(4)), eq(false))).thenReturn(true);
+        when(s.world.isBlockLoaded(eq(s.center.up(AgriculturalSiloTile.FIXED_HEIGHT - 1)), eq(false))).thenReturn(true);
         s.overrides.put(s.center.up(2), Blocks.STONE.getDefaultState());
         s.controller.update();
         assertFalse("Core obstruction must unform", s.controller.formed);
@@ -181,7 +185,7 @@ public final class AgriculturalSiloTest {
         s.overrides.remove(s.center.up(2));
         s.controller.tryForm();
         assertTrue(s.controller.formed);
-        BlockPos corner = new BlockPos(1, 68, 1);
+        BlockPos corner = s.center.add(1, AgriculturalSiloTile.FIXED_HEIGHT - 1, 1);
         s.casings.get(corner).notifyControllerBroken();
         assertFalse(s.controller.formed);
         assertNull(s.casings.get(new BlockPos(-1, 64, -1)).controller());
@@ -287,7 +291,7 @@ public final class AgriculturalSiloTest {
         s.controller.tryForm();
         assertTrue(s.controller.formed);
 
-        BlockPos topPos = new BlockPos(0, 68, 0);
+        BlockPos topPos = s.center.up(AgriculturalSiloTile.FIXED_HEIGHT - 1);
         BlockPos botPos = new BlockPos(0, 64, 0);
         StorageCasingTile topCasing = s.casings.get(topPos);
         StorageCasingTile botCasing = s.casings.get(botPos);
@@ -463,7 +467,7 @@ public final class AgriculturalSiloTest {
     @Test
     public void initialTryFormDefersOnUnloadedChunkAndRejectsMissingCasingOrCapController() {
         MockStructure s = new MockStructure();
-        BlockPos topCenter = s.center.up(4);
+        BlockPos topCenter = s.center.up(AgriculturalSiloTile.FIXED_HEIGHT - 1);
         when(s.world.isBlockLoaded(eq(topCenter), eq(false))).thenReturn(false);
         s.controller.tryForm();
         assertFalse("Unloaded chunk must defer initial tryForm", s.controller.formed);
@@ -473,7 +477,7 @@ public final class AgriculturalSiloTest {
         assertTrue(s.controller.formed);
 
         MockStructure missing = new MockStructure();
-        missing.overrides.put(missing.center.up(4), Blocks.AIR.getDefaultState());
+        missing.overrides.put(missing.center.up(AgriculturalSiloTile.FIXED_HEIGHT - 1), Blocks.AIR.getDefaultState());
         missing.controller.tryForm();
         assertFalse(missing.controller.formed);
 
@@ -508,7 +512,7 @@ public final class AgriculturalSiloTest {
         boolean expectedAutoOutput = s.controller.autoOutput;
 
         // Breaking one casing unforms and unlinks casings while preserving items/lock/upgrades/settings
-        BlockPos topCasing = s.center.up(4);
+        BlockPos topCasing = s.center.up(AgriculturalSiloTile.FIXED_HEIGHT - 1);
         CropManager.SILO_CASING.breakBlock(s.world, topCasing, s.casingState);
         assertFalse(s.controller.formed);
         for (StorageCasingTile casing : s.casings.values()) {
@@ -568,7 +572,7 @@ public final class AgriculturalSiloTest {
 
         MockStructure s = new MockStructure();
         BlockPos eastCasing = s.center.east();
-        BlockPos topCasing = s.center.up(4);
+        BlockPos topCasing = s.center.up(AgriculturalSiloTile.FIXED_HEIGHT - 1);
 
         // Unformed with items -> 0 on controller and casings
         for (int i = 0; i < 1000; i++) {
@@ -648,7 +652,7 @@ public final class AgriculturalSiloTest {
         assertTrue(s.controller.control(1, player));
         assertEquals(2, s.controller.redstoneMode());
 
-        BlockPos topPos = new BlockPos(0, 68, 0);
+        BlockPos topPos = s.center.up(AgriculturalSiloTile.FIXED_HEIGHT - 1);
         BlockPos botPos = new BlockPos(0, 64, 0);
         IItemHandler upHandler = s.casings.get(topPos).getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.UP);
         IItemHandler downHandler = s.casings.get(botPos).getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.DOWN);
@@ -679,5 +683,69 @@ public final class AgriculturalSiloTest {
         assertEquals(ejectedBeforePower, destHandler.getStackInSlot(0).getCount());
         assertTrue(upHandler.insertItem(0, new ItemStack(Items.WHEAT, 16), false).isEmpty());
         assertEquals(storedWhilePowered + 16, s.controller.getStoredCount());
+    }
+
+    @Test
+    public void onDataPacketMarksFullFloorToRoofRangeWhenControllerIsInUpperLayer() {
+        MockStructure s = new MockStructure(new BlockPos(0, 64, 0), AgriculturalSiloTile.FIXED_HEIGHT - 2);
+        s.controller.tryForm();
+        assertTrue(s.controller.formed);
+
+        World clientWorld = mock(World.class);
+        AgriculturalSiloTile clientTile = new AgriculturalSiloTile();
+        clientTile.setWorld(clientWorld);
+        clientTile.setPos(s.controllerPos);
+
+        // Forming packet marks [baseY, baseY + FIXED_HEIGHT - 1]
+        clientTile.onDataPacket(null, s.controller.getUpdatePacket());
+        BlockPos expectedMin = new BlockPos(s.center.getX() - 1, 64, s.center.getZ() - 1);
+        BlockPos expectedMax = new BlockPos(s.center.getX() + 1, 64 + AgriculturalSiloTile.FIXED_HEIGHT - 1, s.center.getZ() + 1);
+        verify(clientWorld).markBlockRangeForRenderUpdate(expectedMin, expectedMax);
+
+        // Unforming packet also marks [baseY, baseY + FIXED_HEIGHT - 1]
+        s.controller.casingBroken(s.center);
+        assertFalse(s.controller.formed);
+        clientTile.onDataPacket(null, s.controller.getUpdatePacket());
+        verify(clientWorld, org.mockito.Mockito.times(2)).markBlockRangeForRenderUpdate(expectedMin, expectedMax);
+    }
+
+    @Test
+    public void autoInputPullsCompatibleItemsAndPersists() {
+        MockStructure s = new MockStructure();
+        s.controller.tryForm();
+        assertTrue(s.controller.formed);
+
+        EntityPlayer player = mock(EntityPlayer.class);
+        when(player.getDistanceSq(s.controllerPos)).thenReturn(4.0);
+        player.world = s.world;
+
+        BlockPos topPos = s.center.up(AgriculturalSiloTile.FIXED_HEIGHT - 1);
+        final ItemStackHandler sourceInv = new ItemStackHandler(2);
+        sourceInv.setStackInSlot(0, new ItemStack(Items.WHEAT, 64));
+        sourceInv.setStackInSlot(1, new ItemStack(Items.APPLE, 32));
+        TileEntity sourceTile = mock(TileEntity.class);
+        when(sourceTile.isInvalid()).thenReturn(false);
+        when(sourceTile.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.DOWN)).thenReturn(sourceInv);
+        s.externalTiles.put(topPos.up(), sourceTile);
+
+        assertFalse(s.controller.autoInput);
+        s.controller.autoPullItems();
+        assertEquals(0, s.controller.getStoredCount());
+
+        assertTrue(s.controller.control(4, player));
+        assertTrue(s.controller.autoInput);
+        s.controller.autoPullItems();
+        assertEquals(64, s.controller.getStoredCount());
+        assertEquals(Items.WHEAT, s.controller.getStoredTemplate().getItem());
+        assertTrue(sourceInv.getStackInSlot(0).isEmpty());
+        assertEquals(32, sourceInv.getStackInSlot(1).getCount());
+
+        NBTTagCompound saved = s.controller.writeToNBT(new NBTTagCompound());
+        AgriculturalSiloTile restored = new AgriculturalSiloTile();
+        restored.readFromNBT(saved);
+        assertTrue(restored.autoInput);
+        AgriculturalSiloTile client = new AgriculturalSiloTile();
+        client.acceptGuiState(s.controller.guiState());
+        assertTrue(client.autoInput);
     }
 }

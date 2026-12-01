@@ -29,15 +29,28 @@ public class CrossingToolTest {
         instance.set(ItemName.crop_stick, sticks);
         try {
             ItemStack tool = new ItemStack(CropManager.CROSSING_TOOL);
+            World world = mock(World.class);
+            net.minecraft.world.WorldProvider provider = mock(net.minecraft.world.WorldProvider.class);
+            Field dimensionProvider = World.class.getField("provider");
+            dimensionProvider.setAccessible(true);
+            dimensionProvider.set(world, provider);
+            net.minecraft.util.math.BlockPos pos = new net.minecraft.util.math.BlockPos(1, 64, 2);
             TileEntityCrop crop = mock(TileEntityCrop.class);
+            when(crop.getWorld()).thenReturn(world);
+            when(crop.getPos()).thenReturn(pos);
             NBTTagCompound cropData = new NBTTagCompound();
             when(crop.getTileData()).thenReturn(cropData);
             when(crop.isCrossingBase()).thenReturn(true);
+            java.util.UUID legacy = java.util.UUID.randomUUID();
+            cropData.setUniqueId("CropManagerCrossingLink", legacy);
             assertEquals("linked", CrossingTool.useOnCrop(tool, crop));
 
+            assertEquals(legacy, tool.getTagCompound().getUniqueId("CropManagerCrossingLink"));
             TileEntityCrop reloaded = mock(TileEntityCrop.class);
             when(reloaded.getTileData()).thenReturn(cropData.copy());
             CropCard plant = mock(CropCard.class);
+            when(reloaded.getWorld()).thenReturn(world);
+            when(reloaded.getPos()).thenReturn(pos);
             when(reloaded.getCrop()).thenReturn(plant);
             tool = tool.copy();
             assertEquals("not_ready", CrossingTool.useOnCrop(tool, reloaded));
@@ -47,9 +60,17 @@ public class CrossingToolTest {
             for (int slot = 0; slot < 3; slot++) {
                 assertTrue(CrossingTool.supplies(tool).insertItem(slot, new ItemStack(sticks, slot + 2), false).isEmpty());
             }
+            tool.getTagCompound().getCompoundTag("CrossingSupplies").setInteger("Size", 3);
+            assertEquals(5, CrossingTool.supplies(tool).getSlots());
+            for (int i = 0; i < 3; i++) assertEquals(i + 2, CrossingTool.supplies(tool).getStackInSlot(i).getCount());
+            assertTrue(CrossingTool.supplies(tool).getStackInSlot(3).isEmpty());
+            assertTrue(CrossingTool.supplies(tool).getStackInSlot(4).isEmpty());
+            assertTrue(CrossingTool.supplies(tool).insertItem(4, new ItemStack(sticks), false).isEmpty());
             assertFalse(CrossingTool.supplies(tool).insertItem(0, new ItemStack(Items.STICK), false).isEmpty());
             TileEntityCrop replaced = mock(TileEntityCrop.class);
             when(replaced.getTileData()).thenReturn(new NBTTagCompound());
+            when(replaced.getWorld()).thenReturn(world);
+            when(replaced.getPos()).thenReturn(pos);
             when(replaced.getCrop()).thenReturn(plant);
             assertEquals("wrong_target", CrossingTool.useOnCrop(tool, replaced));
             verify(replaced, never()).pick();
@@ -71,11 +92,17 @@ public class CrossingToolTest {
             CrossingToolContainer container = CrossingToolContainer.open(player, 0);
             assertNotNull(container);
             assertTrue(container.slotClick(0, 0, ClickType.SWAP, player).isEmpty());
-            assertTrue(container.transferStackInSlot(player, 30).isEmpty());
+            assertTrue(container.transferStackInSlot(player, CrossingTool.SLOTS + 27).isEmpty());
             assertSame(tool, player.inventory.getStackInSlot(0));
             player.inventory.setInventorySlotContents(9, new ItemStack(sticks, 5));
-            assertFalse(container.transferStackInSlot(player, 3).isEmpty());
+            assertFalse(container.transferStackInSlot(player, CrossingTool.SLOTS).isEmpty());
             assertTrue(CrossingTool.supplies(tool).getStackInSlot(0).isEmpty());
+            assertEquals(8, CrossingTool.supplies(tool).getStackInSlot(1).getCount());
+
+            when(replaced.getCrop()).thenReturn(null);
+            when(replaced.isCrossingBase()).thenReturn(true);
+            assertEquals("linked", CrossingTool.useOnCrop(tool, replaced));
+            assertEquals("wrong_target", CrossingTool.useOnCrop(tool, reloaded));
             assertEquals(8, CrossingTool.supplies(tool).getStackInSlot(1).getCount());
         } finally {
             instance.set(ItemName.crop_stick, previous);

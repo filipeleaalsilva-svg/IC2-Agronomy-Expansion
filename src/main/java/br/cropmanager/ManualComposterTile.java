@@ -20,9 +20,15 @@ public final class ManualComposterTile extends TileEntity implements ITickable {
     public boolean hydrated;
     public int readyCount;
 
+    public static int organicValue(ItemStack stack) {
+        if (stack.isEmpty()) return 0;
+        if (WeederTile.isWeedItem(stack) || stack.getItem() == CropManager.WEED_SEED) return 2;
+        return 1;
+    }
+
     public int itemCount() {
         int total = 0;
-        for (ItemStack s : rawInputs) total += s.getCount();
+        for (ItemStack s : rawInputs) total += s.getCount() * organicValue(s);
         return total;
     }
 

@@ -34,13 +34,13 @@ public final class CropRecipeWrapper implements IRecipeWrapper {
     @Override
     public void getIngredients(IIngredients ingredients) {
         ingredients.setInputs(VanillaTypes.ITEM, inputs);
-        ingredients.setOutput(VanillaTypes.ITEM, output);
+        ingredients.setOutputs(VanillaTypes.ITEM, java.util.Arrays.asList(output, inputs.get(0)));
     }
 
     @Override
     public void drawInfo(Minecraft mc, int recipeWidth, int recipeHeight, int mouseX, int mouseY) {
         String title = I18n.format(card.getUnlocalizedName());
-        int tier = card.getProperties() == null ? 1 : card.getProperties().getTier();
+        int tier = card.getProperties().getTier();
         mc.fontRenderer.drawString(title + " (T" + tier + ")", 4, 4, 0x202020);
 
         int y = 40;

@@ -1,0 +1,126 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "powered": false
+      },
+      "apply": {
+        "model": "cropmanager:fluid_pipe_valve_off"
+      }
+    },
+    {
+      "when": {
+        "powered": true
+      },
+      "apply": {
+        "model": "cropmanager:fluid_pipe_valve_on"
+      }
+    },
+    {
+      "when": {
+        "north": "plain|collar"
+      },
+      "apply": {
+        "model": "cropmanager:fluid_pipe_arm"
+      }
+    },
+    {
+      "when": {
+        "north": "collar"
+      },
+      "apply": {
+        "model": "cropmanager:fluid_pipe_collar"
+      }
+    },
+    {
+      "when": {
+        "east": "plain|collar"
+      },
+      "apply": {
+        "model": "cropmanager:fluid_pipe_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "collar"
+      },
+      "apply": {
+        "model": "cropmanager:fluid_pipe_collar",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "plain|collar"
+      },
+      "apply": {
+        "model": "cropmanager:fluid_pipe_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "collar"
+      },
+      "apply": {
+        "model": "cropmanager:fluid_pipe_collar",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "plain|collar"
+      },
+      "apply": {
+        "model": "cropmanager:fluid_pipe_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "collar"
+      },
+      "apply": {
+        "model": "cropmanager:fluid_pipe_collar",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "plain|collar"
+      },
+      "apply": {
+        "model": "cropmanager:fluid_pipe_arm",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "collar"
+      },
+      "apply": {
+        "model": "cropmanager:fluid_pipe_collar",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "down": "plain|collar"
+      },
+      "apply": {
+        "model": "cropmanager:fluid_pipe_arm",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "collar"
+      },
+      "apply": {
+        "model": "cropmanager:fluid_pipe_collar",
+        "x": 90
+      }
+    }
+  ]
+}

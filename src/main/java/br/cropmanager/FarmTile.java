@@ -118,8 +118,8 @@ public abstract class FarmTile extends TileEntity {
         if (player.openContainer instanceof EquipmentContainer) return ((EquipmentContainer)player.openContainer).machine;
         if (player.openContainer instanceof ReservoirContainer) return ((ReservoirContainer)player.openContainer).machine;
         if (player.openContainer instanceof IndustrialTankContainer) return ((IndustrialTankContainer)player.openContainer).machine;
+        if (player.openContainer instanceof FuelTankContainer) return ((FuelTankContainer)player.openContainer).machine;
         if (player.openContainer instanceof EuWifiContainer) return ((EuWifiContainer) player.openContainer).machine;
-        if (player.openContainer instanceof EuDishContainer) return ((EuDishContainer) player.openContainer).machine;
         if (player.openContainer instanceof AgriculturalSiloContainer) return ((AgriculturalSiloContainer)player.openContainer).machine;
         return null;
     }

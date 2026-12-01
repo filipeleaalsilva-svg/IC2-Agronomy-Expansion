@@ -1,0 +1,6 @@
+{
+  "parent": "block/pane_noside",
+  "textures": {
+    "pane": "cropmanager:blocks/reinforced_greenhouse_glass_pane"
+  }
+}

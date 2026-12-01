@@ -27,7 +27,7 @@ final class CrossingToolContainer extends Container {
         this.carrier = carrier;
         ItemStackHandler stock = CrossingTool.supplies(carrier);
         for (int i = 0; i < CrossingTool.SLOTS; i++) {
-            addSlotToContainer(new SlotItemHandler(stock, i, 62 + i * 18, 25) {
+            addSlotToContainer(new SlotItemHandler(stock, i, 44 + i * 18, 25) {
                 @Override public boolean isItemValid(ItemStack stack) {
                     return CrossingTool.isCropStick(stack);
                 }
@@ -62,7 +62,7 @@ final class CrossingToolContainer extends Container {
     }
 
     @Override public ItemStack transferStackInSlot(EntityPlayer player, int index) {
-        if (index < 0 || index >= inventorySlots.size()) return ItemStack.EMPTY;
+        if (!canInteractWith(player) || index < 0 || index >= inventorySlots.size()) return ItemStack.EMPTY;
         Slot slot = inventorySlots.get(index);
         if (!slot.getHasStack() || !slot.canTakeStack(player)) return ItemStack.EMPTY;
         ItemStack stack = slot.getStack();

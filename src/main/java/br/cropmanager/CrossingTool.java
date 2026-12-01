@@ -26,7 +26,7 @@ import net.minecraftforge.items.ItemStackHandler;
 
 public final class CrossingTool extends Item {
     static final int GUI = 21;
-    static final int SLOTS = 3;
+    static final int SLOTS = 5;
     private static final String LINK = "CropManagerCrossingLink";
     private static final String SUPPLIES = "CrossingSupplies";
 
@@ -95,19 +95,21 @@ public final class CrossingTool extends Item {
     }
 
     static String useOnCrop(ItemStack tool, TileEntityCrop crop) {
-        NBTTagCompound cropData = crop.getTileData();
         CropCard card = crop.getCrop();
-        if (card == null && crop.isCrossingBase()) {
-            if (!cropData.hasUniqueId(LINK)) {
-                cropData.setUniqueId(LINK, UUID.randomUUID());
+        NBTTagCompound toolTag = tag(tool);
+        // Forge tile data belongs to the sticks. IC2 replaces its crop-specific customData on pick.
+        NBTTagCompound sticks = crop.getTileData();
+        boolean same = sticks.hasUniqueId(LINK) && toolTag.hasUniqueId(LINK)
+                && sticks.getUniqueId(LINK).equals(toolTag.getUniqueId(LINK));
+        if (card == null && crop.isCrossingBase() && !same) {
+            if (!sticks.hasUniqueId(LINK)) {
+                sticks.setUniqueId(LINK, UUID.randomUUID());
                 crop.markDirty();
             }
-            tag(tool).setUniqueId(LINK, cropData.getUniqueId(LINK));
+            toolTag.setUniqueId(LINK, sticks.getUniqueId(LINK));
             return "linked";
         }
-        NBTTagCompound toolData = tool.getTagCompound();
-        if (toolData == null || !toolData.hasUniqueId(LINK) || !cropData.hasUniqueId(LINK)
-                || !toolData.getUniqueId(LINK).equals(cropData.getUniqueId(LINK))) return "wrong_target";
+        if (!same) return "wrong_target";
         if (card == null || card == Crops.weed || !card.canBeHarvested(crop)) return "not_ready";
 
         ItemStackHandler stock = supplies(tool);

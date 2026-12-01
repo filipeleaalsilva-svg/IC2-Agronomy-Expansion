@@ -1,0 +1,8 @@
+{
+  "parent": "cropmanager:block/fluid_pipe_arm",
+  "textures": {
+    "pipe": "cropmanager:blocks/advanced_fluid_pipe",
+    "collar": "cropmanager:blocks/advanced_fluid_pipe_collar",
+    "particle": "cropmanager:blocks/advanced_fluid_pipe"
+  }
+}

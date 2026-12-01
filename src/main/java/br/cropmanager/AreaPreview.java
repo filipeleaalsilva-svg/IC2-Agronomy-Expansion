@@ -29,8 +29,9 @@ public final class AreaPreview {
                 radius = m.radius; layers = m.layers;
                 offsetX = m.offsetX; offsetY = m.offsetY; offsetZ = m.offsetZ;
             } else {
-                radius = ((WeederTile) tile).radius; layers = ((WeederTile) tile).layers;
-                offsetX = offsetY = offsetZ = 0;
+                WeederTile w = (WeederTile) tile;
+                radius = w.radius; layers = w.layers;
+                offsetX = w.offsetX; offsetY = w.offsetY; offsetZ = w.offsetZ;
             }
         }
     }

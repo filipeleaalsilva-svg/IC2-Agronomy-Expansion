@@ -1,0 +1,12 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "down": "cropmanager:blocks/crop_manager_bottom",
+    "up": "cropmanager:blocks/crop_manager_top",
+    "north": "cropmanager:blocks/crop_manager_front_active",
+    "south": "cropmanager:blocks/crop_manager_back",
+    "east": "cropmanager:blocks/crop_manager_side",
+    "west": "cropmanager:blocks/crop_manager_side",
+    "particle": "cropmanager:blocks/crop_manager_side"
+  }
+}

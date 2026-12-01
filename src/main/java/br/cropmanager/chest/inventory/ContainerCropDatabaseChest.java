@@ -211,7 +211,8 @@ public final class ContainerCropDatabaseChest extends Container {
     @Override public boolean canInteractWith(EntityPlayer player) {
         if (linkedCarrierSlot >= 0) {
             ItemStack carrier = player.inventory.getStackInSlot(linkedCarrierSlot);
-            return ItemUpgradeLinker.hasLink(carrier) && chest.isRemotelyUsableByPlayer(player);
+            if (!ItemUpgradeLinker.hasLink(carrier)) return false;
+            return (player.world != null && player.world.isRemote) || chest.isRemotelyUsableByPlayer(player);
         }
         return chest.isUsableByPlayer(player);
     }
@@ -241,7 +242,6 @@ public final class ContainerCropDatabaseChest extends Container {
         if (!query.equals(normalized)) page = 0;
         query = normalized;
         translatedMatches = new HashSet<>(names);
-        if (isPortable()) contentsRevision = chest.getContentsRevision();
         rebuildView();
         for (IContainerListener listener : listeners) sendView(listener);
         super.detectAndSendChanges();
@@ -284,7 +284,6 @@ public final class ContainerCropDatabaseChest extends Container {
             if (request < 0 || request >= pageCount) return false;
             page = request;
         }
-        if (isPortable()) contentsRevision = chest.getContentsRevision();
         rebuildView();
         for (IContainerListener listener : listeners) sendView(listener);
         super.detectAndSendChanges();

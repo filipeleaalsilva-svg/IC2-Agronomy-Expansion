@@ -1,4 +1,4 @@
-# Crop Manager - Industrial Fluid Reservoir (Iron) Material Library
+# Crop Manager - Industrial Fluid Tank (3x5x3 Octagonal Multiblock with Maintenance Catwalk)
 newmtl steel
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
@@ -17,17 +17,17 @@ Kd 1.000 1.000 1.000
 d 1.0
 map_Kd cropmanager:blocks/fluid_tank_band
 
-newmtl glass
+newmtl copper
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
 d 1.0
-map_Kd cropmanager:blocks/water_tower_glass
+map_Kd cropmanager:blocks/water_tower_copper
 
-newmtl brass
+newmtl wood
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
 d 1.0
-map_Kd cropmanager:blocks/water_tower_brass
+map_Kd cropmanager:blocks/water_tower_wood
 
 newmtl controller
 Ka 1.000 1.000 1.000

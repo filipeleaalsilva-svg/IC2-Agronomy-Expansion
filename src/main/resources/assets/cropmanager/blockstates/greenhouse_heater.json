@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "cropmanager:greenhouse_heater" },
+    "facing=east": { "model": "cropmanager:greenhouse_heater", "y": 90 },
+    "facing=south": { "model": "cropmanager:greenhouse_heater", "y": 180 },
+    "facing=west": { "model": "cropmanager:greenhouse_heater", "y": 270 }
+  }
+}

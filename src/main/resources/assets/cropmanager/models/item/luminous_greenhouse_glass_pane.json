@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "cropmanager:blocks/luminous_greenhouse_glass_pane"
+  }
+}

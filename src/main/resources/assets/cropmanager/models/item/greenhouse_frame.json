@@ -1,1 +1,3 @@
-{"parent":"cropmanager:block/greenhouse_frame"}
+{
+  "parent": "cropmanager:block/greenhouse_frame"
+}

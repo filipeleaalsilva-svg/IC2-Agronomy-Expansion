@@ -30,7 +30,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.ItemStackHandler;
 
-/** Controller for the EU-free 3x5x3 Agricultural Grain Silo bulk storage multiblock. */
+/** Controller for the EU-free 3x8x3 Agricultural Grain Silo bulk storage multiblock. */
 public final class AgriculturalSiloBlock extends Block {
     public static final PropertyDirection FACING = PropertyDirection.create("facing", EnumFacing.Plane.HORIZONTAL);
     public static final PropertyBool FORMED = PropertyBool.create("formed");

@@ -1,0 +1,12 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "down": "cropmanager:blocks/fuel_tank_casing",
+    "up": "cropmanager:blocks/fuel_tank_casing",
+    "north": "cropmanager:blocks/fuel_tank_controller",
+    "south": "cropmanager:blocks/fuel_tank_casing",
+    "east": "cropmanager:blocks/fuel_tank_casing",
+    "west": "cropmanager:blocks/fuel_tank_casing",
+    "particle": "cropmanager:blocks/fuel_tank_controller"
+  }
+}

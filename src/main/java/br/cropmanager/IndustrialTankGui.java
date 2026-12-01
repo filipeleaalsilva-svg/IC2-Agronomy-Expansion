@@ -22,7 +22,9 @@ public final class IndustrialTankGui extends GuiContainer {
     private static final String[] MODES = {"closed", "input", "output"};
     private static final String[] SIGNALS = {"ignore", "high", "low"};
 
+    private static final int MACHINE_HEIGHT = 204;
     private final IndustrialTankTile machine;
+    private final TankLevelAlarmGui levelAlarm;
     private final IndustrialTankContainer container;
 
     public IndustrialTankGui(InventoryPlayer player, IndustrialTankTile tile) {
@@ -33,8 +35,9 @@ public final class IndustrialTankGui extends GuiContainer {
         super(container);
         this.container = container;
         this.machine = tile;
+        this.levelAlarm = new TankLevelAlarmGui(tile.levelAlarm(), false);
         xSize = 176;
-        ySize = 204;
+        ySize = MACHINE_HEIGHT + TankLevelAlarmGui.HEIGHT;
     }
 
     private static String tr(String key, Object... args) {
@@ -43,11 +46,16 @@ public final class IndustrialTankGui extends GuiContainer {
 
     @Override
     protected void mouseClicked(int x, int y, int button) throws IOException {
+        if (levelAlarm.click(x - guiLeft, y - guiTop - MACHINE_HEIGHT, button, this::send)) return;
         if (isPointInRegion(8, 80, 18, 18, x, y) && button <= 1) {
             send(button == 0 ? 30 : 31);
             return;
         }
         if (button == 0) {
+            if (isPointInRegion(104, 80, 18, 18, x, y)) {
+                send(2);
+                return;
+            }
             if (isPointInRegion(126, 80, 18, 18, x, y)) {
                 send(0);
                 return;
@@ -94,6 +102,9 @@ public final class IndustrialTankGui extends GuiContainer {
         } else if (isPointInRegion(148, 56, 18, 18, x, y)) {
             tip.add(ManagerGui.tr("fluid_tank_comparator_tip", Integer.valueOf(machine.comparatorSignal())));
             tip.add(ManagerGui.tr("fluid_tank_comparator_desc"));
+        } else if (isPointInRegion(104, 80, 18, 18, x, y)) {
+            tip.add(ManagerGui.tr(machine.autoInput ? "fuel_tank_auto_pull_on" : "fuel_tank_auto_pull_off"));
+            tip.add(ManagerGui.tr("fluid_tank_auto_pull_desc", Integer.valueOf(ManagerConfig.industrialTankAutoEjectRate)));
         } else if (isPointInRegion(126, 80, 18, 18, x, y)) {
             tip.add(tr(machine.autoOutput ? "auto_on" : "auto_off"));
             tip.add(ManagerGui.tr("fluid_tank_auto_desc", Integer.valueOf(ManagerConfig.industrialTankAutoEjectRate)));
@@ -109,13 +120,15 @@ public final class IndustrialTankGui extends GuiContainer {
                 }
             }
         }
+        levelAlarm.tooltip(tip, x - guiLeft, y - guiTop - MACHINE_HEIGHT);
         if (tip.isEmpty()) renderHoveredToolTip(x, y);
         else drawHoveringText(tip, x, y);
     }
 
     @Override
     protected void drawGuiContainerBackgroundLayer(float partialTicks, int x, int y) {
-        blit(ATLAS, 0, 0, 0, 0, 176, 204);
+        levelAlarm.draw(fontRenderer, guiLeft, guiTop + MACHINE_HEIGHT, x, y);
+        blit(ATLAS, 0, 0, 0, 0, 176, MACHINE_HEIGHT);
         drawTank(machine.tank);
         for (int i = 0; i < PORT_X.length; i++) {
             blit(ATLAS, PORT_X[i], PORT_Y[i], 194 + 16 * machine.portMode(i), 0, 16, 16);
@@ -123,6 +136,7 @@ public final class IndustrialTankGui extends GuiContainer {
                 blit(ATLAS, PORT_X[i], PORT_Y[i], 242, 0, 14, 16);
             }
         }
+        blit(ATLAS, 104, 80, machine.autoInput ? 212 : 194, 130, 18, 18);
         blit(ATLAS, 126, 80, machine.autoOutput ? 212 : 194, 36, 18, 18);
         blit(ATLAS, 148, 80, 194 + 18 * machine.redstoneMode(), 56, 18, 18);
     }

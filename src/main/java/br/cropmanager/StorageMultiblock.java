@@ -7,10 +7,10 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.common.capabilities.Capability;
 
 /**
- * Shared contract for EU-free 3x5x3 storage multiblock controllers exposed via {@link StorageCasingTile}.
+ * Shared contract for EU-free 3xHx3 storage multiblock controllers exposed via {@link StorageCasingTile}.
  */
 interface StorageMultiblock {
-    /** @return {@code true} when the 3x5x3 shell is currently valid and formed. */
+    /** @return {@code true} when the 3xHx3 shell is currently valid and formed. */
     boolean isFormed();
 
     /** @return {@code true} if {@code casingPos} belongs to this controller's formed shell. */

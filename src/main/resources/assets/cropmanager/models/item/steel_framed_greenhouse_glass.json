@@ -1,0 +1,6 @@
+{
+  "parent": "block/cube_all",
+  "textures": {
+    "all": "cropmanager:blocks/steel_framed_greenhouse_glass_0"
+  }
+}

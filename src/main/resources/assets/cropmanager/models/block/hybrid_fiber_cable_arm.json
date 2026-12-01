@@ -1,0 +1,19 @@
+{
+  "textures": {
+    "particle": "cropmanager:blocks/hybrid_fiber_cable",
+    "cable": "cropmanager:blocks/hybrid_fiber_cable"
+  },
+  "elements": [
+    {
+      "from": [5, 5, 0],
+      "to": [11, 11, 5],
+      "faces": {
+        "down": { "texture": "#cable", "uv": [0, 5, 5, 11], "rotation": 90 },
+        "up": { "texture": "#cable", "uv": [0, 5, 5, 11], "rotation": 90 },
+        "north": { "texture": "#cable", "uv": [5, 5, 11, 11], "cullface": "north" },
+        "west": { "texture": "#cable", "uv": [0, 5, 5, 11] },
+        "east": { "texture": "#cable", "uv": [0, 5, 5, 11] }
+      }
+    }
+  ]
+}

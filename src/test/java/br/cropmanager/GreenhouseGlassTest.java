@@ -125,11 +125,77 @@ public final class GreenhouseGlassTest {
     }
 
     @Test public void hidesInternalFacesBetweenAdjacentGreenhousePanes() {
-        GreenhouseGlassBlock block = CropManager.GREENHOUSE_GLASS;
-        IBlockState state = block.getDefaultState();
-        IBlockAccess access = Mockito.mock(IBlockAccess.class);
-        Mockito.when(access.getBlockState(GLASS_POS.east())).thenReturn(state);
-        assertFalse(block.shouldSideBeRendered(state, access, GLASS_POS, EnumFacing.EAST));
+        for (GreenhouseGlassBlock block : CropManager.GREENHOUSE_GLASSES) {
+            IBlockState state = block.getDefaultState();
+            IBlockAccess access = Mockito.mock(IBlockAccess.class);
+            Mockito.when(access.getBlockState(GLASS_POS.east())).thenReturn(state);
+            assertFalse(block.shouldSideBeRendered(state, access, GLASS_POS, EnumFacing.EAST));
+        }
+    }
+
+    @Test public void variantsEnforceLightBlastResistanceHydroponicDomeAndLanternSupport() throws Exception {
+        assertTrue(GreenhouseGlassBlock.isGreenhouseGlass(CropManager.GREENHOUSE_GLASS));
+        assertTrue(GreenhouseGlassBlock.isGreenhouseGlass(CropManager.TIMBER_GREENHOUSE_GLASS));
+        assertTrue(GreenhouseGlassBlock.isGreenhouseGlass(CropManager.LUMINOUS_GREENHOUSE_GLASS));
+        assertTrue(GreenhouseGlassBlock.isGreenhouseGlass(CropManager.REINFORCED_GREENHOUSE_GLASS));
+        assertFalse(GreenhouseGlassBlock.isGreenhouseGlass(net.minecraft.init.Blocks.GLASS));
+        assertFalse(GreenhouseGlassBlock.isGreenhouseGlass(null));
+
+        assertEquals(15, CropManager.LUMINOUS_GREENHOUSE_GLASS.getLightValue(
+                CropManager.LUMINOUS_GREENHOUSE_GLASS.getDefaultState()));
+        assertEquals(0, CropManager.TIMBER_GREENHOUSE_GLASS.getLightValue(
+                CropManager.TIMBER_GREENHOUSE_GLASS.getDefaultState()));
+        assertTrue("Reinforced Greenhouse Glass must exceed vanilla stone blast resistance",
+                CropManager.REINFORCED_GREENHOUSE_GLASS.getExplosionResistance(null) >= 12.0F);
+
+        // Luminous glass boosts crops even in pitch-dark underground enclosures (light above = 0)
+        World darkWorld = mockWorld(false, 0);
+        TileEntityCrop undergroundCrop = crop(1, 30, mockCard(4));
+        Mockito.when(darkWorld.getTileEntity(GLASS_POS.down())).thenReturn(undergroundCrop);
+        CropManager.TIMBER_GREENHOUSE_GLASS.randomTick(darkWorld, GLASS_POS,
+                CropManager.TIMBER_GREENHOUSE_GLASS.getDefaultState(), new Random(10L));
+        CropManager.REINFORCED_GREENHOUSE_GLASS.randomTick(darkWorld, GLASS_POS,
+                CropManager.REINFORCED_GREENHOUSE_GLASS.getDefaultState(), new Random(11L));
+        Mockito.verify(undergroundCrop, Mockito.never()).setGrowthPoints(Mockito.anyInt());
+
+        CropManager.LUMINOUS_GREENHOUSE_GLASS.randomTick(darkWorld, GLASS_POS,
+                CropManager.LUMINOUS_GREENHOUSE_GLASS.getDefaultState(), new Random(12L));
+        Mockito.verify(undergroundCrop).setGrowthPoints(50);
+
+        // Mixed-variant 3x3 dome satisfies Hydroponic Chamber structure + dome bonus + lantern mounting
+        World chamberWorld = Mockito.mock(World.class);
+        Field remoteField = World.class.getDeclaredField("isRemote");
+        remoteField.setAccessible(true);
+        remoteField.set(chamberWorld, false);
+        Mockito.when(chamberWorld.getHeight()).thenReturn(256);
+        Mockito.when(chamberWorld.isBlockLoaded(Mockito.any(BlockPos.class), Mockito.eq(false))).thenReturn(true);
+        BlockPos chamberPos = new BlockPos(20, 64, 20);
+        Mockito.when(chamberWorld.getBlockState(Mockito.any(BlockPos.class))).thenAnswer(inv -> {
+            BlockPos p = inv.getArgument(0);
+            if (p.equals(chamberPos.down())) return net.minecraft.init.Blocks.FARMLAND.getDefaultState();
+            if (p.getY() == chamberPos.getY() + 1
+                    && Math.abs(p.getX() - chamberPos.getX()) <= 1
+                    && Math.abs(p.getZ() - chamberPos.getZ()) <= 1) {
+                int idx = Math.abs(p.getX() + p.getZ()) % CropManager.GREENHOUSE_GLASSES.length;
+                return CropManager.GREENHOUSE_GLASSES[idx].getDefaultState();
+            }
+            return net.minecraft.init.Blocks.AIR.getDefaultState();
+        });
+        HydroponicChamberTile chamber = new HydroponicChamberTile();
+        chamber.setWorld(chamberWorld);
+        chamber.setPos(chamberPos);
+        chamber.refreshStructure(mockCard(4));
+        assertTrue("Any Greenhouse Glass variant directly above must satisfy hasGlass", chamber.hasGlass);
+        assertTrue("Mixed Greenhouse Glass variants must form a valid 3x3 dome", chamber.domeBonus);
+
+        for (GreenhouseGlassBlock variant : CropManager.GREENHOUSE_GLASSES) {
+            World lampWorld = Mockito.mock(World.class);
+            Mockito.when(lampWorld.isBlockLoaded(Mockito.any(BlockPos.class), Mockito.eq(false))).thenReturn(true);
+            Mockito.when(lampWorld.getBlockState(GLASS_POS.down())).thenReturn(net.minecraft.init.Blocks.AIR.getDefaultState());
+            Mockito.when(lampWorld.getBlockState(GLASS_POS)).thenReturn(variant.getDefaultState());
+            assertTrue("Lantern must mount under " + variant.getRegistryName(),
+                    CropManager.GLASS_LAMP.canPlaceBlockOnSide(lampWorld, GLASS_POS.down(), EnumFacing.DOWN));
+        }
     }
 
     private static CropCard mockCard(int maxSize) {

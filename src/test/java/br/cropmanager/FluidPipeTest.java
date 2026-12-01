@@ -54,6 +54,53 @@ public final class FluidPipeTest {
     }
 
     @Test
+    public void allSixFaceLayoutsJoinSmoothlyExceptAtFittings() throws Exception {
+        Map<BlockPos, TileEntity> tiles = new HashMap<>();
+        World world = mockWorld(tiles, false);
+        BlockPos pos = new BlockPos(0, 64, 0);
+        for (int mask = 0; mask < 64; mask++) {
+            tiles.clear();
+            tiles.put(pos, new FluidPipeTile());
+            java.util.Set<EnumFacing.Axis> axes = java.util.EnumSet.noneOf(EnumFacing.Axis.class);
+            for (EnumFacing side : EnumFacing.VALUES) {
+                if ((mask & (1 << side.getIndex())) != 0) {
+                    tiles.put(pos.offset(side), new FluidPipeTile(FluidPipeBlock.Kind.ADVANCED));
+                    axes.add(side.getAxis());
+                }
+            }
+            IBlockState actual = CropManager.FLUID_PIPE.getActualState(CropManager.FLUID_PIPE.getDefaultState(), world, pos);
+            for (EnumFacing side : EnumFacing.VALUES) {
+                FluidPipeBlock.Join expected = FluidPipeBlock.Join.NONE;
+                if (tiles.containsKey(pos.offset(side))) {
+                    expected = axes.size() > 1 ? FluidPipeBlock.Join.COLLAR : FluidPipeBlock.Join.PLAIN;
+                }
+                assertEquals("mask " + mask + " " + side, expected, FluidPipeBlock.join(actual, side));
+            }
+        }
+    }
+
+    @Test
+    public void adjacentBendsShareOneCollarAndFaceLocksRemoveIt() throws Exception {
+        Map<BlockPos, TileEntity> tiles = new HashMap<>();
+        World world = mockWorld(tiles, false);
+        BlockPos left = new BlockPos(15, 64, 0);
+        BlockPos right = left.east();
+        FluidPipeTile rightPipe = new FluidPipeTile(FluidPipeBlock.Kind.CHECK);
+        tiles.put(left, new FluidPipeTile());
+        tiles.put(right, rightPipe);
+        tiles.put(left.up(), new FluidPipeTile());
+        tiles.put(right.north(), new FluidPipeTile());
+        IBlockState line = CropManager.FLUID_PIPE.getDefaultState();
+        IBlockState check = CropManager.FLUID_PIPE_CHECK.getDefaultState().withProperty(FluidPipeBlock.FACING, EnumFacing.WEST);
+        assertEquals(FluidPipeBlock.Join.COLLAR, FluidPipeBlock.join(line.getActualState(world, left), EnumFacing.EAST));
+        assertEquals(FluidPipeBlock.Join.PLAIN, FluidPipeBlock.join(check.getActualState(world, right), EnumFacing.WEST));
+        rightPipe.toggleDisconnected(EnumFacing.WEST);
+        assertEquals(FluidPipeBlock.Join.NONE, FluidPipeBlock.join(line.getActualState(world, left), EnumFacing.EAST));
+        assertEquals(FluidPipeBlock.Join.NONE, FluidPipeBlock.join(check.getActualState(world, right), EnumFacing.WEST));
+        assertEquals(EnumFacing.WEST, check.getActualState(world, right).getValue(FluidPipeBlock.FACING));
+    }
+
+    @Test
     public void transfersFromSourceToConsumerAndEqualizesWithoutPingPongLoop() throws Exception {
         Map<BlockPos, TileEntity> tiles = new HashMap<>();
         World world = mockWorld(tiles, false);
@@ -77,10 +124,12 @@ public final class FluidPipeTest {
         tiles.put(p1Pos, p1);
         tiles.put(p2Pos, p2);
 
-        // Pulse interval = 5 ticks -> transfers 250 mB on 5th tick
+        // Pulse interval = 5 ticks -> transfers fluidPipeTransferMb on 5th tick
+        int pulse = ManagerConfig.fluidPipeTransferMb;
+        srcTank.setFluid(new FluidStack(FluidRegistry.WATER, pulse * 2));
         for (int t = 0; t < 5; t++) p1.update();
-        assertEquals(750, srcTank.getFluidAmount());
-        assertEquals(250, dstTank.getFluidAmount());
+        assertEquals(pulse, srcTank.getFluidAmount());
+        assertEquals(pulse, dstTank.getFluidAmount());
 
         // Bidirectional tanks equalize safely without oscillating forever
         srcTank.setCanFill(true);
@@ -145,7 +194,7 @@ public final class FluidPipeTest {
         corrupt.setInteger("Cooldown", -50);
         FluidPipeTile loaded = new FluidPipeTile();
         loaded.readFromNBT(corrupt);
-        assertEquals(FluidPipeBlock.Kind.ROUTER, loaded.kind);
+        assertEquals(FluidPipeBlock.Kind.CHECK, loaded.kind);
         assertEquals(EnumFacing.NORTH, loaded.outputSide);
         assertEquals(0, loaded.cooldown);
 
@@ -167,7 +216,7 @@ public final class FluidPipeTest {
         tiles.put(pos.north(), tankTile(new FluidTank(1000)));
         AxisAlignedBB box = CropManager.FLUID_PIPE.getBoundingBox(CropManager.FLUID_PIPE.getDefaultState(), world, pos);
         assertEquals(0.0, box.minZ, 1e-6);
-        assertEquals(0.6875, box.maxZ, 1e-6);
+        assertEquals(0.75, box.maxZ, 1e-6);
     }
 
     @Test
@@ -228,10 +277,12 @@ public final class FluidPipeTest {
         reentrantDst.setCanDrain(false);
         tiles.put(p00.west(), tankTile(src));
         tiles.put(p11.east(), tankTile(reentrantDst));
+        int pulse = ManagerConfig.fluidPipeTransferMb;
+        src.setFluid(new FluidStack(FluidRegistry.WATER, pulse * 2));
         for (int t = 0; t < 5; t++) ring[0].update();
         assertEquals(0, reentrantFillResult.get());
-        assertEquals(750, src.getFluidAmount());
-        assertEquals(250, reentrantDst.getFluidAmount());
+        assertEquals(pulse, src.getFluidAmount());
+        assertEquals(pulse, reentrantDst.getFluidAmount());
     }
 
     @Test
@@ -346,33 +397,35 @@ public final class FluidPipeTest {
                 restrictorBlock.getDefaultState().withProperty(FluidPipeBlock.POWERED, true), 3);
         Mockito.when(world.getBlockState(rPos)).thenReturn(
                 restrictorBlock.getDefaultState().withProperty(FluidPipeBlock.POWERED, true));
+        int pulse = ManagerConfig.fluidPipeTransferMb;
+        src.setFluid(new FluidStack(FluidRegistry.WATER, pulse * 2));
         for (int t = 0; t < 5; t++) restrictor.update();
-        assertEquals(750, src.getFluidAmount());
-        assertEquals(250, dst.getFluidAmount());
+        assertEquals(pulse, src.getFluidAmount());
+        assertEquals(pulse, dst.getFluidAmount());
 
-        // Router with outputSide = EAST refuses input from EAST and pushes only to EAST (even when dst > src)
-        BlockPos routerPos = new BlockPos(10, 64, 10);
-        FluidPipeBlock routerBlock = FluidPipeBlock.router();
-        IBlockState routerState = routerBlock.getDefaultState().withProperty(FluidPipeBlock.FACING, EnumFacing.EAST);
-        FluidPipeTile router = attach(new FluidPipeTile(FluidPipeBlock.Kind.ROUTER), world, routerPos, routerState);
-        tiles.put(routerPos, router);
+        // Check Valve with outputSide = EAST refuses input from EAST and pushes only to EAST (even when dst > src)
+        BlockPos checkPos = new BlockPos(10, 64, 10);
+        FluidPipeBlock checkBlock = FluidPipeBlock.check();
+        IBlockState checkState = checkBlock.getDefaultState().withProperty(FluidPipeBlock.FACING, EnumFacing.EAST);
+        FluidPipeTile checkValve = attach(new FluidPipeTile(FluidPipeBlock.Kind.CHECK), world, checkPos, checkState);
+        tiles.put(checkPos, checkValve);
 
-        assertFalse(router.allowsInputFrom(EnumFacing.EAST));
-        assertTrue(router.allowsInputFrom(EnumFacing.WEST));
+        assertFalse(checkValve.allowsInputFrom(EnumFacing.EAST));
+        assertTrue(checkValve.allowsInputFrom(EnumFacing.WEST));
         FluidTank rSrc = new FluidTank(4000);
         rSrc.setFluid(new FluidStack(FluidRegistry.WATER, 500));
         FluidTank rEastDst = new FluidTank(4000);
         rEastDst.setFluid(new FluidStack(FluidRegistry.WATER, 600));
         FluidTank rSouthDst = new FluidTank(4000);
         rSouthDst.setCanDrain(false);
-        tiles.put(routerPos.west(), tankTile(rSrc));
-        tiles.put(routerPos.east(), tankTile(rEastDst));
-        tiles.put(routerPos.south(), tankTile(rSouthDst));
+        tiles.put(checkPos.west(), tankTile(rSrc));
+        tiles.put(checkPos.east(), tankTile(rEastDst));
+        tiles.put(checkPos.south(), tankTile(rSouthDst));
 
-        for (int t = 0; t < 5; t++) router.update();
-        assertEquals(250, rSrc.getFluidAmount());
-        assertEquals(850, rEastDst.getFluidAmount());
-        assertEquals("Router must not push to non-output faces", 0, rSouthDst.getFluidAmount());
+        for (int t = 0; t < 5; t++) checkValve.update();
+        assertEquals(0, rSrc.getFluidAmount());
+        assertEquals(1100, rEastDst.getFluidAmount());
+        assertEquals("Check valve must not push to non-output faces", 0, rSouthDst.getFluidAmount());
     }
 
     @Test
@@ -438,18 +491,19 @@ public final class FluidPipeTest {
         tankTiles.put(outPipePos, outPipe);
         tankStates.put(outPipePos, CropManager.FLUID_PIPE.getDefaultState());
 
-        // Unpowered: OUTPUT pipe cannot drain tank, while INPUT pipe fills 250 mB
+        int pulse = ManagerConfig.fluidPipeTransferMb;
+        // Unpowered: OUTPUT pipe cannot drain tank, while INPUT pipe fills one pulse
         for (int t = 0; t < 5; t++) {
             outPipe.update();
             inPipe.update();
         }
         assertEquals(0, outDst.getFluidAmount());
-        assertEquals(5250, tankCtrl.tank.getFluidAmount());
+        assertEquals(5000 + pulse, tankCtrl.tank.getFluidAmount());
 
-        // Powered: OUTPUT pipe drains 250 mB per 5-tick pulse
+        // Powered: OUTPUT pipe drains one pulse per 5-tick cycle
         tankPowered[0] = true;
         for (int t = 0; t < 5; t++) outPipe.update();
-        assertEquals(250, outDst.getFluidAmount());
+        assertEquals(pulse, outDst.getFluidAmount());
         assertEquals(5000, tankCtrl.tank.getFluidAmount());
 
         // 2. AgriculturalReservoir RESERVE (25%, 50%, 75%) stops OUTPUT pipe at 8000 / 16000 / 24000 mB while INPUT pipe stays open
@@ -522,8 +576,111 @@ public final class FluidPipeTest {
 
             // INPUT pipe remains unrestricted even at reserve threshold
             for (int t = 0; t < 5; t++) resInPipe.update();
-            assertEquals(expectedReserves[step - 1] + 250, resCtrl.water.getFluidAmount());
+            assertEquals(expectedReserves[step - 1] + pulse, resCtrl.water.getFluidAmount());
         }
+    }
+
+    @Test
+    public void valveInvertRouterPerFluidAdvancedFourChannelOverflowCheckAndWrenchLockWork() throws Exception {
+        Map<BlockPos, TileEntity> tiles = new HashMap<>();
+        World world = mockWorld(tiles, false);
+
+        // 1. Valve normal & inverted redstone modes
+        BlockPos vPos = new BlockPos(0, 64, 0);
+        FluidPipeTile valve = attach(new FluidPipeTile(FluidPipeBlock.Kind.RESTRICTOR), world, vPos, CropManager.FLUID_PIPE_VALVE.getDefaultState());
+        tiles.put(vPos, valve);
+        Mockito.when(world.isBlockPowered(vPos)).thenReturn(false);
+        assertFalse(valve.isOpen());
+        valve.valveInverted = true;
+        assertTrue(valve.isOpen());
+        Mockito.when(world.isBlockPowered(vPos)).thenReturn(true);
+        assertFalse(valve.isOpen());
+
+        // 2. Wrench face disconnect lock blocks connection & capability on that side
+        BlockPos aPos = new BlockPos(5, 64, 0);
+        BlockPos bPos = new BlockPos(6, 64, 0);
+        FluidPipeTile pipeA = attach(new FluidPipeTile(FluidPipeBlock.Kind.PIPE), world, aPos, CropManager.FLUID_PIPE.getDefaultState());
+        FluidPipeTile pipeB = attach(new FluidPipeTile(FluidPipeBlock.Kind.PIPE), world, bPos, CropManager.FLUID_PIPE.getDefaultState());
+        tiles.put(aPos, pipeA);
+        tiles.put(bPos, pipeB);
+        assertTrue(FluidPipeBlock.canConnectFluid(world, aPos, EnumFacing.EAST));
+        assertTrue(pipeA.toggleDisconnected(EnumFacing.EAST));
+        assertFalse(FluidPipeBlock.canConnectFluid(world, aPos, EnumFacing.EAST));
+        assertFalse(pipeA.hasCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, EnumFacing.EAST));
+        assertTrue(pipeA.hasCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, EnumFacing.WEST));
+
+        // 3. Router per-fluid filtering routes Water to EAST and Lava to WEST
+        BlockPos rPos = new BlockPos(10, 64, 0);
+        FluidPipeTile router = attach(new FluidPipeTile(FluidPipeBlock.Kind.ROUTER), world, rPos, CropManager.FLUID_PIPE_ROUTER.getDefaultState());
+        router.setRouterFilter(EnumFacing.EAST, new FluidStack(FluidRegistry.WATER, 1));
+        router.setRouterFilter(EnumFacing.WEST, new FluidStack(FluidRegistry.LAVA, 1));
+        FluidTank eastTank = new FluidTank(4000);
+        FluidTank westTank = new FluidTank(4000);
+        tiles.put(rPos, router);
+        tiles.put(rPos.east(), tankTile(eastTank));
+        tiles.put(rPos.west(), tankTile(westTank));
+        IFluidHandler rIn = router.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, EnumFacing.UP);
+        assertEquals(500, rIn.fill(new FluidStack(FluidRegistry.WATER, 500), true));
+        assertEquals(300, rIn.fill(new FluidStack(FluidRegistry.LAVA, 300), true));
+        assertEquals(500, eastTank.getFluidAmount());
+        assertEquals(300, westTank.getFluidAmount());
+
+        // 4. Advanced Fluid Pipe transfers multiple distinct fluids in parallel at 4x rate
+        BlockPos advPos = new BlockPos(20, 64, 0);
+        FluidPipeTile adv = attach(new FluidPipeTile(FluidPipeBlock.Kind.ADVANCED), world, advPos, CropManager.ADVANCED_FLUID_PIPE.getDefaultState());
+        FluidTank srcWater = new FluidTank(new FluidStack(FluidRegistry.WATER, 5000), 5000);
+        srcWater.setCanFill(false);
+        FluidTank srcLava = new FluidTank(new FluidStack(FluidRegistry.LAVA, 5000), 5000);
+        srcLava.setCanFill(false);
+        FluidTank dstWater = new FluidTank(5000) {
+            @Override public boolean canFillFluidType(FluidStack f) { return f != null && f.getFluid() == FluidRegistry.WATER; }
+        };
+        dstWater.setCanDrain(false);
+        FluidTank dstLava = new FluidTank(5000) {
+            @Override public boolean canFillFluidType(FluidStack f) { return f != null && f.getFluid() == FluidRegistry.LAVA; }
+        };
+        dstLava.setCanDrain(false);
+        tiles.put(advPos, adv);
+        tiles.put(advPos.north(), tankTile(srcWater));
+        tiles.put(advPos.south(), tankTile(srcLava));
+        tiles.put(advPos.east(), tankTile(dstWater));
+        tiles.put(advPos.west(), tankTile(dstLava));
+        for (int t = 0; t < 5; t++) adv.update();
+        int expectedAdv = ManagerConfig.fluidPipeTransferMb * FluidPipeTile.ADVANCED_CHANNELS;
+        assertEquals(expectedAdv, dstWater.getFluidAmount());
+        assertEquals(expectedAdv, dstLava.getFluidAmount());
+
+        // 5. Overflow pipe voids ONLY excess when normal tanks are full
+        BlockPos ovPipePos = new BlockPos(30, 64, 0);
+        BlockPos ovDrainPos = new BlockPos(31, 64, 0);
+        FluidPipeTile ovPipe = attach(new FluidPipeTile(FluidPipeBlock.Kind.PIPE), world, ovPipePos, CropManager.FLUID_PIPE.getDefaultState());
+        FluidPipeTile ovDrain = attach(new FluidPipeTile(FluidPipeBlock.Kind.OVERFLOW), world, ovDrainPos, CropManager.FLUID_PIPE_OVERFLOW.getDefaultState());
+        FluidTank smallTank = new FluidTank(100);
+        tiles.put(ovPipePos, ovPipe);
+        tiles.put(ovDrainPos, ovDrain);
+        tiles.put(ovPipePos.west(), tankTile(smallTank));
+        IFluidHandler ovIn = ovPipe.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, EnumFacing.UP);
+        assertEquals(250, ovIn.fill(new FluidStack(FluidRegistry.WATER, 250), true));
+        assertEquals(100, smallTank.getFluidAmount()); // 100 saved, 150 excess voided
+
+        // 6. Check Valve allows one-way only and blocks reverse input
+        BlockPos chkPos = new BlockPos(40, 64, 0);
+        FluidPipeTile check = attach(new FluidPipeTile(FluidPipeBlock.Kind.CHECK), world, chkPos,
+                CropManager.FLUID_PIPE_CHECK.getDefaultState().withProperty(FluidPipeBlock.FACING, EnumFacing.EAST));
+        tiles.put(chkPos, check);
+        assertFalse(check.allowsInputFrom(EnumFacing.EAST));
+        assertTrue(check.allowsInputFrom(EnumFacing.WEST));
+
+        // 7. NBT round-trip preserves disconnectedMask, valveInverted, and routerFilters
+        NBTTagCompound saved = router.writeToNBT(new NBTTagCompound());
+        saved.setInteger("DisconnectedMask", 1 << EnumFacing.NORTH.getIndex());
+        saved.setBoolean("ValveInverted", true);
+        FluidPipeTile restored = new FluidPipeTile();
+        restored.readFromNBT(saved);
+        assertTrue(restored.isDisconnected(EnumFacing.NORTH));
+        assertTrue(restored.valveInverted);
+        assertNotNull(restored.routerFilter(EnumFacing.EAST));
+        assertEquals(FluidRegistry.WATER, restored.routerFilter(EnumFacing.EAST).getFluid());
     }
 
     static World mockWorld(Map<BlockPos, TileEntity> tiles, boolean remote) throws Exception {

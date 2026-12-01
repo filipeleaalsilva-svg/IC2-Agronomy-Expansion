@@ -25,9 +25,9 @@ public final class AgriculturalSiloContainer extends Container {
 
     public AgriculturalSiloContainer(InventoryPlayer player, AgriculturalSiloTile machine) {
         this.machine = machine;
-        addSlotToContainer(new DepositSlot(virtualBacking, 0, 9, 21));
-        addSlotToContainer(new WithdrawSlot(virtualBacking, 1, 9, 57));
-        addSlotToContainer(new SlotItemHandler(machine.upgrades, 0, 148, 21) {
+        addSlotToContainer(new DepositSlot(virtualBacking, 0, 12, 85));
+        addSlotToContainer(new WithdrawSlot(virtualBacking, 1, 34, 85));
+        addSlotToContainer(new SlotItemHandler(machine.upgrades, 0, 114, 85) {
             @Override
             public boolean isItemValid(ItemStack stack) {
                 return machine.upgrades.isItemValid(0, stack);

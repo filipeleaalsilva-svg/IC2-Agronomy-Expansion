@@ -59,6 +59,28 @@ public final class ManualComposterTest {
     }
 
     @Test
+    public void weedAndWeedSeedFillManualComposterAtTwoToOneRatio() {
+        ManualComposterTile tile = new ManualComposterTile();
+        World serverWorld = Mockito.mock(World.class);
+        tile.setWorld(serverWorld);
+        tile.duration = 10;
+
+        // 4 Weed Seeds count as 8 organic points -> produces 2 Organic Compost (2:1 ratio)
+        for (int i = 0; i < 4; i++) {
+            assertTrue("Should accept weed_seed #" + i, tile.addOrganic(new ItemStack(CropManager.WEED_SEED)));
+        }
+        assertEquals(8, tile.itemCount());
+        assertTrue(tile.isFermenting());
+        assertFalse("Full composter must not accept more weed seeds", tile.addOrganic(new ItemStack(CropManager.WEED_SEED)));
+
+        for (int t = 0; t < 10; t++) tile.update();
+        assertTrue(tile.isReady());
+        ItemStack out = tile.collectCompost();
+        assertEquals(CropManager.ORGANIC_COMPOST, out.getItem());
+        assertEquals(2, out.getCount());
+    }
+
+    @Test
     public void persistsProgressHydrationAndReadyStateInNbt() {
         ManualComposterTile original = new ManualComposterTile();
         original.duration = 400;

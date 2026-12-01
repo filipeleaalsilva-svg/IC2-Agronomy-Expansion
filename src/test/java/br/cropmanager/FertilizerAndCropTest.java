@@ -41,6 +41,9 @@ public final class FertilizerAndCropTest {
         assertTrue(ManagerTile.isFertilizer(new ItemStack(CropManager.CATALYTIC_FERTILIZER)));
         assertTrue(ComposterTile.organic(new ItemStack(CropManager.BIO_FIBER)));
         assertTrue(ComposterTile.organic(new ItemStack(CropManager.NITRO_ESSENCE)));
+        assertTrue(ComposterTile.organic(new ItemStack(CropManager.WEED_SEED)));
+        assertEquals(2, ComposterTile.requiredItemsFor(new ItemStack(CropManager.WEED_SEED)));
+        assertEquals(4, ComposterTile.requiredItemsFor(new ItemStack(CropManager.BIO_FIBER)));
     }
 
     @Test
@@ -132,13 +135,31 @@ public final class FertilizerAndCropTest {
 
     @Test
     public void allCustomCropsExposeExpectedMetadataAndFourTextures() {
-        assertEquals(15, CropRegistry.ALL.size());
+        assertEquals(18, CropRegistry.ALL.size());
         for (BaseCropCard card : CropRegistry.ALL) {
             assertEquals(CropManager.ID, card.getOwner());
             assertEquals(4, card.getMaxSize());
             assertEquals(4, card.getTexturesLocation().size());
             assertEquals("cropmanager.crop." + card.getId(), card.getUnlocalizedName());
         }
+    }
+
+    @Test
+    public void weedCropGrowsWithoutCatalystAndHarvestsTwoWeedUnits() {
+        NBTTagCompound custom = new NBTTagCompound();
+        BaseCropCard weedCrop = CropRegistry.WEED_CROP;
+        assertFalse(weedCrop.requiresCatalyst());
+        assertEquals(2, weedCrop.getSizeAfterHarvest(fakeCrop(weedCrop, 4, 100, 100, 12, custom)));
+        assertFalse(weedCrop.canGrow(fakeCrop(weedCrop, 1, 100, 100, 8, custom)));
+        assertTrue(weedCrop.canGrow(fakeCrop(weedCrop, 1, 100, 100, 9, custom)));
+        assertTrue(weedCrop.canGrow(fakeCrop(weedCrop, 3, 100, 100, 12, custom)));
+        assertFalse(weedCrop.canGrow(fakeCrop(weedCrop, 4, 100, 100, 12, custom)));
+        assertFalse(weedCrop.canBeHarvested(fakeCrop(weedCrop, 3, 100, 100, 12, custom)));
+        ICropTile mature = fakeCrop(weedCrop, 4, 100, 100, 12, custom);
+        assertTrue(weedCrop.canBeHarvested(mature));
+        ItemStack gain = weedCrop.getGain(mature);
+        assertFalse(gain.isEmpty());
+        assertEquals(2, gain.getCount());
     }
 
     @Test
@@ -179,8 +200,8 @@ public final class FertilizerAndCropTest {
     }
 
     @Test
-    public void databaseShowsTheHarvestPreviewForEveryCustomCrop() {
-        for (BaseCropCard card : CropRegistry.ALL) {
+    public void databaseShowsTheHarvestPreviewForEveryAvailableCustomCrop() {
+        for (BaseCropCard card : CropRegistry.available()) {
             ItemStack expected = card.previewGain();
             ProductionInformation production = ProductionInformation.query(card);
             assertFalse(card.getId(), expected.isEmpty());

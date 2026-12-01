@@ -65,6 +65,28 @@ public final class AgriculturalReservoirBlock extends Block {
     }
 
     @Override public boolean isOpaqueCube(IBlockState state) { return false; }
+    @Override
+    public boolean canProvidePower(IBlockState state) {
+        return true;
+    }
+
+    @Override
+    public boolean canConnectRedstone(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
+        return side == state.getValue(FACING).getOpposite();
+    }
+
+    @Override
+    public boolean shouldCheckWeakPower(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
+        return false;
+    }
+
+    @Override
+    public int getWeakPower(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
+        if (side != state.getValue(FACING).getOpposite()) return 0;
+        TileEntity tile = world.getTileEntity(pos);
+        return tile instanceof AgriculturalReservoirTile ? ((AgriculturalReservoirTile) tile).levelAlarmSignal() : 0;
+    }
+
     @Override public boolean isFullCube(IBlockState state) { return true; }
     @SideOnly(Side.CLIENT) @Override public BlockRenderLayer getRenderLayer() { return BlockRenderLayer.CUTOUT_MIPPED; }
 

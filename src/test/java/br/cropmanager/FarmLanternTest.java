@@ -53,8 +53,10 @@ public class FarmLanternTest {
         when(world.isBlockLoaded(any(BlockPos.class), eq(false))).thenReturn(true);
         when(world.getBlockState(pos)).thenReturn(Blocks.AIR.getDefaultState());
         when(world.getBlockState(pos.up())).thenReturn(CropManager.GREENHOUSE_GLASS.getDefaultState());
-        when(world.getBlockState(pos.north())).thenReturn(CropManager.GREENHOUSE_FRAME.getDefaultState());
         assertTrue(CropManager.GLASS_LAMP.canPlaceBlockOnSide(world, pos, EnumFacing.DOWN));
-        assertTrue(CropManager.WOODEN_SCONCE.canPlaceBlockOnSide(world, pos, EnumFacing.SOUTH));
+        for (DecorativeBlock frame : CropManager.GREENHOUSE_FRAMES) {
+            when(world.getBlockState(pos.north())).thenReturn(frame.getDefaultState());
+            assertTrue(CropManager.WOODEN_SCONCE.canPlaceBlockOnSide(world, pos, EnumFacing.SOUTH));
+        }
     }
 }

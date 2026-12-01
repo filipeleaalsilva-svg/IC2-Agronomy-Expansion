@@ -40,6 +40,7 @@ public class ManagerTile extends FarmTile implements ITickable, IUpgradableBlock
     public static final int OUTPUT_START = 3, OUTPUT_END = 18, UPGRADE_START = 18, UPGRADE_END = 22;
     public static final int WATER_IN = 22, WEED_IN = 23, WATER_OUT = 24, WEED_OUT = 25;
     public static final int NO_ENERGY = 1, NO_FERTILIZER = 2, NO_WATER = 4, NO_WEED = 8, NO_SPACE = 16;
+    public static final int BASIC_RADIUS = 4, BASIC_LAYERS = 7;
     private static final Set<UpgradableProperty> PROPERTIES = EnumSet.of(UpgradableProperty.Processing,
             UpgradableProperty.EnergyStorage, UpgradableProperty.Transformer);
 
@@ -55,6 +56,10 @@ public class ManagerTile extends FarmTile implements ITickable, IUpgradableBlock
     public ManagerTile() { this(false); }
     protected ManagerTile(boolean advanced) {
         this.advanced = advanced;
+        if (!advanced) {
+            radius = BASIC_RADIUS;
+            layers = BASIC_LAYERS;
+        }
         water.setCapacity(configuredTankCapacity()); weed.setCapacity(configuredTankCapacity());
         energy.setCapacity(baseEnergyCapacity()); energy.setSinkTier(baseSinkTier());
     }
@@ -156,10 +161,6 @@ public class ManagerTile extends FarmTile implements ITickable, IUpgradableBlock
 
     @Override public void onLoad() {
         if (!world.isRemote) {
-            if (!advanced) {
-                LegacyMigration.request(this);
-                return;
-            }
             recalculateUpgrades(); energy.onLoad();
         }
     }
@@ -336,6 +337,13 @@ public class ManagerTile extends FarmTile implements ITickable, IUpgradableBlock
 
     public void settings(int newRadius, int newLayers, int newFunctions, int newOffsetX, int newOffsetY, int newOffsetZ) {
         newFunctions = (newFunctions & 1) | 14;
+        if (!advanced) {
+            newRadius = BASIC_RADIUS;
+            newLayers = BASIC_LAYERS;
+            newOffsetX = 0;
+            newOffsetY = 0;
+            newOffsetZ = 0;
+        }
         if (!ScanLogic.validSettings(newRadius, newLayers, newFunctions, ManagerConfig.maxRadius)) return;
         if (!ScanLogic.validOffsets(newOffsetX, newOffsetY, newOffsetZ)) return;
         if (radius != newRadius || layers != newLayers
@@ -403,12 +411,20 @@ public class ManagerTile extends FarmTile implements ITickable, IUpgradableBlock
                 ? Math.max(0, Math.min(energy.getCapacity(), savedEnergy)) : 0);
         water.readFromNBT(tag.getCompoundTag("Water")); weed.readFromNBT(tag.getCompoundTag("Weed"));
         resizeTank(water, configuredTankCapacity()); resizeTank(weed, configuredTankCapacity());
-        radius = MathHelper.clamp(tag.getInteger("Radius"), 1, ManagerConfig.maxRadius);
-        layers = tag.getInteger("Layers") & 7; if (layers == 0) layers = ManagerConfig.defaultLayers;
+        if (advanced) {
+            radius = MathHelper.clamp(tag.getInteger("Radius"), 1, ManagerConfig.maxRadius);
+            layers = tag.getInteger("Layers") & 7; if (layers == 0) layers = ManagerConfig.defaultLayers;
+            offsetX = MathHelper.clamp(tag.getInteger("OffsetX"), -ScanLogic.MAX_HORIZONTAL_OFFSET, ScanLogic.MAX_HORIZONTAL_OFFSET);
+            offsetY = MathHelper.clamp(tag.getInteger("OffsetY"), -ScanLogic.MAX_VERTICAL_OFFSET, ScanLogic.MAX_VERTICAL_OFFSET);
+            offsetZ = MathHelper.clamp(tag.getInteger("OffsetZ"), -ScanLogic.MAX_HORIZONTAL_OFFSET, ScanLogic.MAX_HORIZONTAL_OFFSET);
+        } else {
+            radius = BASIC_RADIUS;
+            layers = BASIC_LAYERS;
+            offsetX = 0;
+            offsetY = 0;
+            offsetZ = 0;
+        }
         functions = (tag.getInteger("Functions") & 1) | 14;
-        offsetX = MathHelper.clamp(tag.getInteger("OffsetX"), -ScanLogic.MAX_HORIZONTAL_OFFSET, ScanLogic.MAX_HORIZONTAL_OFFSET);
-        offsetY = MathHelper.clamp(tag.getInteger("OffsetY"), -ScanLogic.MAX_VERTICAL_OFFSET, ScanLogic.MAX_VERTICAL_OFFSET);
-        offsetZ = MathHelper.clamp(tag.getInteger("OffsetZ"), -ScanLogic.MAX_HORIZONTAL_OFFSET, ScanLogic.MAX_HORIZONTAL_OFFSET);
         cursor = Math.floorMod(tag.getInteger("Cursor"), ScanLogic.volume(radius, layers));
         progress = tag.getDouble("Progress");
         if (!Double.isFinite(progress)) progress = 0;
@@ -421,7 +437,12 @@ public class ManagerTile extends FarmTile implements ITickable, IUpgradableBlock
             ItemStack s = new ItemStack(entry); s.setCount(entry.getInteger("PendingCount"));
             if (!s.isEmpty()) pending.add(s);
         }
-        if (advanced) resetReport();
+        if (advanced) {
+            counts = new int[6];
+            survey = new CropSurvey();
+            report = new NBTTagCompound();
+            reportTime = -1;
+        }
         upgradesDirty = true;
     }
     public NBTTagCompound guiState() {
@@ -461,6 +482,7 @@ public class ManagerTile extends FarmTile implements ITickable, IUpgradableBlock
         if (action == 200) { enabled = !enabled; markDirty(); return true; }
         if (action == 201) { settings(radius, layers, (functions ^ 1) | 14); return true; }
         if (automation.control(action)) { markDirty(); return true; }
+        if (!advanced && (action >= 210 && action <= 215 || action >= 240 && action <= 245)) return false;
         if (action >= 210 && action <= 214) {
             int control = action < 212 ? action - 210 + 4 : action - 212 + 6;
             int[] next = ManagerSettings.applyControl(control, radius, layers, functions, ManagerConfig.maxRadius);

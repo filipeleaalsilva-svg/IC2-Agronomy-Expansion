@@ -63,7 +63,7 @@ public final class ItemPortableCropDatabase extends Item {
         if (!player.isSneaking()) return EnumActionResult.PASS;
         TileEntity tile = world.getTileEntity(pos);
         if (!(tile instanceof TileCropDatabaseChest)) return EnumActionResult.PASS;
-        if (world.isRemote) return EnumActionResult.SUCCESS;
+        if (world.isRemote) return EnumActionResult.PASS;
         ItemStack held = player.getHeldItem(hand);
         int slot = hand == EnumHand.MAIN_HAND ? player.inventory.currentItem : 40;
         PortableCropInventory portable = PortableCropInventory.open(player, slot);

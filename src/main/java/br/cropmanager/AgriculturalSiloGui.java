@@ -3,6 +3,7 @@ package br.cropmanager;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
@@ -12,11 +13,12 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 
-/** Clean single-tab GUI for the EU-free Agricultural Grain Silo. */
+/** Clean single-tab GUI for the EU-free 3x8x3 Agricultural Grain Silo. */
 public final class AgriculturalSiloGui extends GuiContainer {
     private static final ResourceLocation ATLAS = new ResourceLocation("cropmanager", "textures/gui/agricultural_silo.png");
-    private static final int[] PORT_X = {80, 80, 98, 80, 62, 98};
-    private static final int[] PORT_Y = {56, 20, 56, 38, 38, 38};
+    // EnumFacing order: DOWN(0), UP(1), NORTH(2=back), SOUTH(3=front), WEST(4=left), EAST(5=right)
+    private static final int[] PORT_X = {131, 131, 148, 131, 114, 148};
+    private static final int[] PORT_Y = {57, 23, 57, 40, 40, 40};
     private static final String[] FACES = {"bottom", "top", "back", "front", "left", "right"};
     private static final String[] MODES = {"closed", "input", "output"};
     private static final String[] SIGNALS = {"ignore", "high", "low"};
@@ -42,16 +44,20 @@ public final class AgriculturalSiloGui extends GuiContainer {
 
     @Override
     protected void mouseClicked(int x, int y, int button) throws IOException {
-        if (isPointInRegion(8, 80, 18, 18, x, y) && button <= 1) {
+        if (isPointInRegion(55, 84, 18, 18, x, y) && button <= 1) {
             send(button == 0 ? 2 : 3);
             return;
         }
         if (button == 0) {
-            if (isPointInRegion(126, 80, 18, 18, x, y)) {
+            if (isPointInRegion(113, 57, 18, 18, x, y)) {
+                send(4);
+                return;
+            }
+            if (isPointInRegion(132, 84, 18, 18, x, y)) {
                 send(0);
                 return;
             }
-            if (isPointInRegion(148, 80, 18, 18, x, y)) {
+            if (isPointInRegion(151, 84, 18, 18, x, y)) {
                 send(1);
                 return;
             }
@@ -79,7 +85,7 @@ public final class AgriculturalSiloGui extends GuiContainer {
         int count = machine.getStoredCount();
         int cap = machine.getCapacity();
 
-        if (isPointInRegion(34, 20, 20, 54, x, y)) {
+        if (isPointInRegion(11, 23, 90, 55, x, y)) {
             tip.add(template.isEmpty() ? tr("empty") : template.getDisplayName());
             tip.add(UiNumbers.exact(count) + " / " + UiNumbers.exact(cap));
             if (!template.isEmpty() && template.getMaxStackSize() > 1) {
@@ -87,23 +93,26 @@ public final class AgriculturalSiloGui extends GuiContainer {
                 tip.add(ManagerGui.tr("silo_stacks_tip",
                         Integer.valueOf(count / stackSize), Integer.valueOf(count % stackSize)));
             }
-        } else if (isPointInRegion(8, 80, 18, 18, x, y)) {
+        } else if (isPointInRegion(55, 84, 18, 18, x, y)) {
             tip.add(ManagerGui.tr(machine.isLocked() ? "silo_locked" : "silo_unlocked"));
             if (!template.isEmpty()) tip.add(tr("sample", template.getDisplayName()));
             tip.add(ManagerGui.tr("silo_lock_hint"));
-        } else if (isPointInRegion(8, 20, 18, 18, x, y) && !container.getSlot(0).getHasStack()) {
+        } else if (isPointInRegion(11, 84, 18, 18, x, y) && !container.getSlot(0).getHasStack()) {
             tip.add(ManagerGui.tr("silo_deposit_tip"));
-        } else if (isPointInRegion(8, 56, 18, 18, x, y) && !container.getSlot(1).getHasStack()) {
+        } else if (isPointInRegion(33, 84, 18, 18, x, y) && !container.getSlot(1).getHasStack()) {
             tip.add(ManagerGui.tr("silo_withdraw_tip"));
-        } else if (isPointInRegion(147, 20, 18, 18, x, y) && !container.getSlot(2).getHasStack()) {
+        } else if (isPointInRegion(113, 84, 18, 18, x, y) && !container.getSlot(2).getHasStack()) {
             tip.add(ManagerGui.tr("silo_capacity_tip"));
-        } else if (isPointInRegion(148, 56, 18, 18, x, y)) {
+        } else if (isPointInRegion(77, 84, 24, 18, x, y)) {
             tip.add(ManagerGui.tr("fluid_tank_comparator_tip", Integer.valueOf(machine.comparatorSignal())));
             tip.add(ManagerGui.tr("silo_comparator_desc"));
-        } else if (isPointInRegion(126, 80, 18, 18, x, y)) {
+        } else if (isPointInRegion(113, 57, 18, 18, x, y)) {
+            tip.add(ManagerGui.tr(machine.autoInput ? "fuel_tank_auto_pull_on" : "fuel_tank_auto_pull_off"));
+            tip.add(ManagerGui.tr("silo_auto_pull_desc", Integer.valueOf(ManagerConfig.siloAutoEjectRate)));
+        } else if (isPointInRegion(132, 84, 18, 18, x, y)) {
             tip.add(tr(machine.autoOutput ? "auto_on" : "auto_off"));
             tip.add(ManagerGui.tr("silo_auto_desc", Integer.valueOf(ManagerConfig.siloAutoEjectRate)));
-        } else if (isPointInRegion(148, 80, 18, 18, x, y)) {
+        } else if (isPointInRegion(151, 84, 18, 18, x, y)) {
             tip.add(tr("rs_" + SIGNALS[machine.redstoneMode()]));
             tip.add(ManagerGui.tr("silo_rs_desc"));
         } else {
@@ -122,35 +131,61 @@ public final class AgriculturalSiloGui extends GuiContainer {
     @Override
     protected void drawGuiContainerBackgroundLayer(float partialTicks, int x, int y) {
         blit(ATLAS, 0, 0, 0, 0, 176, 204);
-        drawStorageMeter();
+        drawStorageOverview();
         for (int i = 0; i < PORT_X.length; i++) {
             blit(ATLAS, PORT_X[i], PORT_Y[i], 194 + 16 * machine.portMode(i), 0, 16, 16);
             if (isPointInRegion(PORT_X[i], PORT_Y[i], 16, 16, x, y)) {
                 blit(ATLAS, PORT_X[i], PORT_Y[i], 242, 0, 14, 16);
             }
         }
-        blit(ATLAS, 126, 80, machine.autoOutput ? 212 : 194, 36, 18, 18);
-        blit(ATLAS, 148, 80, 194 + 18 * machine.redstoneMode(), 56, 18, 18);
+        blit(ATLAS, 113, 57, machine.autoInput ? 212 : 194, 130, 18, 18);
+        blit(ATLAS, 132, 84, machine.autoOutput ? 212 : 194, 36, 18, 18);
+        blit(ATLAS, 151, 84, 194 + 18 * machine.redstoneMode(), 56, 18, 18);
+
+        // Lock button icon
+        mc.getTextureManager().bindTexture(ATLAS);
         if (machine.isLocked()) {
-            blit(ATLAS, 44, 19, 194, 96, 10, 10);
-            blit(ATLAS, 12, 84, 194, 96, 10, 10);
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        } else {
+            GlStateManager.enableBlend();
+            GlStateManager.color(0.75F, 0.75F, 0.75F, 0.45F);
         }
+        drawModalRectWithCustomSizedTexture(guiLeft + 59, guiTop + 88, 194, 96, 10, 10, 256, 256);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        GlStateManager.disableBlend();
     }
 
-    private void drawStorageMeter() {
+    private void drawStorageOverview() {
         int count = machine.getStoredCount();
         int cap = machine.getCapacity();
+        // Horizontal grain bar (inner well: 12..100, 65..77 -> 88x12)
         if (count > 0 && cap > 0) {
-            int filled = MathHelper.clamp((int) Math.ceil(52.0 * count / cap), 1, 52);
-            drawRect(guiLeft + 35, guiTop + 73 - filled, guiLeft + 53, guiTop + 73, 0xffd4a942);
+            int filled = MathHelper.clamp((int) Math.ceil(88.0 * count / cap), 2, 88);
+            drawRect(guiLeft + 12, guiTop + 65, guiLeft + 12 + filled, guiTop + 77, 0xffd4a942);
+            drawRect(guiLeft + 12, guiTop + 65, guiLeft + 12 + filled, guiTop + 67, 0xffe8c460);
         }
-        blit(ATLAS, 34, 20, 176, 0, 20, 54);
+        // Subtle quarter tick marks on horizontal bar
+        for (int q = 1; q <= 3; q++) {
+            int tx = guiLeft + 12 + (88 * q) / 4;
+            drawRect(tx, guiTop + 65, tx + 1, guiTop + 77, 0x44ffffff);
+        }
+
+        // Large 2x stored item showcase in well (11..47, 23..59 -> center 29, 41)
         ItemStack template = machine.getStoredTemplate();
         if (!template.isEmpty()) {
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(guiLeft + 13, guiTop + 25, 0);
+            GlStateManager.scale(2.0F, 2.0F, 1.0F);
             RenderHelper.enableGUIStandardItemLighting();
-            itemRender.renderItemIntoGUI(template, guiLeft + 36, guiTop + 78);
+            itemRender.renderItemIntoGUI(template, 0, 0);
             RenderHelper.disableStandardItemLighting();
             GlStateManager.disableLighting();
+            GlStateManager.popMatrix();
+        }
+        if (machine.isLocked()) {
+            GlStateManager.disableDepth();
+            blit(ATLAS, 36, 24, 194, 96, 10, 10);
+            GlStateManager.enableDepth();
         }
     }
 
@@ -163,13 +198,23 @@ public final class AgriculturalSiloGui extends GuiContainer {
     @Override
     protected void drawGuiContainerForegroundLayer(int x, int y) {
         FarmGuiStyle.title(fontRenderer, ManagerGui.tr("silo_title"), 8, 7, 160);
-        String upg = machine.upgradeCount() + "/" + AgriculturalSiloTile.MAX_CAPACITY_UPGRADES;
-        fontRenderer.drawString(upg, 156 - fontRenderer.getStringWidth(upg) / 2, 41, FarmGuiStyle.mutedInk());
+
+        int count = machine.getStoredCount();
+        int cap = machine.getCapacity();
+        String qty = count > 0 ? UiNumbers.compact(count) : tr("empty");
+        fontRenderer.drawString(qty, 54, 27, FarmGuiStyle.ink());
+
+        double pct = cap > 0 ? (100.0 * count / cap) : 0.0;
+        String pctStr = count == 0 ? "0%" : pct < 0.1 ? "<0.1%" : String.format(Locale.ROOT, "%.1f%%", pct);
+        fontRenderer.drawString(pctStr, 54, 38, FarmGuiStyle.goodInk());
+
+        String capStr = "/ " + UiNumbers.compact(cap);
+        fontRenderer.drawString(capStr, 54, 49, FarmGuiStyle.mutedInk());
+
         String sig = Integer.toString(machine.comparatorSignal());
-        fontRenderer.drawString(sig, 157 - fontRenderer.getStringWidth(sig) / 2, 61, FarmGuiStyle.ink());
-        if (!machine.getStoredTemplate().isEmpty() || machine.getStoredCount() > 0) {
-            String qty = UiNumbers.compact(machine.getStoredCount());
-            fontRenderer.drawString(qty, 56, 85, FarmGuiStyle.ink());
-        }
+        fontRenderer.drawString(sig, 89 - fontRenderer.getStringWidth(sig) / 2, 90, FarmGuiStyle.ink());
+
+        String upg = machine.upgradeCount() + "/" + AgriculturalSiloTile.MAX_CAPACITY_UPGRADES;
+        fontRenderer.drawString(upg, 122 - fontRenderer.getStringWidth(upg) / 2, 75, FarmGuiStyle.ink());
     }
 }

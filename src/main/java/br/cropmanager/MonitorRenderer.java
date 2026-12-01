@@ -27,10 +27,18 @@ public final class MonitorRenderer extends TileEntitySpecialRenderer<MonitorTile
         GlStateManager.enableTexture2D();
         GlStateManager.color(1, 1, 1, 1);
         try {
-            String status = net.minecraft.client.resources.I18n.format("cropmanager." + (tile.alarmActive ? "alarm_active" : "monitor_" + tile.connection));
-            getFontRenderer().drawString(getFontRenderer().trimStringToWidth(status, 104), -52, -27, tile.alarmActive ? 0xff6258 : 0xb1e7d7);
-            if ("connected".equals(tile.connection)) {
-                NBTTagCompound s = tile.snapshot;
+            NBTTagCompound s = tile.snapshot;
+            boolean tank = "tank".equals(s.getString("Target"));
+            boolean greenhouse = "greenhouse".equals(s.getString("Target"));
+            boolean connected = "connected".equals(tile.connection);
+            String statusKey = tank || greenhouse ? s.getString("State") : tile.alarmActive ? "alarm_active" : "monitor_" + tile.connection;
+            String status = net.minecraft.client.resources.I18n.format("cropmanager." + statusKey);
+            line(status, -27, tile.alarmActive || tank && !connected ? 0xff6258 : 0xb1e7d7);
+            if (tank && connected) {
+                line(net.minecraft.client.resources.I18n.format("cropmanager.monitor_tank_level", s.getInteger("LevelPercent")), -8, 0x9ed9ff);
+            } else if (greenhouse && s.hasKey("Warmth")) {
+                line(net.minecraft.client.resources.I18n.format("cropmanager.greenhouse_warmth", s.getInteger("Warmth")), -8, 0xffddaa);
+            } else if (connected) {
                 if("weeder".equals(s.getString("Target"))){line("Gas "+s.getInteger("Gas")+"/16000",-8,0xffddaa);line("Weeds: "+s.getInteger("Removed"),8,0xb1e7d7);}
                 else { line("EU "+(int)s.getDouble("EU")+"/"+(int)s.getDouble("Capacity"), -8, 0xffdddd);
                 line("H2O "+s.getInteger("Water")+"/"+s.getInteger("TankCapacity"), 8, 0x9ed9ff);

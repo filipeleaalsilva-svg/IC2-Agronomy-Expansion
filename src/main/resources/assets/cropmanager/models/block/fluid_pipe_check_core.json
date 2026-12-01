@@ -1,0 +1,42 @@
+{
+  "textures": {
+    "mark": "cropmanager:blocks/fluid_pipe_check",
+    "particle": "cropmanager:blocks/fluid_pipe_check"
+  },
+  "elements": [
+    {
+      "name": "junction",
+      "from": [4, 4, 4],
+      "to": [12, 12, 12],
+      "faces": {
+        "east": {
+          "texture": "#mark",
+          "uv": [0, 0, 16, 16],
+          "rotation": 90
+        },
+        "west": {
+          "texture": "#mark",
+          "uv": [0, 0, 16, 16],
+          "rotation": 270
+        },
+        "up": {
+          "texture": "#mark",
+          "uv": [0, 0, 16, 16]
+        },
+        "down": {
+          "texture": "#mark",
+          "uv": [0, 0, 16, 16],
+          "rotation": 180
+        },
+        "north": {
+          "texture": "#mark",
+          "uv": [0, 0, 16, 16]
+        },
+        "south": {
+          "texture": "#mark",
+          "uv": [0, 0, 16, 16]
+        }
+      }
+    }
+  ]
+}

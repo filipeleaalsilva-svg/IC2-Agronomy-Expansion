@@ -1,15 +1,15 @@
-# Crop Manager - Agricultural Grain Silo Material Library
+# Crop Manager - Agricultural Grain Silo (3x7x3 IE Design B) Material Library
 newmtl steel
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
 d 1.0
 map_Kd cropmanager:blocks/storage_steel
 
-newmtl iron_plate
+newmtl wood
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
 d 1.0
-map_Kd cropmanager:blocks/water_tower_iron_plate
+map_Kd cropmanager:blocks/water_tower_wood
 
 newmtl sheetmetal_copper
 Ka 1.000 1.000 1.000
@@ -23,18 +23,6 @@ Kd 1.000 1.000 1.000
 d 1.0
 map_Kd cropmanager:blocks/storage_constantan
 
-newmtl glass
-Ka 1.000 1.000 1.000
-Kd 1.000 1.000 1.000
-d 1.0
-map_Kd cropmanager:blocks/water_tower_glass
-
-newmtl brass
-Ka 1.000 1.000 1.000
-Kd 1.000 1.000 1.000
-d 1.0
-map_Kd cropmanager:blocks/water_tower_brass
-
 newmtl silo_corrugated
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
@@ -47,8 +35,20 @@ Kd 1.000 1.000 1.000
 d 1.0
 map_Kd cropmanager:blocks/silo_roof
 
+newmtl brass
+Ka 1.000 1.000 1.000
+Kd 1.000 1.000 1.000
+d 1.0
+map_Kd cropmanager:blocks/water_tower_brass
+
 newmtl silo_controller
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
 d 1.0
 map_Kd cropmanager:blocks/silo_controller
+
+newmtl glass
+Ka 1.000 1.000 1.000
+Kd 1.000 1.000 1.000
+d 1.0
+map_Kd cropmanager:blocks/water_tower_glass

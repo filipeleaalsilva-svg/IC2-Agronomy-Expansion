@@ -39,9 +39,12 @@ public final class MonitorTile extends FarmTile implements ITickable {
     public static final int BASE_RANGE = 32, MAX_RANGE_UPGRADES = 4, BUFFER_CAPACITY = 16000, TRANSFER_PER_SECOND = 1000;
     public static final int HARVEST_SLOTS = 15, HARVEST_TRANSFER_PER_SECOND = 64;
     public static final int WIRELESS_EU_SLOT = 8, MAX_WIRELESS_EU_UPGRADES = 4, WIRELESS_EU_CAPACITY_PER_UPGRADE = 50000, WIRELESS_EU_RATE_PER_UPGRADE = 256, SUPPORT_WIRELESS_RADIUS = 16;
+    private static final int SAMPLE_TICKS = 20;
     private BlockPos linked;
     private int dimension, ticks;
     private long testUntil;
+    private boolean linkedTank, linkedGreenhouse, lastTankAlarm;
+    private long tankUnavailableUntil;
     private boolean upgradesDirty = true;
     public int outputMode = 1, signal, testRemaining;
     public boolean alarmActive;
@@ -177,7 +180,20 @@ public final class MonitorTile extends FarmTile implements ITickable {
         for (int slot = 0; slot < MAX_RANGE_UPGRADES; slot++) if (isWirelessRange(inventory.getStackInSlot(slot))) upgrades++;
         return ManagerConfig.monitorBaseRange << Math.min(upgrades, ManagerConfig.monitorMaxRangeUpgrades);
     }
-    static boolean supported(TileEntity tile) { return tile instanceof ManagerTile || tile instanceof TileEntityCropmatron || tile instanceof WeederTile; }
+    static boolean supported(TileEntity tile) {
+        return (tile instanceof ManagerTile && ((ManagerTile) tile).advanced)
+                || tile instanceof TileEntityCropmatron || tile instanceof WeederTile || isTankTarget(tile)
+                || tile instanceof GreenhouseHeaterTile;
+    }
+    static boolean isTankTarget(TileEntity tile) {
+        return tile instanceof AgriculturalReservoirTile || tile instanceof IndustrialTankTile || tile instanceof FuelTankTile;
+    }
+    private static boolean isTankAvailable(TileEntity tile) {
+        if (tile == null || tile.isInvalid()) return false;
+        if (tile instanceof AgriculturalReservoirTile) return ((AgriculturalReservoirTile) tile).formed;
+        if (tile instanceof IndustrialTankTile) return ((IndustrialTankTile) tile).isFormed();
+        return tile instanceof FuelTankTile && ((FuelTankTile) tile).isFormed();
+    }
     /**
      * Links this Agricultural Monitor to a target machine in the given dimension.
      *
@@ -190,17 +206,35 @@ public final class MonitorTile extends FarmTile implements ITickable {
      *   <li><b>Chunk Loading:</b> Requires the target chunk to be loaded ({@code world.isBlockLoaded(linked, false)}).
      *       If unloaded, status is {@code "unloaded"} and no chunks are force-loaded.</li>
      *   <li><b>Target & Broken Block:</b> The target must be a supported machine ({@link ManagerTile},
-     *       {@link TileEntityCropmatron}, or {@link WeederTile}). If the block is broken or replaced,
-     *       the connection safely reverts to {@code "unlinked"} without throwing exceptions.</li>
+     *       {@link TileEntityCropmatron}, {@link WeederTile}, or a tank controller). Replacing or
+     *       removing the machine makes the connection unavailable.</li>
      * </ul>
      */
-    public void link(BlockPos target, int dim) { linked = target.toImmutable(); dimension = dim; markDirty(); refresh(); }
+    public void link(BlockPos target, int dim) {
+        link(target, dim, false);
+    }
+    void link(BlockPos target, int dim, boolean tank) {
+        link(target, dim, tank, false);
+    }
+    void link(BlockPos target, int dim, boolean tank, boolean greenhouse) {
+        if (world == null || world.isRemote) return;
+        linked = target.toImmutable();
+        dimension = dim;
+        linkedTank = tank;
+        linkedGreenhouse = !tank && greenhouse;
+        lastTankAlarm = false;
+        tankUnavailableUntil = 0;
+        markDirty();
+        refresh();
+    }
     @Override public boolean shouldRefresh(net.minecraft.world.World w, BlockPos p, net.minecraft.block.state.IBlockState a, net.minecraft.block.state.IBlockState b) { return a.getBlock() != b.getBlock(); }
     @Override public void onLoad() {
         if (!world.isRemote) {
             recalculateWirelessEu();
             energy.onLoad();
+            int previousSignal = signal;
             refresh();
+            if (linkedTank && previousSignal == 0 && signal == 0) notifySignalNeighbors();
         }
     }
     @Override public void invalidate() { energy.invalidate(); super.invalidate(); }
@@ -211,17 +245,18 @@ public final class MonitorTile extends FarmTile implements ITickable {
         energy.update();
         transferWirelessEnergy();
         if (testUntil > 0 && world.getTotalWorldTime() >= testUntil) { testUntil = 0; refresh(); }
-        if (++ticks >= 20) { ticks = 0; refresh(); transferResources(); }
+        if (++ticks >= SAMPLE_TICKS) { ticks = 0; refresh(); transferResources(); }
+        else if (linkedTank && tankNeedsRefresh()) refresh();
     }
     void transferWirelessEnergy() {
         int upgrades = wirelessEuUpgrades();
         if (upgrades <= 0 || energy.getEnergyStored() <= 0) return;
         double remaining = Math.min(energy.getEnergyStored(), wirelessEuRate());
-        if (linked != null && dimension == world.provider.getDimension()
+        if (!linkedTank && !linkedGreenhouse && linked != null && dimension == world.provider.getDimension()
                 && pos.distanceSq(linked) <= (double) connectionRange() * connectionRange()
                 && world.isBlockLoaded(linked, false)) {
             TileEntity target = world.getTileEntity(linked);
-            if (target instanceof ManagerTile) {
+            if (target instanceof ManagerTile && ((ManagerTile) target).advanced) {
                 ManagerTile manager = (ManagerTile) target;
                 double sent = transferWirelessEnergyTo(manager.energy, remaining);
                 if (sent > 0) { manager.markDirty(); remaining -= sent; }
@@ -263,6 +298,13 @@ public final class MonitorTile extends FarmTile implements ITickable {
         }
     }
     static NBTTagCompound readTarget(TileEntity tile) {
+        if (isTankTarget(tile)) return readTank(tile);
+        if (tile instanceof GreenhouseHeaterTile) {
+            GreenhouseHeaterTile heater = (GreenhouseHeaterTile) tile;
+            NBTTagCompound state = greenhouseSnapshot(heater.condition());
+            state.setInteger("Warmth", heater.warmth());
+            return state;
+        }
         if (tile instanceof ManagerTile) {
             ManagerTile m = (ManagerTile)tile; NBTTagCompound s = m.guiState(); s.setBoolean("Advanced", m.advanced);
             int count = 0; for (int i = 0; i < 3; i++) count += m.inventory.getStackInSlot(i).getCount();
@@ -281,36 +323,113 @@ public final class MonitorTile extends FarmTile implements ITickable {
         s.setInteger("Status", (count == 0 ? 2 : 0) | (s.getInteger("Water") == 0 ? 4 : 0) | (s.getInteger("Weed") == 0 ? 8 : 0));
         return s;
     }
+    private static NBTTagCompound readTank(TileEntity tile) {
+        TankLevelAlarm alarm;
+        long amount;
+        long capacity;
+        if (tile instanceof AgriculturalReservoirTile) {
+            AgriculturalReservoirTile reservoir = (AgriculturalReservoirTile) tile;
+            alarm = reservoir.levelAlarm();
+            amount = (long) reservoir.water.getFluidAmount() + reservoir.weed.getFluidAmount();
+            capacity = (long) reservoir.water.getCapacity() + reservoir.weed.getCapacity();
+        } else {
+            FluidTank tank;
+            if (tile instanceof IndustrialTankTile) {
+                IndustrialTankTile industrial = (IndustrialTankTile) tile;
+                alarm = industrial.levelAlarm();
+                tank = industrial.tank;
+            } else {
+                FuelTankTile fuel = (FuelTankTile) tile;
+                alarm = fuel.levelAlarm();
+                tank = fuel.tank;
+            }
+            amount = tank.getFluidAmount();
+            capacity = tank.getCapacity();
+        }
+        NBTTagCompound state = tankSnapshot("monitor_tank_normal");
+        state.setInteger("LevelPercent", capacity > 0 ? (int) (Math.max(0, Math.min(amount, capacity)) * 100L / capacity) : 0);
+        alarm.write(state);
+        if (alarm.mode() == TankLevelAlarm.OFF) state.setString("State", "monitor_tank_off");
+        else if (alarm.active()) state.setString("State", alarm.mode() == TankLevelAlarm.LOW ? "monitor_tank_low" : "monitor_tank_high");
+        return state;
+    }
+    private static NBTTagCompound tankSnapshot(String status) {
+        NBTTagCompound state = new NBTTagCompound();
+        state.setString("Target", "tank");
+        state.setString("State", status);
+        return state;
+    }
+    private static NBTTagCompound greenhouseSnapshot(String status) {
+        NBTTagCompound state = new NBTTagCompound();
+        state.setString("Target", "greenhouse");
+        state.setString("State", status);
+        return state;
+    }
+    private String linkFailure() {
+        if (linked == null) return "unlinked";
+        if (dimension != world.provider.getDimension()) return "dimension";
+        if (pos.distanceSq(linked) > (double) connectionRange() * connectionRange()) return "distance";
+        return world.isBlockLoaded(linked, false) ? null : "unloaded";
+    }
+    private boolean tankNeedsRefresh() {
+        boolean available = linkFailure() == null && isTankAvailable(world.getTileEntity(linked));
+        return available != "connected".equals(connection)
+                || alarmActive && tankUnavailableUntil > 0 && world.getTotalWorldTime() >= tankUnavailableUntil;
+    }
     void refresh() {
-        snapshot = new NBTTagCompound(); connection = "unlinked";
-        if (linked != null) {
-            if (dimension != world.provider.getDimension()) connection = "dimension";
-            else if (pos.distanceSq(linked) > (double)connectionRange() * connectionRange()) connection = "distance";
-            else if (!world.isBlockLoaded(linked, false)) connection = "unloaded";
-            else {
-                TileEntity tile = world.getTileEntity(linked);
-                if (supported(tile)) {
-                    connection = "connected"; snapshot = readTarget(tile);
-                    if (tile instanceof ManagerTile) appendHarvestItems((ManagerTile)tile);
-                }
-                else connection = "removed";
+        snapshot = new NBTTagCompound();
+        connection = linkFailure();
+        if (connection == null) {
+            TileEntity tile = world.getTileEntity(linked);
+            if (!linkedTank && !linkedGreenhouse) {
+                linkedTank = isTankTarget(tile);
+                linkedGreenhouse = tile instanceof GreenhouseHeaterTile;
+                if (linkedTank || linkedGreenhouse) markDirty();
+            }
+            boolean available = linkedTank ? isTankAvailable(tile) : linkedGreenhouse
+                    ? tile instanceof GreenhouseHeaterTile && !tile.isInvalid() : supported(tile);
+            if (available) {
+                connection = "connected";
+                snapshot = readTarget(tile);
+                if (tile instanceof ManagerTile) appendHarvestItems((ManagerTile) tile);
+            } else {
+                connection = "removed";
             }
         }
-        alarmActive = AlarmLogic.active(connection, snapshot, 63) || "connected".equals(connection) && snapshot.getCompoundTag("Automation").getBoolean("Stopped") || "weeder".equals(snapshot.getString("Target")) && snapshot.getInteger("Gas")==0;
+        if (linkedTank) {
+            if ("connected".equals(connection)) {
+                tankUnavailableUntil = 0;
+                lastTankAlarm = snapshot.getBoolean("LevelAlarmActive");
+                alarmActive = lastTankAlarm;
+            } else {
+                snapshot = tankSnapshot("monitor_tank_unavailable");
+                long now = world.getTotalWorldTime();
+                if (tankUnavailableUntil == 0) tankUnavailableUntil = now + SAMPLE_TICKS;
+                alarmActive = lastTankAlarm && now < tankUnavailableUntil;
+            }
+        } else if (linkedGreenhouse) {
+            if (!"connected".equals(connection)) snapshot = greenhouseSnapshot("greenhouse_unavailable");
+            alarmActive = !"greenhouse_heating".equals(snapshot.getString("State"));
+        } else {
+            alarmActive = AlarmLogic.active(connection, snapshot, 63) || "connected".equals(connection) && snapshot.getCompoundTag("Automation").getBoolean("Stopped") || "weeder".equals(snapshot.getString("Target")) && snapshot.getInteger("Gas")==0;
+        }
         int next = testUntil > world.getTotalWorldTime() ? 15 : outputMode == 1 && alarmActive || outputMode == 2 && "connected".equals(connection) && !alarmActive && (!snapshot.hasKey("Enabled") || snapshot.getBoolean("Enabled") && !snapshot.getBoolean("Paused")) ? 15 : 0;
         boolean changed = signal != next; signal = next;
         setActive(alarmActive || signal > 0);
         if (changed) {
             markDirty();
-            for (EnumFacing face : EnumFacing.values()) {
-                BlockPos neighbor = pos.offset(face);
-                if (world.isBlockLoaded(neighbor, false)) world.neighborChanged(neighbor, CropManager.MONITOR, pos);
-            }
+            notifySignalNeighbors();
         }
         world.notifyBlockUpdate(pos, world.getBlockState(pos), world.getBlockState(pos), 2);
     }
+    private void notifySignalNeighbors() {
+        for (EnumFacing face : EnumFacing.values()) {
+            BlockPos neighbor = pos.offset(face);
+            if (world.isBlockLoaded(neighbor, false)) world.neighborChanged(neighbor, CropManager.MONITOR, pos);
+        }
+    }
     private void transferResources() {
-        if (!"connected".equals(connection) || linked == null) return;
+        if (linkedTank || linkedGreenhouse || !"connected".equals(connection) || linked == null) return;
         TileEntity tile = world.getTileEntity(linked);
         if (tile instanceof TileEntityCropmatron) {
             TileEntityCropmatron matron = (TileEntityCropmatron) tile;
@@ -333,7 +452,7 @@ public final class MonitorTile extends FarmTile implements ITickable {
             }
             return;
         }
-        if (!(tile instanceof ManagerTile)) return;
+        if (!(tile instanceof ManagerTile) || !((ManagerTile) tile).advanced) return;
         ManagerTile manager = (ManagerTile)tile;
         transfer(water, manager.water);
         transfer(weed, manager.weed);
@@ -408,7 +527,7 @@ public final class MonitorTile extends FarmTile implements ITickable {
     }
     @Override public boolean control(int action, EntityPlayer player) {
         if (action == 13 || action == 200 || action == 201 || action >= 220 && action <= 230) {
-            if (linked == null || dimension != world.provider.getDimension() || pos.distanceSq(linked) > (double)connectionRange() * connectionRange() || !world.isBlockLoaded(linked, false)) return false;
+            if (linkedTank || linkedGreenhouse || linkFailure() != null) return false;
             TileEntity target = world.getTileEntity(linked);
             boolean changed;
             if(target instanceof ManagerTile)changed=((ManagerTile)target).control(action,player);
@@ -418,7 +537,14 @@ public final class MonitorTile extends FarmTile implements ITickable {
         }
         if (action == 146) outputMode = (outputMode + 1) % 3;
         else if (action == 147) testUntil = world.getTotalWorldTime() + ManagerConfig.monitorTestSignalTicks;
-        else if (action == 148) { linked = null; testUntil = 0; }
+        else if (action == 148) {
+            linked = null;
+            linkedTank = false;
+            linkedGreenhouse = false;
+            lastTankAlarm = false;
+            tankUnavailableUntil = 0;
+            testUntil = 0;
+        }
         else return false;
         markDirty(); refresh(); return true;
     }
@@ -453,7 +579,13 @@ public final class MonitorTile extends FarmTile implements ITickable {
     @Override public NBTTagCompound writeToNBT(NBTTagCompound t) {
         super.writeToNBT(t); energy.writeToNBT(t); t.setInteger("OutputMode", outputMode); t.setTag("Inventory", inventory.serializeNBT()); t.setTag("HarvestInventory", harvestInventory.serializeNBT());
         t.setTag("Water", water.writeToNBT(new NBTTagCompound())); t.setTag("Weed", weed.writeToNBT(new NBTTagCompound()));
-        if (linked != null) { t.setLong("Linked", linked.toLong()); t.setInteger("Dimension", dimension); } return t;
+        if (linked != null) {
+            t.setLong("Linked", linked.toLong());
+            t.setInteger("Dimension", dimension);
+            t.setBoolean("LinkedTank", linkedTank);
+            t.setBoolean("LinkedGreenhouse", linkedGreenhouse);
+        }
+        return t;
     }
     @Override public void readFromNBT(NBTTagCompound t) {
         super.readFromNBT(t); outputMode = t.hasKey("OutputMode") ? Math.max(0, Math.min(2, t.getInteger("OutputMode"))) : 1;
@@ -466,6 +598,10 @@ public final class MonitorTile extends FarmTile implements ITickable {
         water.readFromNBT(t.getCompoundTag("Water")); weed.readFromNBT(t.getCompoundTag("Weed"));
         resizeTank(water, ManagerConfig.monitorTankCapacity); resizeTank(weed, ManagerConfig.monitorTankCapacity);
         linked = t.hasKey("Linked") ? BlockPos.fromLong(t.getLong("Linked")) : null; dimension = t.getInteger("Dimension");
+        linkedTank = linked != null && t.getBoolean("LinkedTank");
+        linkedGreenhouse = linked != null && !linkedTank && t.getBoolean("LinkedGreenhouse");
+        lastTankAlarm = false;
+        tankUnavailableUntil = 0;
     }
     @Override public NBTTagCompound getUpdateTag() { NBTTagCompound t = super.getUpdateTag(); t.setTag("Display", guiState()); return t; }
     @Override public SPacketUpdateTileEntity getUpdatePacket() { return new SPacketUpdateTileEntity(pos, 0, getUpdateTag()); }

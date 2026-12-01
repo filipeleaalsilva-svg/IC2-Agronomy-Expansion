@@ -11,7 +11,9 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 
 /**
  * Shared geometry, validation, casing-binding, and comparator helpers for 3xHx3 storage multiblocks.
@@ -142,5 +144,20 @@ final class StorageMultiblockSupport {
         } else {
             tank.readFromNBT(nbt);
         }
+    }
+
+    static int pullFluidFromHandler(FluidTank target, @Nullable FluidStack filter, IFluidHandler source, int maxAmount) {
+        if (maxAmount <= 0 || target.getFluidAmount() >= target.getCapacity()) return 0;
+        int room = Math.min(maxAmount, target.getCapacity() - target.getFluidAmount());
+        FluidStack desired = filter != null ? filter : target.getFluid();
+        FluidStack preview = desired != null
+                ? source.drain(new FluidStack(desired, room), false)
+                : source.drain(room, false);
+        if (preview == null || preview.amount <= 0) return 0;
+        int canAccept = target.fill(preview, false);
+        if (canAccept <= 0) return 0;
+        FluidStack drained = source.drain(new FluidStack(preview, canAccept), true);
+        if (drained == null || drained.amount <= 0) return 0;
+        return target.fill(drained, true);
     }
 }

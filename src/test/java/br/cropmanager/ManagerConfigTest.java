@@ -153,11 +153,11 @@ public class ManagerConfigTest {
         File file = temporary.newFile("fluid-pipe.cfg");
         try {
             ManagerConfig.load(file);
-            assertEquals(250, ManagerConfig.fluidPipeTransferMb);
+            assertEquals(1000, ManagerConfig.fluidPipeTransferMb);
             assertEquals(5, ManagerConfig.fluidPipeIntervalTicks);
 
             Configuration config = new Configuration(file);
-            config.get("fluid_pipe", "transferMbPerPulse", 250).set(500);
+            config.get("fluid_pipe", "transferMbPerPulse", 1000).set(500);
             config.get("fluid_pipe", "intervalTicks", 5).set(10);
             config.save();
             ManagerConfig.load(file);
@@ -165,7 +165,7 @@ public class ManagerConfigTest {
             assertEquals(10, ManagerConfig.fluidPipeIntervalTicks);
 
             config = new Configuration(file);
-            config.get("fluid_pipe", "transferMbPerPulse", 250).set(999999);
+            config.get("fluid_pipe", "transferMbPerPulse", 1000).set(999999);
             config.get("fluid_pipe", "intervalTicks", 5).set(0);
             config.save();
             ManagerConfig.load(file);
@@ -306,12 +306,12 @@ public class ManagerConfigTest {
             ManagerConfig.load(file);
             assertEquals(128000, ManagerConfig.industrialTankBaseCapacity);
             assertEquals(32000, ManagerConfig.industrialTankCapacityPerUpgrade);
-            assertEquals(2000, ManagerConfig.industrialTankAutoEjectRate);
+            assertEquals(8000, ManagerConfig.industrialTankAutoEjectRate);
 
             Configuration config = new Configuration(file);
             config.get("industrial_tank", "baseCapacity", 128000).set(256000);
             config.get("industrial_tank", "capacityPerUpgrade", 32000).set(64000);
-            config.get("industrial_tank", "autoEjectRateMB", 2000).set(4000);
+            config.get("industrial_tank", "autoEjectRateMB", 8000).set(4000);
             config.save();
             ManagerConfig.load(file);
             assertEquals(256000, ManagerConfig.industrialTankBaseCapacity);
@@ -321,7 +321,7 @@ public class ManagerConfigTest {
             config = new Configuration(file);
             config.get("industrial_tank", "baseCapacity", 128000).set(100);
             config.get("industrial_tank", "capacityPerUpgrade", 32000).set(99999999);
-            config.get("industrial_tank", "autoEjectRateMB", 2000).set(1);
+            config.get("industrial_tank", "autoEjectRateMB", 8000).set(1);
             config.save();
             ManagerConfig.load(file);
             assertEquals(16000, ManagerConfig.industrialTankBaseCapacity);
@@ -481,6 +481,102 @@ public class ManagerConfigTest {
             assertEquals(1, ManagerConfig.hydroponicHeatPerTick);
         } finally {
             ManagerConfig.load(temporary.newFile("restore-hydroponic-defaults.cfg"));
+        }
+    }
+
+    @Test public void boundsGeneTransposerSettings() throws Exception {
+        File file = temporary.newFile("gene-transposer.cfg");
+        try {
+            ManagerConfig.load(file);
+            assertEquals(200, ManagerConfig.transposerDuration);
+            assertEquals(16, ManagerConfig.transposerEuPerTick);
+            assertEquals(40000, ManagerConfig.transposerEnergyCapacity);
+            assertEquals(2, ManagerConfig.transposerSinkTier);
+            assertEquals(1, ManagerConfig.transposerReagentCost);
+
+            Configuration custom = new Configuration(file);
+            custom.get("gene_transposer", "durationTicks", 200).set(150);
+            custom.get("gene_transposer", "euPerTick", 16).set(32);
+            custom.get("gene_transposer", "energyCapacity", 40000).set(80000);
+            custom.get("gene_transposer", "sinkTier", 2).set(3);
+            custom.get("gene_transposer", "reagentCost", 1).set(4);
+            custom.save();
+            ManagerConfig.load(file);
+            assertEquals(150, ManagerConfig.transposerDuration);
+            assertEquals(32, ManagerConfig.transposerEuPerTick);
+            assertEquals(80000, ManagerConfig.transposerEnergyCapacity);
+            assertEquals(3, ManagerConfig.transposerSinkTier);
+            assertEquals(4, ManagerConfig.transposerReagentCost);
+
+            Configuration clamped = new Configuration(file);
+            clamped.get("gene_transposer", "durationTicks", 200).set(0);
+            clamped.get("gene_transposer", "euPerTick", 16).set(99999);
+            clamped.get("gene_transposer", "energyCapacity", 40000).set(10);
+            clamped.get("gene_transposer", "sinkTier", 2).set(99);
+            clamped.get("gene_transposer", "reagentCost", 1).set(500);
+            clamped.save();
+            ManagerConfig.load(file);
+            assertEquals(1, ManagerConfig.transposerDuration);
+            assertEquals(10000, ManagerConfig.transposerEuPerTick);
+            assertEquals(1000, ManagerConfig.transposerEnergyCapacity);
+            assertEquals(8, ManagerConfig.transposerSinkTier);
+            assertEquals(64, ManagerConfig.transposerReagentCost);
+        } finally {
+            ManagerConfig.load(temporary.newFile("restore-transposer-defaults.cfg"));
+        }
+    }
+
+    @Test public void boundsFuelTankSettings() throws Exception {
+        File file = temporary.newFile("fuel-tank.cfg");
+        try {
+            ManagerConfig.load(file);
+            assertEquals(512000, ManagerConfig.fuelTankBaseCapacity);
+            assertEquals(64000, ManagerConfig.fuelTankCapacityPerUpgrade);
+            assertEquals(16000, ManagerConfig.fuelTankAutoTransferRate);
+
+            Configuration custom = new Configuration(file);
+            custom.get("fuel_tank", "baseCapacity", 512000).set(1024000);
+            custom.get("fuel_tank", "capacityPerUpgrade", 64000).set(128000);
+            custom.get("fuel_tank", "autoTransferRateMB", 16000).set(8000);
+            custom.save();
+            ManagerConfig.load(file);
+            assertEquals(1024000, ManagerConfig.fuelTankBaseCapacity);
+            assertEquals(128000, ManagerConfig.fuelTankCapacityPerUpgrade);
+            assertEquals(8000, ManagerConfig.fuelTankAutoTransferRate);
+
+            Configuration clamped = new Configuration(file);
+            clamped.get("fuel_tank", "baseCapacity", 512000).set(100);
+            clamped.get("fuel_tank", "capacityPerUpgrade", 64000).set(99999999);
+            clamped.get("fuel_tank", "autoTransferRateMB", 16000).set(0);
+            clamped.save();
+            ManagerConfig.load(file);
+            assertEquals(64000, ManagerConfig.fuelTankBaseCapacity);
+            assertEquals(2000000, ManagerConfig.fuelTankCapacityPerUpgrade);
+            assertEquals(100, ManagerConfig.fuelTankAutoTransferRate);
+        } finally {
+            ManagerConfig.load(temporary.newFile("restore-fuel-tank-defaults.cfg"));
+        }
+    }
+
+    @Test public void boundsAgriculturalReservoirSettings() throws Exception {
+        File file = temporary.newFile("reservoir-rate.cfg");
+        try {
+            ManagerConfig.load(file);
+            assertEquals(4000, ManagerConfig.reservoirAutoTransferRate);
+
+            Configuration custom = new Configuration(file);
+            custom.get("agricultural_reservoir", "autoTransferRateMB", 4000).set(8000);
+            custom.save();
+            ManagerConfig.load(file);
+            assertEquals(8000, ManagerConfig.reservoirAutoTransferRate);
+
+            Configuration clamped = new Configuration(file);
+            clamped.get("agricultural_reservoir", "autoTransferRateMB", 4000).set(0);
+            clamped.save();
+            ManagerConfig.load(file);
+            assertEquals(100, ManagerConfig.reservoirAutoTransferRate);
+        } finally {
+            ManagerConfig.load(temporary.newFile("restore-reservoir-defaults.cfg"));
         }
     }
 }

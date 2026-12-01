@@ -26,9 +26,9 @@ import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.items.ItemStackHandler;
 
-/** Master TileEntity for the EU-free 3x5x3 single-item bulk Agricultural Grain Silo. */
+/** Master TileEntity for the EU-free 3x8x3 single-item bulk Agricultural Grain Silo. */
 public final class AgriculturalSiloTile extends FarmTile implements ITickable, StorageMultiblock {
-    public static final int FIXED_HEIGHT = 5;
+    public static final int FIXED_HEIGHT = 8;
     public static final int TRANSFER_INTERVAL = 20;
     public static final int MAX_CAPACITY_UPGRADES = 8;
     static final int CLOSED = 0;
@@ -42,6 +42,7 @@ public final class AgriculturalSiloTile extends FarmTile implements ITickable, S
     private final int[] portModes = {OUTPUT, INPUT, CLOSED, CLOSED, CLOSED, CLOSED};
     private int redstoneMode;
     public boolean autoOutput = true;
+    public boolean autoInput = false;
     private int previousSignal = -1;
     private final IItemHandler[] sideHandlers = new IItemHandler[6];
     private final IItemHandler unsidedPort = port(null);
@@ -229,6 +230,7 @@ public final class AgriculturalSiloTile extends FarmTile implements ITickable, S
             return;
         }
         if (validation == StorageMultiblockSupport.Validation.DEFER) return;
+        autoPullItems();
         autoEjectItems();
     }
 
@@ -306,6 +308,43 @@ public final class AgriculturalSiloTile extends FarmTile implements ITickable, S
         linkCasings(null);
         previousSignal = 0;
         updateShellComparators();
+    }
+
+    void autoPullItems() {
+        if (!autoInput || !redstoneAllows() || storedCount >= getCapacity() || center == null) return;
+        int remainingBudget = Math.min(ManagerConfig.siloAutoEjectRate, getCapacity() - storedCount);
+        if (remainingBudget <= 0) return;
+        Set<BlockPos> visited = new HashSet<>();
+        for (BlockPos shell : shellPositions(center, baseY)) {
+            for (EnumFacing face : EnumFacing.values()) {
+                if (!isExterior(shell, face) || !allows(face, INPUT)) continue;
+                BlockPos sourcePos = shell.offset(face);
+                if (!world.isBlockLoaded(sourcePos, false) || !visited.add(sourcePos)) continue;
+                if (sourcePos.equals(pos) || containsCasing(sourcePos)) continue;
+                TileEntity source = world.getTileEntity(sourcePos);
+                if (source == null || source.isInvalid()) continue;
+                IItemHandler src = source.getCapability(
+                        CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, face.getOpposite());
+                if (src != null) {
+                    for (int slot = 0; slot < src.getSlots() && remainingBudget > 0 && storedCount < getCapacity(); slot++) {
+                        ItemStack peek = src.extractItem(slot, remainingBudget, true);
+                        if (peek.isEmpty() || !acceptsItem(peek)) continue;
+                        int space = getCapacity() - storedCount;
+                        int want = Math.min(remainingBudget, Math.min(space, peek.getCount()));
+                        if (want <= 0) continue;
+                        ItemStack extracted = src.extractItem(slot, want, false);
+                        if (extracted.isEmpty()) continue;
+                        ItemStack left = insertBulk(extracted, false);
+                        int accepted = extracted.getCount() - left.getCount();
+                        if (accepted > 0) remainingBudget -= accepted;
+                        if (!left.isEmpty()) {
+                            src.insertItem(slot, left, false);
+                        }
+                    }
+                }
+                if (remainingBudget <= 0 || storedCount >= getCapacity()) return;
+            }
+        }
     }
 
     void autoEjectItems() {
@@ -458,6 +497,7 @@ public final class AgriculturalSiloTile extends FarmTile implements ITickable, S
         tag.setBoolean("SiloFormed", formed);
         if (center != null) tag.setLong("StructureCenter", center.toLong());
         tag.setBoolean("AutoOutput", autoOutput);
+        tag.setBoolean("AutoInput", autoInput);
         return tag;
     }
 
@@ -484,6 +524,7 @@ public final class AgriculturalSiloTile extends FarmTile implements ITickable, S
         baseY = tag.getInteger("StructureBaseY");
         center = tag.hasKey("StructureCenter", 4) ? BlockPos.fromLong(tag.getLong("StructureCenter")) : null;
         autoOutput = !tag.hasKey("AutoOutput") || tag.getBoolean("AutoOutput");
+        autoInput = tag.getBoolean("AutoInput");
         boolean worldSave = tag.hasKey("x") && tag.hasKey("y") && tag.hasKey("z");
         formed = worldSave && tag.getBoolean("SiloFormed") && center != null;
     }
@@ -499,6 +540,7 @@ public final class AgriculturalSiloTile extends FarmTile implements ITickable, S
         tag.setBoolean("Locked", locked);
         tag.setBoolean("Formed", formed);
         tag.setBoolean("AutoOutput", autoOutput);
+        tag.setBoolean("AutoInput", autoInput);
         writeSettings(tag);
         return tag;
     }
@@ -514,6 +556,7 @@ public final class AgriculturalSiloTile extends FarmTile implements ITickable, S
         locked = !storedTemplate.isEmpty() && tag.getBoolean("Locked");
         formed = tag.getBoolean("Formed");
         autoOutput = tag.getBoolean("AutoOutput");
+        autoInput = tag.getBoolean("AutoInput");
     }
 
     private void writeSettings(NBTTagCompound tag) {
@@ -561,6 +604,8 @@ public final class AgriculturalSiloTile extends FarmTile implements ITickable, S
             if (!player.inventory.getItemStack().isEmpty()) return false;
             locked = false;
             if (storedCount == 0) storedTemplate = ItemStack.EMPTY;
+        } else if (action == 4) {
+            autoInput = !autoInput;
         } else if (action >= 10 && action < 16) {
             int i = action - 10;
             portModes[i] = (portModes[i] + 1) % 3;
@@ -585,14 +630,18 @@ public final class AgriculturalSiloTile extends FarmTile implements ITickable, S
     public void onDataPacket(NetworkManager manager, SPacketUpdateTileEntity packet) {
         boolean previousFormed = formed;
         BlockPos previousCenter = center;
+        int previousBaseY = baseY;
         readFromNBT(packet.getNbtCompound());
         if (previousFormed != formed && world != null) {
             BlockPos redraw = center != null ? center : previousCenter;
+            int floorY = center != null ? baseY : previousBaseY;
             if (redraw != null) {
                 world.markBlockRangeForRenderUpdate(
-                        redraw.add(-1, 0, -1), redraw.add(1, FIXED_HEIGHT - 1, 1));
+                        new BlockPos(redraw.getX() - 1, floorY, redraw.getZ() - 1),
+                        new BlockPos(redraw.getX() + 1, floorY + FIXED_HEIGHT - 1, redraw.getZ() + 1));
             } else {
-                world.markBlockRangeForRenderUpdate(pos.add(-1, -3, -1), pos.add(1, 3, 1));
+                world.markBlockRangeForRenderUpdate(
+                        pos.add(-1, -(FIXED_HEIGHT - 2), -1), pos.add(1, FIXED_HEIGHT - 2, 1));
             }
         }
     }

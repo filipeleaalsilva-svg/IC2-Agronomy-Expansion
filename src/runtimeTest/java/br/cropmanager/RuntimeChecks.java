@@ -60,6 +60,26 @@ public final class RuntimeChecks {
         return total;
     }
 
+    private void universalCanStacks(WorldServer world) {
+        ItemStack cans = IC2Items.getItem("fluid_cell");
+        check(cans != null && !cans.isEmpty(), "IC2 Universal Can is registered");
+        cans = cans.copy();
+        cans.setCount(3);
+        IndustrialTankTile tank = new IndustrialTankTile();
+        tank.setWorld(world);
+        tank.tank.fill(new FluidStack(FluidRegistry.WATER, 2000), true);
+        check(tank.inventory.insertItem(IndustrialTankTile.CONTAINER_IN_SLOT, cans, false).isEmpty(),
+                "Industrial Tank accepts three empty Universal Cans");
+        for (int i = 0; i < 3; i++) tank.processContainers();
+        ItemStack filled = tank.inventory.getStackInSlot(IndustrialTankTile.CONTAINER_OUT_SLOT);
+        FluidStack water = net.minecraftforge.fluids.FluidUtil.getFluidContained(filled);
+        check(filled.getCount() == 2 && water != null && water.getFluid() == FluidRegistry.WATER
+                        && water.amount == 1000
+                        && tank.inventory.getStackInSlot(IndustrialTankTile.CONTAINER_IN_SLOT).getCount() == 1
+                        && tank.tank.getFluidAmount() == 0,
+                "Industrial Tank stacks filled Universal Cans and preserves the remaining input");
+    }
+
     @Mod.EventHandler public void serverStarting(FMLServerStartingEvent event) {
         event.registerServerCommand(new ShowcaseCommand());
     }
@@ -78,6 +98,7 @@ public final class RuntimeChecks {
             wirelessEnergy(server.getWorld(0));
             crossingToolAndLamps(server.getWorld(0));
             checkAgriculturalManual(server.getWorld(0));
+            universalCanStacks(server.getWorld(0));
             run(server.getWorld(0));
             agriculturalReservoirFormation(server.getWorld(0));
             revision04(server.getWorld(0));
@@ -149,18 +170,24 @@ public final class RuntimeChecks {
         check(CrossingTool.supplies(tool).insertItem(0, sticks, false).isEmpty(),
                 "Crossing Tool accepts the registered IC2 crop stick");
         check("linked".equals(CrossingTool.useOnCrop(tool, crop)), "Crossing Tool links the empty double crop");
-        NBTTagCompound save = crop.writeToNBT(new NBTTagCompound());
-        TileEntityCrop restored = new TileEntityCrop();
-        restored.readFromNBT(save);
-        world.removeTileEntity(target);
-        world.setTileEntity(target, restored);
         CropCard wheat = Crops.instance.getCropCard("ic2", "wheat");
-        restored.setCrop(wheat);
-        restored.setCurrentSize(wheat.getMaxSize());
-        check("rearmed".equals(CrossingTool.useOnCrop(tool, restored))
-                        && restored.isCrossingBase() && restored.getCrop() == null
-                        && CrossingTool.supplies(tool).getStackInSlot(0).getCount() == 1,
-                "Real IC2 pick rearms a saved crossing point and uses exactly one crop stick");
+        CrossingTool.supplies(tool).insertItem(4, sticks.copy(), false);
+        for (int cycle = 0; cycle < 3; cycle++) {
+            NBTTagCompound save = crop.writeToNBT(new NBTTagCompound());
+            crop = new TileEntityCrop();
+            crop.readFromNBT(save);
+            world.removeTileEntity(target);
+            world.setTileEntity(target, crop);
+            crop.setCrossingBase(false);
+            crop.setCrop(wheat);
+            crop.setCurrentSize(wheat.getMaxSize());
+            check("rearmed".equals(CrossingTool.useOnCrop(tool, crop))
+                            && crop.isCrossingBase() && crop.getCrop() == null
+                            && CrossingTool.supplies(tool).getStackInSlot(0).getCount()
+                             + CrossingTool.supplies(tool).getStackInSlot(4).getCount() == 3 - cycle,
+                    "Reloaded IC2 crop rearms without relinking on cycle " + cycle);
+            check("not_ready".equals(CrossingTool.useOnCrop(tool, crop)), "Rearmed site keeps its link");
+        }
 
         BlockPos lampPos = target.east(3);
         for (FarmLanternBlock lamp : CropManager.LANTERNS) {
@@ -677,7 +704,13 @@ public final class RuntimeChecks {
                 check(wiredReservoir.water.getFluidAmount() == 0
                                 && wiredReservoir.inventory.getStackInSlot(2).getItem() == Items.WATER_BUCKET,
                         "Filled bucket remains in the output slot across multiple reservoir ticks");
-                if (Boolean.getBoolean("cropmanager.testReservoirOnly")) {
+                fluidPipeConnections(server.getWorld(0));
+            if (Boolean.getBoolean("cropmanager.testPipesOnly")) {
+                CropManager.log.info("CROP_MANAGER_RUNTIME_TESTS_PASSED ({} checks)", checks);
+                server.initiateShutdown();
+                return;
+            }
+            if (Boolean.getBoolean("cropmanager.testReservoirOnly")) {
                     MinecraftForge.EVENT_BUS.unregister(this);
                     tickWorld = null;
                     CropManager.log.info("CROP_MANAGER_RUNTIME_TESTS_PASSED ({})", checks);

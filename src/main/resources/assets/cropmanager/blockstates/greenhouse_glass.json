@@ -1,5 +1,7 @@
 {
   "variants": {
-    "normal": { "model": "cropmanager:greenhouse_glass" }
+    "normal": {
+      "model": "cropmanager:greenhouse_glass"
+    }
   }
 }

@@ -1,0 +1,18 @@
+allprojects {
+    afterEvaluate {
+        // These fixtures run independently of the full showcase and world harness.
+        sourceSets.runtimeTest.java.setIncludes(['**/CrossingWorldChecks.java', '**/CatalogClientChecks.java'] as Set)
+        tasks.named('runClient') {
+            dependsOn tasks.runtimeTestJar
+            workingDir = file('build/catalog-client')
+            jvmArgs '-Dcropmanager.catalogQa=true', '-XX:ActiveProcessorCount=4'
+            doFirst {
+                copy {
+                    from tasks.runtimeTestJar.archiveFile
+                    from sourceSets.main.compileClasspath.filter { it.name.startsWith('HadEnoughItems_') }
+                    into file('build/catalog-client/mods')
+                }
+            }
+        }
+    }
+}

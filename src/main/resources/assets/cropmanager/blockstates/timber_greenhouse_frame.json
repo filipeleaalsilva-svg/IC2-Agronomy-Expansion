@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "cropmanager:timber_greenhouse_frame"
+    }
+  }
+}

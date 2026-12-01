@@ -1,0 +1,69 @@
+{
+  "textures": {
+    "particle": "cropmanager:blocks/surface_redstone_wire",
+    "wire": "cropmanager:blocks/surface_redstone_wire"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        0,
+        0
+      ],
+      "to": [
+        10,
+        2,
+        6
+      ],
+      "faces": {
+        "up": {
+          "texture": "#wire",
+          "uv": [
+            0,
+            6,
+            6,
+            10
+          ],
+          "rotation": 90
+        },
+        "down": {
+          "texture": "#wire",
+          "uv": [
+            0,
+            6,
+            6,
+            10
+          ],
+          "rotation": 90
+        },
+        "north": {
+          "texture": "#wire",
+          "uv": [
+            6,
+            9,
+            10,
+            11
+          ]
+        },
+        "east": {
+          "texture": "#wire",
+          "uv": [
+            0,
+            9,
+            6,
+            11
+          ]
+        },
+        "west": {
+          "texture": "#wire",
+          "uv": [
+            0,
+            9,
+            6,
+            11
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -565,8 +565,8 @@ public final class ShowcaseFarmBuilder {
                 pt ? "Biogas 384.000 mB" : "Biogas 384,000 mB",
                 pt ? "8x Capacidade" : "8x Capacity");
 
-        // 3) Agricultural Silo (3x5x3) - Locked Bio-Fiber Stock
-        buildShell(world, siloCenter, 5, CropManager.SILO_CASING.getDefaultState());
+        // 3) Agricultural Silo (3x8x3) - Locked Bio-Fiber Stock
+        buildShell(world, siloCenter, AgriculturalSiloTile.FIXED_HEIGHT, CropManager.SILO_CASING.getDefaultState());
         BlockPos siloCtrl = siloCenter.west().up();
         world.setBlockState(siloCtrl, CropManager.AGRICULTURAL_SILO.getDefaultState()
                 .withProperty(AgriculturalSiloBlock.FACING, EnumFacing.WEST), 3);
@@ -581,7 +581,7 @@ public final class ShowcaseFarmBuilder {
         silo.changed();
         placeSign(world, siloCtrl.west(2), EnumFacing.WEST,
                 pt ? "Silo Agricola" : "Agri. Silo",
-                "3x5x3 (Zero-EU)",
+                "3x8x3 (Zero-EU)",
                 pt ? "Template Travado" : "Template Locked",
                 "8192x Bio-Fiber");
 

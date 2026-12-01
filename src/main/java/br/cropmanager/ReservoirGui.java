@@ -26,7 +26,9 @@ public final class ReservoirGui extends GuiContainer {
     private static final String[] FACES = {"bottom", "top", "back", "front", "left", "right"};
     private static final String[] MODES = {"closed", "input", "output"};
     private static final String[] SIGNALS = {"ignore", "high", "low"};
+    private static final int MACHINE_HEIGHT = 204;
     private final AgriculturalReservoirTile machine;
+    private final TankLevelAlarmGui levelAlarm;
     private final ReservoirContainer container;
 
     public ReservoirGui(InventoryPlayer player, AgriculturalReservoirTile tile) {
@@ -37,13 +39,15 @@ public final class ReservoirGui extends GuiContainer {
         super(container);
         this.container = container;
         this.machine = tile;
+        this.levelAlarm = new TankLevelAlarmGui(tile.levelAlarm(), true);
         xSize = 176;
-        ySize = 204;
+        ySize = MACHINE_HEIGHT + TankLevelAlarmGui.HEIGHT;
     }
 
     private static String tr(String key, Object... args) { return ManagerGui.tr("reservoir_" + key, args); }
 
     @Override protected void mouseClicked(int x, int y, int button) throws IOException {
+        if (levelAlarm.click(x - guiLeft, y - guiTop - MACHINE_HEIGHT, button, this::send)) return;
         if (button == 0 && isPointInRegion(153, 5, 15, 13, x, y)) {
             int tab = container.showingUpgrades() ? 0 : 1;
             container.enchantItem(mc.player, tab);
@@ -65,6 +69,7 @@ public final class ReservoirGui extends GuiContainer {
                 if (isPointInRegion(REDSTONE_X[i], 80, 18, 18, x, y)) { send(2 + i); return; }
             }
             if (button == 0 && isPointInRegion(79, 80, 18, 18, x, y)) { send(4); return; }
+            if (button == 0 && isPointInRegion(98, 19, 18, 18, x, y)) { send(5); return; }
             for (EnumFacing face : EnumFacing.values()) {
                 int i = face.getIndex();
                 if (button <= 1 && isPointInRegion(PORT_X[i], PORT_Y[i], 16, 16, x, y)) {
@@ -96,6 +101,11 @@ public final class ReservoirGui extends GuiContainer {
                 tip.add(UiNumbers.exactResource(machine.getEnergy(), machine.energy.getCapacity(), "EU") + " · T" + machine.energy.getSinkTier());
             for (int i = 0; i < 2; i++) tankTooltip(tip, i, x, y);
             if (isPointInRegion(79, 80, 18, 18, x, y)) tip.add(tr("comparator", target(machine.comparatorTank())));
+            else if (isPointInRegion(98, 19, 18, 18, x, y)) {
+                tip.add(ManagerGui.tr(machine.autoInput ? "fuel_tank_auto_pull_on" : "fuel_tank_auto_pull_off"));
+                int rate = machine.hasModule(1) ? ManagerConfig.reservoirAutoTransferRate * 2 : ManagerConfig.reservoirAutoTransferRate;
+                tip.add(ManagerGui.tr("reservoir_auto_pull_desc", Integer.valueOf(rate)));
+            }
             for (int i = 0; i < PORT_X.length; i++) if (isPointInRegion(PORT_X[i], PORT_Y[i], 16, 16, x, y)) {
                 if (machine.usesLegacyPorts()) tip.add(tr("legacy_ports"));
                 else {
@@ -105,6 +115,7 @@ public final class ReservoirGui extends GuiContainer {
                 tip.add(tr("port_hint"));
             }
         }
+        levelAlarm.tooltip(tip, x - guiLeft, y - guiTop - MACHINE_HEIGHT);
         if (tip.isEmpty()) renderHoveredToolTip(x, y);
         else drawHoveringText(tip, x, y);
     }
@@ -135,12 +146,14 @@ public final class ReservoirGui extends GuiContainer {
     }
 
     @Override protected void drawGuiContainerBackgroundLayer(float partialTicks, int x, int y) {
-        blit(ATLAS, 0, 0, 0, 0, 176, 204);
+        levelAlarm.draw(fontRenderer, guiLeft, guiTop + MACHINE_HEIGHT, x, y);
+        blit(ATLAS, 0, 0, 0, 0, 176, MACHINE_HEIGHT);
         icon(153, 5, 15, 13, container.showingUpgrades(), container.showingUpgrades() ? "‹" : "+");
         if (container.showingUpgrades()) {
             mc.getTextureManager().bindTexture(ATLAS);
+            GlStateManager.color(1, 1, 1, 1);
             drawScaledCustomSizeModalRect(guiLeft + 6, guiTop + 17, 6, 110, 1, 1, 164, 83, 256, 256);
-            for (int i = 0; i < 3; i++) blit(IC2, 47 + i * 32, 45, 103, 7, 18, 18);
+            for (int i = 0; i < 3; i++) FarmGuiStyle.slot(guiLeft + 48 + i * 32, guiTop + 46);
             if (machine.hasModule(2)) for (int i = 0; i < 2; i++)
                 icon(38 + i * 66, 75, 34, 14, true, (machine.reserveStep(i) * 25) + "%");
             return;
@@ -156,6 +169,7 @@ public final class ReservoirGui extends GuiContainer {
             if (isPointInRegion(PORT_X[i], PORT_Y[i], 16, 16, x, y))
                 blit(ATLAS, PORT_X[i], PORT_Y[i], 242, 0, 14, 16);
         }
+        blit(ATLAS, 98, 19, machine.autoInput ? 212 : 194, 130, 18, 18);
         blit(ATLAS, 79, 80, 194 + 18 * machine.comparatorTank(), 76, 18, 18);
         blit(IC2, 60, 21, machine.getEnergy() > 0 ? 114 : 99, 64, 7, 13);
     }
@@ -188,6 +202,6 @@ public final class ReservoirGui extends GuiContainer {
     }
 
     @Override protected void drawGuiContainerForegroundLayer(int x, int y) {
-        fontRenderer.drawString("\u00a7l" + tr(container.showingUpgrades() ? "upgrades_tab" : "title"), 8, 7, 0x202020);
+        FarmGuiStyle.title(fontRenderer, tr(container.showingUpgrades() ? "upgrades_tab" : "title"), 8, 7, 142);
     }
 }

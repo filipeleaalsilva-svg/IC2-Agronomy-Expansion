@@ -139,10 +139,18 @@ public final class ManagerConfig {
     // Greenhouse Glass
     public static int greenhouseGrowthBonus = 20;
 
+    // Agricultural Fluid Reservoir (3x3x5)
+    public static int reservoirAutoTransferRate = 4000;
+
     // Industrial Fluid Reservoir
     public static int industrialTankBaseCapacity = 128000;
     public static int industrialTankCapacityPerUpgrade = 32000;
-    public static int industrialTankAutoEjectRate = 2000;
+    public static int industrialTankAutoEjectRate = 8000;
+
+    // Industrial IBC Fuel Tank (3x3x5)
+    public static int fuelTankBaseCapacity = 512000;
+    public static int fuelTankCapacityPerUpgrade = 64000;
+    public static int fuelTankAutoTransferRate = 16000;
 
     // Agricultural Grain Silo
     public static int siloBaseCapacity = 128000;
@@ -150,7 +158,7 @@ public final class ManagerConfig {
     public static int siloAutoEjectRate = 64;
 
     // Fluid Logistics Pipes
-    public static int fluidPipeTransferMb = 250;
+    public static int fluidPipeTransferMb = 1000;
     public static int fluidPipeIntervalTicks = 5;
 
     // Wi-Fi EU Grid
@@ -175,6 +183,13 @@ public final class ManagerConfig {
     public static int hydroponicTankCapacity = 16000;
     public static int hydroponicWaterPerCycle = 500;
     public static int hydroponicHeatPerTick = 20;
+
+    // Gene Transposer
+    public static int transposerDuration = 200;
+    public static int transposerEuPerTick = 16;
+    public static int transposerEnergyCapacity = 40000;
+    public static int transposerSinkTier = 2;
+    public static int transposerReagentCost = 1;
 
     private ManagerConfig() {}
 
@@ -293,15 +308,21 @@ public final class ManagerConfig {
 
         greenhouseGrowthBonus = c.getInt("growthBonus", "greenhouse", 20, 0, 200, "Growth points granted to a valid IC2 crop directly below Greenhouse Glass per random tick.");
 
+        reservoirAutoTransferRate = c.getInt("autoTransferRateMB", "agricultural_reservoir", 4000, 100, 100000, "Maximum fluid (mB) auto-pulled and auto-transferred per second by the Agricultural Reservoir.");
+
         industrialTankBaseCapacity = c.getInt("baseCapacity", "industrial_tank", 128000, 16000, 10000000, "Base fluid capacity (mB) for the Industrial Fluid Reservoir.");
         industrialTankCapacityPerUpgrade = c.getInt("capacityPerUpgrade", "industrial_tank", 32000, 1000, 1000000, "Extra capacity (mB) added per Capacity Expansion upgrade (up to 8).");
-        industrialTankAutoEjectRate = c.getInt("autoEjectRateMB", "industrial_tank", 2000, 100, 100000, "Maximum fluid (mB) auto-ejected per second when Redstone allows (0 EU).");
+        industrialTankAutoEjectRate = c.getInt("autoEjectRateMB", "industrial_tank", 8000, 100, 100000, "Maximum fluid (mB) auto-pulled and auto-ejected per second when Redstone allows (0 EU).");
+
+        fuelTankBaseCapacity = c.getInt("baseCapacity", "fuel_tank", 512000, 64000, 20000000, "Base fluid capacity (mB) for the 3x3x5 Industrial IBC Fuel Tank.");
+        fuelTankCapacityPerUpgrade = c.getInt("capacityPerUpgrade", "fuel_tank", 64000, 1000, 2000000, "Extra capacity (mB) added per Capacity Expansion upgrade (up to 8).");
+        fuelTankAutoTransferRate = c.getInt("autoTransferRateMB", "fuel_tank", 16000, 100, 200000, "Maximum fluid (mB) auto-pulled and auto-pushed per second when Redstone allows (0 EU).");
 
         siloBaseCapacity = c.getInt("baseCapacity", "agricultural_silo", 128000, 1000, 10000000, "Base item capacity for the Agricultural Grain Silo.");
         siloCapacityPerUpgrade = c.getInt("capacityPerUpgrade", "agricultural_silo", 32000, 100, 1000000, "Extra capacity added per Capacity Expansion upgrade (up to 8).");
         siloAutoEjectRate = c.getInt("autoEjectRate", "agricultural_silo", 64, 1, 10000, "Maximum items auto-ejected per second when Redstone allows (0 EU).");
 
-        fluidPipeTransferMb = c.getInt("transferMbPerPulse", "fluid_pipe", 250, 10, 10000, "Maximum fluid (mB) transferred per pulse through Fluid Pipes, Restrictors, and Routers.");
+        fluidPipeTransferMb = c.getInt("transferMbPerPulse", "fluid_pipe", 1000, 10, 10000, "Maximum fluid (mB) transferred per pulse through Fluid Pipes, Restrictors, and Routers.");
         fluidPipeIntervalTicks = c.getInt("intervalTicks", "fluid_pipe", 5, 1, 200, "Ticks between automatic fluid transfer pulses.");
 
         wifiChannelBufferEU = c.getInt("channelBufferEU", "wifi_grid", 100000, 1000, 10000000, "Smoothing EU buffer per Wi-Fi EU channel.");
@@ -323,6 +344,12 @@ public final class ManagerConfig {
         hydroponicTankCapacity = c.getInt("tankCapacity", "hydroponic_chamber", 16000, 1000, 1000000, "Internal water tank capacity (mB) for the Hydroponic Chamber.");
         hydroponicWaterPerCycle = c.getInt("waterPerCycle", "hydroponic_chamber", 500, 0, hydroponicTankCapacity, "Water (mB) consumed per completed harvest cycle.");
         hydroponicHeatPerTick = c.getInt("heatPerTick", "hydroponic_chamber", 20, 1, 1000, "IC2 Heat (HU/t) drawn from adjacent heat sources for the +50% thermal speed bonus.");
+
+        transposerDuration = c.getInt("durationTicks", "gene_transposer", 200, 1, 72000, "Base ticks required to transpose genes between two IC2 Seed Bags.");
+        transposerEuPerTick = c.getInt("euPerTick", "gene_transposer", 16, 1, 10000, "Base EU/t consumed while transposing seed genetics.");
+        transposerEnergyCapacity = c.getInt("energyCapacity", "gene_transposer", 40000, 1000, 10000000, "Internal EU buffer capacity for the Gene Transposer.");
+        transposerSinkTier = c.getInt("sinkTier", "gene_transposer", 2, 1, 8, "IC2 energy input tier for the Gene Transposer.");
+        transposerReagentCost = c.getInt("reagentCost", "gene_transposer", 1, 0, 64, "Mutagenic Powder consumed per completed genetic transposition.");
 
         if (c.hasChanged()) c.save();
     }

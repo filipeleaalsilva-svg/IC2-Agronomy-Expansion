@@ -31,7 +31,7 @@ public final class ManagerBlock extends Block {
         super(Material.IRON); this.kind = kind;
         setRegistryName(CropManager.ID, name);
         setTranslationKey("cropmanager." + name);
-        if (kind == 1 || kind == 3 || kind >= 4) setCreativeTab(CropManager.TAB);
+        if (kind == 0 || kind == 1 || kind == 3 || kind >= 4) setCreativeTab(CropManager.TAB);
         setHardness(3.0F);
         setResistance(10.0F);
         setHarvestLevel("pickaxe", 1);
@@ -53,12 +53,18 @@ public final class ManagerBlock extends Block {
                 .withProperty(DOWN, canConnectPipe(world, pos, EnumFacing.DOWN));
     }
     private static boolean canConnectPipe(net.minecraft.world.IBlockAccess world, BlockPos pos, EnumFacing side) {
-        TileEntity neighbor = world.getTileEntity(pos.offset(side));
+        BlockPos neighborPos = pos.offset(side);
+        TileEntity neighbor = world.getTileEntity(neighborPos);
+        if (neighbor instanceof GreenhouseHeaterTile) {
+            IBlockState state = world.getBlockState(neighborPos);
+            return state.getBlock() == CropManager.GREENHOUSE_HEATER
+                    && state.getValue(AgriculturalMachineBlock.FACING) == side;
+        }
         return neighbor instanceof ThermalPipeTile || neighbor instanceof ic2.api.energy.tile.IHeatSource
                 || neighbor instanceof HydroponicChamberTile;
     }
     @Override public boolean hasTileEntity(IBlockState state) { return true; }
-    @Override public TileEntity createTileEntity(World world, IBlockState state) { return kind == 1 ? new AdvancedManagerTile() : kind == 3 ? new MonitorTile() : kind == 4 ? new ComposterTile() : kind == 8 ? new WeederTile() : kind == 9 ? new WeedExFabricatorTile() : kind == 10 ? new GrinGrinderTile() : kind == 11 ? new GrinExtractorTile() : kind == 12 ? new ThermalPipeTile() : kind == 13 ? new SeedAnalyzerTile() : kind == 14 ? new HydroponicChamberTile() : new ManagerTile(); }
+    @Override public TileEntity createTileEntity(World world, IBlockState state) { return kind == 1 ? new AdvancedManagerTile() : kind == 3 ? new MonitorTile() : kind == 4 ? new ComposterTile() : kind == 8 ? new WeederTile() : kind == 9 ? new WeedExFabricatorTile() : kind == 10 ? new GrinGrinderTile() : kind == 11 ? new GrinExtractorTile() : kind == 12 ? new ThermalPipeTile() : kind == 13 ? new SeedAnalyzerTile() : kind == 14 ? new HydroponicChamberTile() : kind == 15 ? new GeneTransposerTile() : new ManagerTile(); }
     @Override public IBlockState getStateFromMeta(int meta) {
         return getDefaultState().withProperty(FACING, EnumFacing.byHorizontalIndex(meta & 3)).withProperty(ACTIVE, (meta & 4) != 0);
     }
@@ -77,7 +83,7 @@ public final class ManagerBlock extends Block {
     }
     @Override public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
             EnumHand hand, EnumFacing side, float x, float y, float z) {
-        if (kind >= 10 && kind <= 14 && isWrench(player.getHeldItem(hand))) {
+        if (kind >= 10 && kind <= 15 && isWrench(player.getHeldItem(hand))) {
             if (world.isRemote) return true;
             if (kind == 12 && !player.isSneaking()) return true;
             if (player.isSneaking() && !player.canPlayerEdit(pos, side, player.getHeldItem(hand))) return false;
@@ -98,7 +104,7 @@ public final class ManagerBlock extends Block {
                 && net.minecraftforge.fluids.FluidUtil.interactWithFluidHandler(player, hand, world, pos, side)) {
             return true;
         }
-        if (!world.isRemote) player.openGui(CropManager.instance, kind == 3 ? 2 : kind == 4 ? 3 : kind == 8 ? 7 : kind == 9 ? 8 : kind == 10 ? 9 : kind == 11 ? 10 : kind == 13 ? 14 : kind == 14 ? HydroponicChamberTile.GUI : 0, world, pos.getX(), pos.getY(), pos.getZ());
+        if (!world.isRemote) player.openGui(CropManager.instance, kind == 3 ? 2 : kind == 4 ? 3 : kind == 8 ? 7 : kind == 9 ? 8 : kind == 10 ? 9 : kind == 11 ? 10 : kind == 13 ? 14 : kind == 14 ? HydroponicChamberTile.GUI : kind == 15 ? GeneTransposerTile.GUI : 0, world, pos.getX(), pos.getY(), pos.getZ());
         return true;
     }
     private boolean isWrench(net.minecraft.item.ItemStack stack) {

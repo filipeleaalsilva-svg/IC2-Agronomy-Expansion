@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "cropmanager:luminous_greenhouse_glass"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "parent": "block/cube",
+  "textures": {
+    "particle": "cropmanager:blocks/storage_steel",
+    "down": "cropmanager:blocks/storage_steel",
+    "up": "cropmanager:blocks/storage_steel",
+    "north": "cropmanager:blocks/greenhouse_heater",
+    "south": "cropmanager:blocks/thermal_pipe_collar",
+    "west": "cropmanager:blocks/storage_steel",
+    "east": "cropmanager:blocks/storage_steel"
+  }
+}

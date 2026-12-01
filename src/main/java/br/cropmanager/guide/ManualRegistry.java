@@ -54,12 +54,46 @@ public final class ManualRegistry {
                 "cropmanager.guide.greenhouse_glass.title", "cropmanager.guide.greenhouse_glass.desc", "cropmanager.guide.greenhouse_glass.info");
         eGlass.withRecipes("greenhouse_glass");
         catCrops.addEntry(eGlass);
-        catCrops.addEntry(entry("greenhouse_frame", "crops", new ItemStack(CropManager.GREENHOUSE_FRAME),
-                "tile.cropmanager.greenhouse_frame.name", "cropmanager.greenhouse_frame_help", "cropmanager.guide.greenhouse_frame.info")
-                .withRecipes("greenhouse_frame"));
+        for (br.cropmanager.GreenhouseGlassBlock variantGlass : new br.cropmanager.GreenhouseGlassBlock[] {
+                CropManager.TIMBER_GREENHOUSE_GLASS, CropManager.LUMINOUS_GREENHOUSE_GLASS, CropManager.REINFORCED_GREENHOUSE_GLASS}) {
+            String name = variantGlass.getRegistryName().getPath();
+            catCrops.addEntry(entry(name, "crops", new ItemStack(variantGlass),
+                    "tile.cropmanager." + name + ".name", "cropmanager." + name + "_help",
+                    "cropmanager.guide." + name + ".info").withRecipes(name));
+        }
+        for (br.cropmanager.GreenhouseGlassPaneBlock pane : CropManager.GREENHOUSE_GLASS_PANES) {
+            String name = pane.getRegistryName().getPath();
+            catCrops.addEntry(entry(name, "crops", new ItemStack(pane),
+                    "tile.cropmanager." + name + ".name", "cropmanager." + name + "_help",
+                    "cropmanager.guide." + name + ".info").withRecipes(name));
+        }
+        for (br.cropmanager.GreenhouseGlassStairsBlock stairs : CropManager.GREENHOUSE_GLASS_STAIRS_ALL) {
+            String name = stairs.getRegistryName().getPath();
+            catCrops.addEntry(entry(name, "crops", new ItemStack(stairs),
+                    "tile.cropmanager." + name + ".name", "cropmanager." + name + "_help",
+                    "cropmanager.guide." + name + ".info").withRecipes(name));
+        }
+        for (br.cropmanager.DecorativeBlock frame : CropManager.GREENHOUSE_FRAMES) {
+            String name = frame.getRegistryName().getPath();
+            catCrops.addEntry(entry(name, "crops", new ItemStack(frame),
+                    "tile.cropmanager." + name + ".name", "cropmanager." + name + "_help",
+                    "cropmanager.guide." + name + ".info").withRecipes(name));
+        }
         catCrops.addEntry(entry("garden_trellis", "crops", new ItemStack(CropManager.GARDEN_TRELLIS),
                 "tile.cropmanager.garden_trellis.name", "cropmanager.garden_trellis_help", "cropmanager.guide.garden_trellis.info")
                 .withRecipes("garden_trellis"));
+        catCrops.addEntry(entry("greenhouse_wall", "crops", new ItemStack(CropManager.GREENHOUSE_WALL),
+                "tile.cropmanager.greenhouse_wall.name", "cropmanager.greenhouse_wall_help", "cropmanager.guide.greenhouse_wall.info")
+                .withRecipes("greenhouse_wall"));
+        for (net.minecraft.block.Block fenceOrGate : new net.minecraft.block.Block[] {
+                CropManager.INDUSTRIAL_STEEL_FENCE, CropManager.TREATED_GARDEN_FENCE,
+                CropManager.TREATED_GARDEN_GATE, CropManager.GREENHOUSE_CATWALK,
+                CropManager.RAISED_PLANTER_BED}) {
+            String name = fenceOrGate.getRegistryName().getPath();
+            catCrops.addEntry(entry(name, "crops", new ItemStack(fenceOrGate),
+                    "tile.cropmanager." + name + ".name", "cropmanager." + name + "_help",
+                    "cropmanager.guide." + name + ".info").withRecipes(name));
+        }
         catCrops.addEntry(entry("farm_lantern", "crops", new ItemStack(CropManager.FARM_LANTERN),
                 "tile.cropmanager.farm_lantern.name", "cropmanager.farm_lantern_help", "cropmanager.guide.farm_lantern.info")
                 .withRecipes("farm_lantern"));
@@ -76,7 +110,7 @@ public final class ManualRegistry {
         }
 
         // Custom crops
-        for (BaseCropCard card : CropRegistry.ALL) {
+        for (BaseCropCard card : CropRegistry.available()) {
             String crop = card.getId();
             ManualEntry cEntry = entry("crop_" + crop, "crops", cropStick.copy(),
                     "cropmanager.guide.crop." + crop + ".title",
@@ -91,6 +125,11 @@ public final class ManualRegistry {
         // 2. MÁQUINAS & AUTOMAÇÃO (machines)
         // ==========================================
         ManualCategory catMachines = new ManualCategory("machines", "cropmanager.guide.cat.machines", new ItemStack(CropManager.ADVANCED));
+
+        ManualEntry eBasic = entry("crop_manager", "machines", new ItemStack(CropManager.BASIC),
+                "cropmanager.guide.crop_manager.title", "cropmanager.guide.crop_manager.desc", "cropmanager.guide.crop_manager.info");
+        eBasic.withRecipes("crop_manager");
+        catMachines.addEntry(eBasic);
 
         ManualEntry eAdvanced = entry("advanced_crop_manager", "machines", new ItemStack(CropManager.ADVANCED),
                 "cropmanager.guide.advanced_crop_manager.title", "cropmanager.guide.advanced_crop_manager.desc", "cropmanager.guide.advanced_crop_manager.info");
@@ -138,6 +177,10 @@ public final class ManualRegistry {
         catMachines.addEntry(entry("hydroponic_chamber", "machines", new ItemStack(CropManager.HYDROPONIC_CHAMBER),
                 "tile.cropmanager.hydroponic_chamber.name", "cropmanager.guide.hydroponic_chamber.desc",
                 "cropmanager.guide.hydroponic_chamber.info").withRecipes("hydroponic_chamber"));
+
+        catMachines.addEntry(entry("gene_transposer", "machines", new ItemStack(CropManager.GENE_TRANSPOSER),
+                "tile.cropmanager.gene_transposer.name", "cropmanager.guide.gene_transposer.desc",
+                "cropmanager.guide.gene_transposer.info").withRecipes("gene_transposer"));
 
         CATEGORIES.add(catMachines);
 
@@ -199,6 +242,11 @@ public final class ManualRegistry {
         eBioFiber.withRecipes("bio_fiber_plant_ball");
         catChem.addEntry(eBioFiber);
 
+        ManualEntry eWeedSeed = entry("weed_seed", "crops", new ItemStack(CropManager.WEED_SEED),
+                "cropmanager.guide.weed_seed.title", "cropmanager.guide.weed_seed.desc", "cropmanager.guide.weed_seed.info");
+        eWeedSeed.withRecipes("weed_seed");
+        catCrops.addEntry(eWeedSeed);
+
         CATEGORIES.add(catChem);
 
         // ==========================================
@@ -220,10 +268,6 @@ public final class ManualRegistry {
                 "cropmanager.guide.sprinkler_mk3.title", "cropmanager.guide.sprinkler_mk3.desc", "cropmanager.guide.sprinkler_mk3.info");
         eSp3.withRecipes("sprinkler_mk3");
         catIrrig.addEntry(eSp3);
-
-        catIrrig.addEntry(entry("sprinkler_diagonal", "irrigation", new ItemStack(CropManager.SPRINKLER_DIAGONAL),
-                "tile.cropmanager.sprinkler_diagonal.name", "cropmanager.guide.sprinkler_diagonal.desc",
-                "cropmanager.guide.sprinkler_diagonal.info").withRecipes("sprinkler_diagonal"));
 
         ManualEntry eReservoir = entry("agricultural_reservoir", "irrigation", new ItemStack(CropManager.AGRICULTURAL_RESERVOIR),
                 "cropmanager.guide.agricultural_reservoir.title", "cropmanager.guide.agricultural_reservoir.desc", "cropmanager.guide.agricultural_reservoir.info");
@@ -301,15 +345,6 @@ public final class ManualRegistry {
                 "cropmanager.guide.agricultural_manual.title", "cropmanager.guide.agricultural_manual.desc", "cropmanager.guide.agricultural_manual.info");
         eManual.withRecipes("agricultural_manual_starter", "reservoir_guide");
         catUpgrades.addEntry(eManual);
-        catUpgrades.addEntry(entry("eu_wifi_plug", "upgrades", new ItemStack(CropManager.EU_WIFI_PLUG),
-                "tile.cropmanager.eu_wifi_plug.name", "cropmanager.eu_wifi_plug_help", "cropmanager.guide.eu_wifi_plug.info")
-                .withRecipes("eu_wifi_plug"));
-        catUpgrades.addEntry(entry("eu_wifi_point", "upgrades", new ItemStack(CropManager.EU_WIFI_POINT),
-                "tile.cropmanager.eu_wifi_point.name", "cropmanager.eu_wifi_point_help", "cropmanager.guide.eu_wifi_point.info")
-                .withRecipes("eu_wifi_point"));
-        catUpgrades.addEntry(entry("eu_dish_antenna", "upgrades", new ItemStack(CropManager.EU_DISH_ANTENNA),
-                "tile.cropmanager.eu_dish_antenna.name", "cropmanager.eu_dish_antenna_help", "cropmanager.guide.eu_dish_antenna.info")
-                .withRecipes("eu_dish_antenna"));
 
         CATEGORIES.add(catUpgrades);
 

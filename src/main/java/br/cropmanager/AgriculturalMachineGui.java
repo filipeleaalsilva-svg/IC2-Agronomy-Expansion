@@ -13,31 +13,6 @@ final class AgriculturalMachineGui extends GuiContainer {
         ySize = 176;
     }
 
-    @Override public void initGui() {
-        super.initGui();
-        if (!(machine instanceof DiagonalSprinklerTile)) return;
-        for (int bit = 0; bit < 4; bit++) {
-            addButton(new FarmButton(bit, guiLeft + 20 + (bit & 1) * 50,
-                    guiTop + 37 + (bit >> 1) * 19, 46, 17, ""));
-        }
-        addButton(new FarmButton(4, guiLeft + 123, guiTop + 37, 43, 17, ""));
-    }
-
-    @Override protected void actionPerformed(net.minecraft.client.gui.GuiButton button) {
-        ManagerNetwork.CHANNEL.sendToServer(new ManagerNetwork.Action(machine, inventorySlots.windowId, button.id));
-    }
-
-    @Override public void updateScreen() {
-        super.updateScreen();
-        if (!(machine instanceof DiagonalSprinklerTile)) return;
-        DiagonalSprinklerTile sprinkler = (DiagonalSprinklerTile) machine;
-        for (int bit = 0; bit < 4; bit++) {
-            buttonList.get(bit).displayString = I18n.format("cropmanager.sprinkler_diagonal.zone_" + bit)
-                    + (sprinkler.enabled(bit) ? " +" : " -");
-        }
-        buttonList.get(4).displayString = I18n.format("cropmanager.sprinkler_diagonal.rs_" + sprinkler.redstoneMode());
-    }
-
     @Override public void drawScreen(int x, int y, float tick) {
         drawDefaultBackground();
         super.drawScreen(x, y, tick);
@@ -56,12 +31,6 @@ final class AgriculturalMachineGui extends GuiContainer {
         int waterColor = FarmGuiStyle.darkTheme() ? 0x80caff : 0x1d6a96;
         int gasColor = FarmGuiStyle.darkTheme() ? 0x9aea64 : 0x487a22;
         int energyColor = FarmGuiStyle.darkTheme() ? 0xffd65a : 0x9c6500;
-        if (machine instanceof DiagonalSprinklerTile) {
-            DiagonalSprinklerTile sprinkler = (DiagonalSprinklerTile) machine;
-            fontRenderer.drawString(I18n.format("tile.cropmanager.sprinkler_diagonal.name"), 8, 8, titleColor);
-            fontRenderer.drawString(I18n.format("cropmanager.biogas_sprayer.water", sprinkler.water.getFluidAmount()), 8, 23, waterColor);
-            return;
-        }
         if (machine instanceof BiogasSprayerTile) {
             BiogasSprayerTile sprayer = (BiogasSprayerTile) machine;
             fontRenderer.drawString(I18n.format("tile.cropmanager.biogas_sprayer.name"), 8, 8, titleColor);

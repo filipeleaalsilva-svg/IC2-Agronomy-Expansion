@@ -387,7 +387,7 @@ public class BiogasGeneratorTest {
 
             // AgriculturalMachineBlock sibling safety
             for (AgriculturalMachineBlock sibling : new AgriculturalMachineBlock[] {
-                    CropManager.SPRINKLER_DIAGONAL, CropManager.BIOGAS_SPRAYER, CropManager.BIOGAS_HEAT_BURNER
+                    CropManager.BIOGAS_SPRAYER, CropManager.BIOGAS_HEAT_BURNER
             }) {
                 NonNullList<ItemStack> siblingDrops = NonNullList.create();
                 World siblingWorld = mock(World.class);

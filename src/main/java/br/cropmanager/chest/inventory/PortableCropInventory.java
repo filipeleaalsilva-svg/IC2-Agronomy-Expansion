@@ -43,7 +43,12 @@ public final class PortableCropInventory extends TileCropDatabaseChest {
     @Override public boolean isPortable() { return true; }
     @Override public boolean isCarrierSlot(int index) { return index == carrierSlot; }
     @Override public boolean isUsableByPlayer(EntityPlayer player) {
-        return player == owner && !isInvalid() && owner.inventory.getStackInSlot(carrierSlot) == carrier;
+        if (player != owner || isInvalid()) return false;
+        ItemStack current = owner.inventory.getStackInSlot(carrierSlot);
+        if (current == carrier) return true;
+        return world != null && world.isRemote
+                && !current.isEmpty() && current.getCount() == 1
+                && current.getItem() instanceof ItemPortableCropDatabase;
     }
     public boolean isPickupEnabled() { return pickupEnabled; }
     public void transferSeedsTo(TileCropDatabaseChest chest) {

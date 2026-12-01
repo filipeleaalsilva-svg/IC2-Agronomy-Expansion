@@ -36,7 +36,8 @@ public final class CropRecipeCategory implements IRecipeCategory<CropRecipeWrapp
         slot.draw(mc, 4, 17);
         slot.draw(mc, 26, 17);
         slot.draw(mc, 48, 17);
-        slot.draw(mc, 128, 17);
+        slot.draw(mc, 118, 17);
+        slot.draw(mc, 138, 17);
         // Clean minimal arrow between inputs and drop output
         Gui.drawRect(78, 25, 114, 27, 0xff555555);
         Gui.drawRect(110, 23, 112, 29, 0xff555555);
@@ -49,7 +50,8 @@ public final class CropRecipeCategory implements IRecipeCategory<CropRecipeWrapp
         items.init(0, true, 4, 17);
         items.init(1, true, 26, 17);
         items.init(2, true, 48, 17);
-        items.init(3, false, 128, 17);
+        items.init(3, false, 118, 17);
+        items.init(4, false, 138, 17);
         items.set(ingredients);
     }
 }

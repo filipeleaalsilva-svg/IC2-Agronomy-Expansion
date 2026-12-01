@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "cropmanager:raised_planter_bed"
+    }
+  }
+}

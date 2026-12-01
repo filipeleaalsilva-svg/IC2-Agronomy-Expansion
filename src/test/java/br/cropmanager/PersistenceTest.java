@@ -24,13 +24,15 @@ public class PersistenceTest {
         }
         TileEntity.register("cropmanager:crop_manager", ManagerTile.class);
         TileEntity.register("cropmanager:advanced_crop_manager", AdvancedManagerTile.class);
-        TileEntity.register("cropmanager:agricultural_monitor", MonitorTile.class);
+        if (TileEntity.getKey(MonitorTile.class) == null) {
+            TileEntity.register("cropmanager:agricultural_monitor", MonitorTile.class);
+        }
         TileEntity.register("cropmanager:electric_composter", ComposterTile.class);
         TileEntity.register("cropmanager:weed_ex_fabricator", WeedExFabricatorTile.class);
     }
 
     @Test public void restoresEnergyFluidsOutputsSettingsAndPendingProducts() {
-        ManagerTile source = new ManagerTile();
+        ManagerTile source = new AdvancedManagerTile();
         source.energy.setEnergyStored(12345.5);
         source.water.fill(new FluidStack(FluidRegistry.WATER, 4567), true);
         source.inventory.setStackInSlot(3, new ItemStack(Items.WHEAT, 37));
@@ -40,7 +42,7 @@ public class PersistenceTest {
         NBTTagCompound product = new ItemStack(Items.WHEAT_SEEDS, 1).writeToNBT(new NBTTagCompound());
         product.setInteger("PendingCount", 200);
         NBTTagList pending = new NBTTagList(); pending.appendTag(product); saved.setTag("Pending", pending);
-        ManagerTile restored = new ManagerTile(); restored.readFromNBT(saved);
+        ManagerTile restored = new AdvancedManagerTile(); restored.readFromNBT(saved);
         NBTTagCompound again = restored.writeToNBT(new NBTTagCompound());
         assertEquals(12345.5, restored.getEnergy(), 0);
         assertEquals(4567, restored.water.getFluidAmount());
@@ -174,6 +176,43 @@ public class PersistenceTest {
         net.minecraftforge.oredict.OreDictionary.registerOre("treeSapling", new ItemStack(Items.STICK));
         assertTrue(ComposterTile.organic(new ItemStack(Items.STICK)));
         assertFalse(ComposterTile.organic(new ItemStack(Items.DIAMOND)));
+    }
+
+    @Test public void electricComposterProcessesTwoWeedUnitsIntoOneFertilizer() throws Exception {
+        java.lang.reflect.Field ic2Avail = ic2.api.info.Info.class.getDeclaredField("ic2Available");
+        ic2Avail.setAccessible(true);
+        Object prevAvail = ic2Avail.get(null);
+        ic2Avail.set(null, Boolean.FALSE);
+        java.lang.reflect.Field apiField = ic2.api.item.IC2Items.class.getDeclaredField("instance");
+        apiField.setAccessible(true);
+        Object previousApi = apiField.get(null);
+        ic2.api.item.IItemAPI testApi = org.mockito.Mockito.mock(ic2.api.item.IItemAPI.class);
+        net.minecraft.item.Item testWeed = new net.minecraft.item.Item().setMaxStackSize(64);
+        net.minecraft.item.Item testFert = new net.minecraft.item.Item().setMaxStackSize(64);
+        org.mockito.Mockito.when(testApi.getItemStack("crop_res", "weed")).thenAnswer(inv -> new ItemStack(testWeed));
+        org.mockito.Mockito.when(testApi.getItemStack("crop_res", "fertilizer")).thenAnswer(inv -> new ItemStack(testFert));
+        apiField.set(null, testApi);
+        try {
+            ComposterTile composter = new ComposterTile();
+            net.minecraft.world.World world = org.mockito.Mockito.mock(net.minecraft.world.World.class);
+            composter.setWorld(world);
+            composter.setPos(net.minecraft.util.math.BlockPos.ORIGIN);
+            composter.water.fill(new FluidStack(FluidRegistry.WATER, ManagerConfig.composterWaterPerRecipe), true);
+            composter.energy.setEnergyStored(composter.euPerTick * composter.workTicks);
+            composter.inventory.setStackInSlot(0, new ItemStack(testWeed, 2));
+
+            assertEquals(2, ComposterTile.requiredItemsFor(new ItemStack(testWeed)));
+            for (int t = 0; t < composter.workTicks; t++) {
+                assertTrue(composter.processTick());
+            }
+            assertTrue("2 IC2 Weeds must be consumed completely", composter.inventory.getStackInSlot(0).isEmpty());
+            assertEquals("2 IC2 Weeds must yield 1 IC2 Fertilizer", 1, composter.inventory.getStackInSlot(1).getCount());
+            assertEquals(testFert, composter.inventory.getStackInSlot(1).getItem());
+            assertEquals(0, composter.water.getFluidAmount());
+        } finally {
+            apiField.set(null, previousApi);
+            ic2Avail.set(null, prevAvail);
+        }
     }
 
     @Test public void enderIoCapabilityQueryAcrossAllSixFaces() throws Exception {
