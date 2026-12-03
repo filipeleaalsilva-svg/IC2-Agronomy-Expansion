@@ -144,6 +144,14 @@ public class PersistenceTest {
         assertEquals(0.0, rejected, 0);
         assertEquals(4000.0, monitor.energy.getEnergyStored(), 0);
 
+        for (double invalid : new double[] {Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY}) {
+            monitor.energy.injectEnergy(EnumFacing.UP, invalid, 512);
+            manager.energy.injectEnergy(EnumFacing.UP, invalid, 512);
+            assertEquals(0, monitor.transferWirelessEnergyTo(manager.energy, invalid), 0);
+            assertEquals(4000.0, monitor.energy.getEnergyStored(), 0);
+            assertEquals(0, manager.getEnergy(), 0);
+        }
+
         double transferred = monitor.transferWirelessEnergyTo(manager.energy, monitor.wirelessEuRate());
         assertEquals(512.0, transferred, 0);
         assertEquals(512.0, manager.getEnergy(), 0);

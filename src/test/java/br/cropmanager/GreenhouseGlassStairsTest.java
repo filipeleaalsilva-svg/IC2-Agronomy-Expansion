@@ -1,5 +1,7 @@
 package br.cropmanager;
 
+import br.cropmanager.decoration.GreenhouseGlassBlock;
+import br.cropmanager.decoration.GreenhouseGlassStairsBlock;
 import ic2.api.crops.CropCard;
 import ic2.api.crops.Crops;
 import ic2.core.crop.TileEntityCrop;
@@ -107,7 +109,7 @@ public final class GreenhouseGlassStairsTest {
     }
 
     @Test
-    public void cornerShapeResolutionUnloadedChunkGuardsHydroponicDomeAndLanternSupport() throws Exception {
+    public void cornerShapeResolutionUnloadedChunkGuardsHydroponicIsolationAndLanternSupport() throws Exception {
         GreenhouseGlassStairsBlock stairs = CropManager.GREENHOUSE_GLASS_STAIRS;
         IBlockState eastBottom = stairs.getDefaultState()
                 .withProperty(BlockStairs.FACING, EnumFacing.EAST)
@@ -130,7 +132,7 @@ public final class GreenhouseGlassStairsTest {
                 stairs.getActualState(eastBottom, world, POS).getValue(BlockStairs.SHAPE));
         Mockito.when(world.isBlockLoaded(POS.east(), false)).thenReturn(true);
 
-        // Sloped 3x3 roof of mixed Greenhouse Glass Stairs satisfies Hydroponic Chamber dome + lantern mounting
+        // A sloped greenhouse roof remains separate from the integrated Hydroponic Chamber.
         BlockPos chamberPos = new BlockPos(32, 64, 32);
         blocks.clear();
         blocks.put(chamberPos.down(), Blocks.FARMLAND.getDefaultState());
@@ -145,8 +147,8 @@ public final class GreenhouseGlassStairsTest {
         chamber.setWorld(world);
         chamber.setPos(chamberPos);
         chamber.refreshStructure(mockCard(4));
-        assertTrue("Greenhouse Glass Stairs above Hydroponic Chamber must satisfy hasGlass", chamber.hasGlass);
-        assertTrue("3x3 sloped Greenhouse Glass Stairs roof must grant domeBonus", chamber.domeBonus);
+        assertFalse("External stairs cannot replace the integrated chamber parts", chamber.hasGlass);
+        assertFalse("Farmland below the machine cannot grant the internal soil bonus", chamber.domeBonus);
 
         for (GreenhouseGlassStairsBlock variant : CropManager.GREENHOUSE_GLASS_STAIRS_ALL) {
             blocks.put(POS, variant.getDefaultState());

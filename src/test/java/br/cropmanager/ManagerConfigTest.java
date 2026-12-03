@@ -39,6 +39,27 @@ public class ManagerConfigTest {
     }
     @After public void restoreForgeHome() throws Exception { minecraftHome.set(null, previousHome); }
 
+    @Test public void projectorRangeRespectsConfiguredBounds() throws Exception {
+        File file = temporary.newFile("projector.cfg");
+        try {
+            ManagerConfig.load(file);
+            assertEquals(32, ManagerConfig.projectorMaxRange);
+            assertTrue(ManagerConfig.projectorAllowInstantBuild);
+            for (int input : new int[] {2, 23, 100}) {
+                Configuration config = new Configuration(file);
+                config.load();
+                config.get("projector", "maxProjectionRange", 32).set(input);
+                config.get("projector", "allowInstantBuild", true).set(false);
+                config.save();
+                ManagerConfig.load(file);
+                assertEquals(Math.max(8, Math.min(64, input)), ManagerConfig.projectorMaxRange);
+                assertFalse(ManagerConfig.projectorAllowInstantBuild);
+            }
+        } finally {
+            ManagerConfig.load(temporary.newFile("defaults.cfg"));
+        }
+    }
+
     @Test public void rejectsNaNEnergyCostsAndRepairsSavedConfiguration() throws Exception {
         File file = temporary.newFile("cropmanager.cfg");
         Configuration config = new Configuration(file);
@@ -154,23 +175,28 @@ public class ManagerConfigTest {
         try {
             ManagerConfig.load(file);
             assertEquals(1000, ManagerConfig.fluidPipeTransferMb);
+            assertEquals(500, ManagerConfig.pressurizedPipeTransferPerCycle);
             assertEquals(5, ManagerConfig.fluidPipeIntervalTicks);
 
             Configuration config = new Configuration(file);
             config.get("fluid_pipe", "transferMbPerPulse", 1000).set(500);
             config.get("fluid_pipe", "intervalTicks", 5).set(10);
+            config.get("pressurized_fluid_pipe", "transferMbPerPulse", 500).set(750);
             config.save();
             ManagerConfig.load(file);
             assertEquals(500, ManagerConfig.fluidPipeTransferMb);
             assertEquals(10, ManagerConfig.fluidPipeIntervalTicks);
+            assertEquals(750, ManagerConfig.pressurizedPipeTransferPerCycle);
 
             config = new Configuration(file);
             config.get("fluid_pipe", "transferMbPerPulse", 1000).set(999999);
             config.get("fluid_pipe", "intervalTicks", 5).set(0);
+            config.get("pressurized_fluid_pipe", "transferMbPerPulse", 500).set(-1);
             config.save();
             ManagerConfig.load(file);
             assertEquals(10000, ManagerConfig.fluidPipeTransferMb);
             assertEquals(1, ManagerConfig.fluidPipeIntervalTicks);
+            assertEquals(10, ManagerConfig.pressurizedPipeTransferPerCycle);
         } finally {
             ManagerConfig.load(temporary.newFile("restore-fluid-pipe-defaults.cfg"));
         }
@@ -579,6 +605,266 @@ public class ManagerConfigTest {
             assertEquals(100, ManagerConfig.reservoirAutoTransferRate);
         } finally {
             ManagerConfig.load(temporary.newFile("restore-reservoir-defaults.cfg"));
+        }
+    }
+
+    @Test public void boundsWeedExCrusherSettings() throws Exception {
+        File file = temporary.newFile("weed-ex-crusher.cfg");
+        try {
+            ManagerConfig.load(file);
+            assertEquals(8000, ManagerConfig.crusherTankCapacity);
+            assertEquals(80, ManagerConfig.crusherDuration);
+            assertEquals(8, ManagerConfig.crusherEuPerTick);
+            assertEquals(500, ManagerConfig.crusherWaterPerRecipe);
+            assertEquals(500, ManagerConfig.crusherOutputPerRecipe);
+            assertEquals(20000, ManagerConfig.crusherEnergyCapacity);
+            assertEquals(1, ManagerConfig.crusherSinkTier);
+
+            Configuration custom = new Configuration(file);
+            custom.get("weed_ex_crusher", "tankCapacity", 8000).set(12000);
+            custom.get("weed_ex_crusher", "durationTicks", 80).set(40);
+            custom.get("weed_ex_crusher", "euPerTick", 8).set(16);
+            custom.get("weed_ex_crusher", "waterPerRecipe", 500).set(1000);
+            custom.get("weed_ex_crusher", "outputPerRecipe", 500).set(750);
+            custom.get("weed_ex_crusher", "energyCapacity", 20000).set(40000);
+            custom.get("weed_ex_crusher", "sinkTier", 1).set(2);
+            custom.save();
+            ManagerConfig.load(file);
+            assertEquals(12000, ManagerConfig.crusherTankCapacity);
+            assertEquals(40, ManagerConfig.crusherDuration);
+            assertEquals(16, ManagerConfig.crusherEuPerTick);
+            assertEquals(1000, ManagerConfig.crusherWaterPerRecipe);
+            assertEquals(750, ManagerConfig.crusherOutputPerRecipe);
+            assertEquals(40000, ManagerConfig.crusherEnergyCapacity);
+            assertEquals(2, ManagerConfig.crusherSinkTier);
+
+            Configuration clamped = new Configuration(file);
+            clamped.get("weed_ex_crusher", "tankCapacity", 8000).set(10);
+            clamped.get("weed_ex_crusher", "durationTicks", 80).set(0);
+            clamped.get("weed_ex_crusher", "euPerTick", 8).set(0);
+            clamped.get("weed_ex_crusher", "waterPerRecipe", 500).set(999999);
+            clamped.get("weed_ex_crusher", "outputPerRecipe", 500).set(0);
+            clamped.get("weed_ex_crusher", "energyCapacity", 20000).set(10);
+            clamped.get("weed_ex_crusher", "sinkTier", 1).set(99);
+            clamped.save();
+            ManagerConfig.load(file);
+            assertEquals(1000, ManagerConfig.crusherTankCapacity);
+            assertEquals(1, ManagerConfig.crusherDuration);
+            assertEquals(1, ManagerConfig.crusherEuPerTick);
+            assertEquals(1000, ManagerConfig.crusherWaterPerRecipe);
+            assertEquals(1, ManagerConfig.crusherOutputPerRecipe);
+            assertEquals(1000, ManagerConfig.crusherEnergyCapacity);
+            assertEquals(8, ManagerConfig.crusherSinkTier);
+        } finally {
+            ManagerConfig.load(temporary.newFile("restore-crusher-defaults.cfg"));
+        }
+    }
+
+    @Test public void boundsWeedExPrimaryReactorSettings() throws Exception {
+        File file = temporary.newFile("weed-ex-primary-reactor.cfg");
+        try {
+            ManagerConfig.load(file);
+            assertEquals(8000, ManagerConfig.primaryReactorTankCapacity);
+            assertEquals(100, ManagerConfig.primaryReactorDuration);
+            assertEquals(10, ManagerConfig.primaryReactorEuPerTick);
+            assertEquals(500, ManagerConfig.primaryReactorInputPerRecipe);
+            assertEquals(500, ManagerConfig.primaryReactorWaterPerRecipe);
+            assertEquals(500, ManagerConfig.primaryReactorOutputPerRecipe);
+            assertEquals(32000, ManagerConfig.primaryReactorEnergyCapacity);
+            assertEquals(2, ManagerConfig.primaryReactorSinkTier);
+
+            Configuration custom = new Configuration(file);
+            custom.get("weed_ex_primary_reactor", "tankCapacity", 8000).set(16000);
+            custom.get("weed_ex_primary_reactor", "durationTicks", 100).set(50);
+            custom.get("weed_ex_primary_reactor", "euPerTick", 10).set(20);
+            custom.get("weed_ex_primary_reactor", "inputPerRecipe", 500).set(1000);
+            custom.get("weed_ex_primary_reactor", "waterPerRecipe", 500).set(1000);
+            custom.get("weed_ex_primary_reactor", "outputPerRecipe", 500).set(1000);
+            custom.get("weed_ex_primary_reactor", "energyCapacity", 32000).set(64000);
+            custom.get("weed_ex_primary_reactor", "sinkTier", 2).set(3);
+            custom.save();
+            ManagerConfig.load(file);
+            assertEquals(16000, ManagerConfig.primaryReactorTankCapacity);
+            assertEquals(50, ManagerConfig.primaryReactorDuration);
+            assertEquals(20, ManagerConfig.primaryReactorEuPerTick);
+            assertEquals(1000, ManagerConfig.primaryReactorInputPerRecipe);
+            assertEquals(1000, ManagerConfig.primaryReactorWaterPerRecipe);
+            assertEquals(1000, ManagerConfig.primaryReactorOutputPerRecipe);
+            assertEquals(64000, ManagerConfig.primaryReactorEnergyCapacity);
+            assertEquals(3, ManagerConfig.primaryReactorSinkTier);
+
+            Configuration clamped = new Configuration(file);
+            clamped.get("weed_ex_primary_reactor", "tankCapacity", 8000).set(10);
+            clamped.get("weed_ex_primary_reactor", "durationTicks", 100).set(0);
+            clamped.get("weed_ex_primary_reactor", "euPerTick", 10).set(0);
+            clamped.get("weed_ex_primary_reactor", "inputPerRecipe", 500).set(999999);
+            clamped.get("weed_ex_primary_reactor", "waterPerRecipe", 500).set(0);
+            clamped.get("weed_ex_primary_reactor", "outputPerRecipe", 500).set(0);
+            clamped.get("weed_ex_primary_reactor", "energyCapacity", 32000).set(10);
+            clamped.get("weed_ex_primary_reactor", "sinkTier", 2).set(99);
+            clamped.save();
+            ManagerConfig.load(file);
+            assertEquals(1000, ManagerConfig.primaryReactorTankCapacity);
+            assertEquals(1, ManagerConfig.primaryReactorDuration);
+            assertEquals(1, ManagerConfig.primaryReactorEuPerTick);
+            assertEquals(1000, ManagerConfig.primaryReactorInputPerRecipe);
+            assertEquals(1, ManagerConfig.primaryReactorWaterPerRecipe);
+            assertEquals(1, ManagerConfig.primaryReactorOutputPerRecipe);
+            assertEquals(1000, ManagerConfig.primaryReactorEnergyCapacity);
+            assertEquals(8, ManagerConfig.primaryReactorSinkTier);
+        } finally {
+            ManagerConfig.load(temporary.newFile("restore-primary-reactor-defaults.cfg"));
+        }
+    }
+
+    @Test public void boundsWeedExMaturationReactorSettings() throws Exception {
+        File file = temporary.newFile("weed-ex-maturation-reactor.cfg");
+        try {
+            ManagerConfig.load(file);
+            assertEquals(8000, ManagerConfig.maturationReactorTankCapacity);
+            assertEquals(100, ManagerConfig.maturationReactorDuration);
+            assertEquals(12, ManagerConfig.maturationReactorEuPerTick);
+            assertEquals(500, ManagerConfig.maturationReactorInputPerRecipe);
+            assertEquals(500, ManagerConfig.maturationReactorOutputPerRecipe);
+            assertEquals(32000, ManagerConfig.maturationReactorEnergyCapacity);
+            assertEquals(2, ManagerConfig.maturationReactorSinkTier);
+
+            Configuration custom = new Configuration(file);
+            custom.get("weed_ex_maturation_reactor", "tankCapacity", 8000).set(16000);
+            custom.get("weed_ex_maturation_reactor", "durationTicks", 100).set(60);
+            custom.get("weed_ex_maturation_reactor", "euPerTick", 12).set(24);
+            custom.get("weed_ex_maturation_reactor", "inputPerRecipe", 500).set(1000);
+            custom.get("weed_ex_maturation_reactor", "outputPerRecipe", 500).set(1000);
+            custom.get("weed_ex_maturation_reactor", "energyCapacity", 32000).set(64000);
+            custom.get("weed_ex_maturation_reactor", "sinkTier", 2).set(3);
+            custom.save();
+            ManagerConfig.load(file);
+            assertEquals(16000, ManagerConfig.maturationReactorTankCapacity);
+            assertEquals(60, ManagerConfig.maturationReactorDuration);
+            assertEquals(24, ManagerConfig.maturationReactorEuPerTick);
+            assertEquals(1000, ManagerConfig.maturationReactorInputPerRecipe);
+            assertEquals(1000, ManagerConfig.maturationReactorOutputPerRecipe);
+            assertEquals(64000, ManagerConfig.maturationReactorEnergyCapacity);
+            assertEquals(3, ManagerConfig.maturationReactorSinkTier);
+
+            Configuration clamped = new Configuration(file);
+            clamped.get("weed_ex_maturation_reactor", "tankCapacity", 8000).set(10);
+            clamped.get("weed_ex_maturation_reactor", "durationTicks", 100).set(0);
+            clamped.get("weed_ex_maturation_reactor", "euPerTick", 12).set(0);
+            clamped.get("weed_ex_maturation_reactor", "inputPerRecipe", 500).set(999999);
+            clamped.get("weed_ex_maturation_reactor", "outputPerRecipe", 500).set(0);
+            clamped.get("weed_ex_maturation_reactor", "energyCapacity", 32000).set(10);
+            clamped.get("weed_ex_maturation_reactor", "sinkTier", 2).set(99);
+            clamped.save();
+            ManagerConfig.load(file);
+            assertEquals(1000, ManagerConfig.maturationReactorTankCapacity);
+            assertEquals(1, ManagerConfig.maturationReactorDuration);
+            assertEquals(1, ManagerConfig.maturationReactorEuPerTick);
+            assertEquals(1000, ManagerConfig.maturationReactorInputPerRecipe);
+            assertEquals(1, ManagerConfig.maturationReactorOutputPerRecipe);
+            assertEquals(1000, ManagerConfig.maturationReactorEnergyCapacity);
+            assertEquals(8, ManagerConfig.maturationReactorSinkTier);
+        } finally {
+            ManagerConfig.load(temporary.newFile("restore-maturation-reactor-defaults.cfg"));
+        }
+    }
+
+    @Test public void boundsWeedExSynthesizerSettings() throws Exception {
+        File file = temporary.newFile("weed-ex-synthesizer.cfg");
+        try {
+            ManagerConfig.load(file);
+            assertEquals(16000, ManagerConfig.synthesizerTankCapacity);
+            assertEquals(100, ManagerConfig.synthesizerDuration);
+            assertEquals(16, ManagerConfig.synthesizerEuPerTick);
+            assertEquals(500, ManagerConfig.synthesizerInputPerRecipe);
+            assertEquals(500, ManagerConfig.synthesizerOutputPerRecipe);
+            assertEquals(40000, ManagerConfig.synthesizerEnergyCapacity);
+            assertEquals(2, ManagerConfig.synthesizerSinkTier);
+
+            Configuration custom = new Configuration(file);
+            custom.get("weed_ex_synthesizer", "tankCapacity", 16000).set(32000);
+            custom.get("weed_ex_synthesizer", "durationTicks", 100).set(80);
+            custom.get("weed_ex_synthesizer", "euPerTick", 16).set(32);
+            custom.get("weed_ex_synthesizer", "inputPerRecipe", 500).set(1000);
+            custom.get("weed_ex_synthesizer", "outputPerRecipe", 500).set(1000);
+            custom.get("weed_ex_synthesizer", "energyCapacity", 40000).set(80000);
+            custom.get("weed_ex_synthesizer", "sinkTier", 2).set(3);
+            custom.save();
+            ManagerConfig.load(file);
+            assertEquals(32000, ManagerConfig.synthesizerTankCapacity);
+            assertEquals(80, ManagerConfig.synthesizerDuration);
+            assertEquals(32, ManagerConfig.synthesizerEuPerTick);
+            assertEquals(1000, ManagerConfig.synthesizerInputPerRecipe);
+            assertEquals(1000, ManagerConfig.synthesizerOutputPerRecipe);
+            assertEquals(80000, ManagerConfig.synthesizerEnergyCapacity);
+            assertEquals(3, ManagerConfig.synthesizerSinkTier);
+
+            Configuration clamped = new Configuration(file);
+            clamped.get("weed_ex_synthesizer", "tankCapacity", 16000).set(10);
+            clamped.get("weed_ex_synthesizer", "durationTicks", 100).set(0);
+            clamped.get("weed_ex_synthesizer", "euPerTick", 16).set(0);
+            clamped.get("weed_ex_synthesizer", "inputPerRecipe", 500).set(999999);
+            clamped.get("weed_ex_synthesizer", "outputPerRecipe", 500).set(0);
+            clamped.get("weed_ex_synthesizer", "energyCapacity", 40000).set(10);
+            clamped.get("weed_ex_synthesizer", "sinkTier", 2).set(99);
+            clamped.save();
+            ManagerConfig.load(file);
+            assertEquals(1000, ManagerConfig.synthesizerTankCapacity);
+            assertEquals(1, ManagerConfig.synthesizerDuration);
+            assertEquals(1, ManagerConfig.synthesizerEuPerTick);
+            assertEquals(1000, ManagerConfig.synthesizerInputPerRecipe);
+            assertEquals(1, ManagerConfig.synthesizerOutputPerRecipe);
+            assertEquals(1000, ManagerConfig.synthesizerEnergyCapacity);
+            assertEquals(8, ManagerConfig.synthesizerSinkTier);
+        } finally {
+            ManagerConfig.load(temporary.newFile("restore-synthesizer-defaults.cfg"));
+        }
+    }
+
+    @Test public void boundsWeedExPressurizerSettings() throws Exception {
+        File file = temporary.newFile("weed-ex-pressurizer.cfg");
+        try {
+            ManagerConfig.load(file);
+            assertEquals(32000, ManagerConfig.pressurizerTankCapacity);
+            assertEquals(20, ManagerConfig.pressurizerDuration);
+            assertEquals(4, ManagerConfig.pressurizerEuPerTick);
+            assertEquals(500, ManagerConfig.pressurizerTransferPerCycle);
+            assertEquals(32000, ManagerConfig.pressurizerEnergyCapacity);
+            assertEquals(2, ManagerConfig.pressurizerSinkTier);
+
+            Configuration custom = new Configuration(file);
+            custom.get("weed_ex_pressurizer", "tankCapacity", 32000).set(64000);
+            custom.get("weed_ex_pressurizer", "durationTicks", 20).set(10);
+            custom.get("weed_ex_pressurizer", "euPerTick", 4).set(8);
+            custom.get("weed_ex_pressurizer", "transferPerCycle", 500).set(1000);
+            custom.get("weed_ex_pressurizer", "energyCapacity", 32000).set(64000);
+            custom.get("weed_ex_pressurizer", "sinkTier", 2).set(3);
+            custom.save();
+            ManagerConfig.load(file);
+            assertEquals(64000, ManagerConfig.pressurizerTankCapacity);
+            assertEquals(10, ManagerConfig.pressurizerDuration);
+            assertEquals(8, ManagerConfig.pressurizerEuPerTick);
+            assertEquals(1000, ManagerConfig.pressurizerTransferPerCycle);
+            assertEquals(64000, ManagerConfig.pressurizerEnergyCapacity);
+            assertEquals(3, ManagerConfig.pressurizerSinkTier);
+
+            Configuration clamped = new Configuration(file);
+            clamped.get("weed_ex_pressurizer", "tankCapacity", 32000).set(10);
+            clamped.get("weed_ex_pressurizer", "durationTicks", 20).set(0);
+            clamped.get("weed_ex_pressurizer", "euPerTick", 4).set(0);
+            clamped.get("weed_ex_pressurizer", "transferPerCycle", 500).set(999999);
+            clamped.get("weed_ex_pressurizer", "energyCapacity", 32000).set(10);
+            clamped.get("weed_ex_pressurizer", "sinkTier", 2).set(99);
+            clamped.save();
+            ManagerConfig.load(file);
+            assertEquals(1000, ManagerConfig.pressurizerTankCapacity);
+            assertEquals(1, ManagerConfig.pressurizerDuration);
+            assertEquals(1, ManagerConfig.pressurizerEuPerTick);
+            assertEquals(1000, ManagerConfig.pressurizerTransferPerCycle);
+            assertEquals(1000, ManagerConfig.pressurizerEnergyCapacity);
+            assertEquals(8, ManagerConfig.pressurizerSinkTier);
+        } finally {
+            ManagerConfig.load(temporary.newFile("restore-pressurizer-defaults.cfg"));
         }
     }
 }

@@ -1,5 +1,7 @@
 package br.cropmanager;
 
+import br.cropmanager.decoration.FarmLanternBlock;
+
 import ic2.api.crops.CropCard;
 import ic2.api.crops.Crops;
 import ic2.api.item.IC2Items;
@@ -17,6 +19,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLServerStartedEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
@@ -95,6 +99,15 @@ public final class RuntimeChecks {
                 beginTickedEnergyTest(server.getWorld(0));
                 return;
             }
+            if (Boolean.getBoolean("cropmanager.testWeedExFactoryOnly")) {
+                try {
+                    WeedExFactoryWorldChecks.run(server.getWorld(0));
+                    CropManager.log.info("WEED_EX_FACTORY_WORLD_TESTS_PASSED");
+                } finally {
+                    server.initiateShutdown();
+                }
+                return;
+            }
             crossingToolAndLamps(server.getWorld(0));
             checkAgriculturalManual(server.getWorld(0));
             universalCanStacks(server.getWorld(0));
@@ -104,6 +117,7 @@ public final class RuntimeChecks {
             revision05(server.getWorld(0));
             revision052Survey(server.getWorld(0));
             weedExProductionLine(server.getWorld(0));
+            WeedExFactoryWorldChecks.run(server.getWorld(0));
             chestAndLinkerIntegration(server.getWorld(0));
             beginTickedEnergyTest(server.getWorld(0));
         } catch (Throwable error) {
@@ -214,23 +228,33 @@ public final class RuntimeChecks {
                         && net.minecraft.item.ItemWrittenBook.validBookTagContents(legacy.getTagCompound()),
                 "Saved legacy signed book remains readable");
         check(br.cropmanager.guide.ManualRegistry.getCategories().size() == 6, "Manual provides six categories");
+        java.util.List<net.minecraft.util.ResourceLocation> undocumented = new java.util.ArrayList<>();
         for (net.minecraft.item.Item item : net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS.getValuesCollection()) {
             net.minecraft.util.ResourceLocation id = item.getRegistryName();
-            if (id != null && CropManager.ID.equals(id.getNamespace())) {
-                check(br.cropmanager.guide.ManualRegistry.getEntry(id.getPath()) != null, "Manual documents " + id);
+            if (id != null && CropManager.ID.equals(id.getNamespace())
+                    && br.cropmanager.guide.ManualRegistry.getEntry(id.getPath()) == null) {
+                undocumented.add(id);
             }
         }
+        check(undocumented.isEmpty(), "Manual documents all registered mod items. Missing: " + undocumented);
+        java.util.List<br.cropmanager.crop.BaseCropCard> availableCrops = br.cropmanager.crop.CropRegistry.available();
         for (ic2.api.crops.CropCard crop : br.cropmanager.crop.CropRegistry.ALL) {
-            check(br.cropmanager.guide.ManualRegistry.getEntry("crop_" + crop.getId()) != null,
-                    "Manual documents custom crop " + crop.getId());
+            check((br.cropmanager.guide.ManualRegistry.getEntry("crop_" + crop.getId()) != null)
+                            == availableCrops.contains(crop),
+                    "Manual crop visibility matches availability: " + crop.getId());
         }
         check(br.cropmanager.guide.ManualRegistry.getEntry("agricultural_manual").getRecipes().size() == 2,
                 "Catalog resolves both recipes for the Agricultural Manual");
-        net.minecraft.item.crafting.IRecipe blade = br.cropmanager.guide.ManualRegistry.getEntry("grinding_blade").getRecipes().get(0);
-        check(blade instanceof net.minecraftforge.common.crafting.IShapedRecipe
-                        && ((net.minecraftforge.common.crafting.IShapedRecipe) blade).getRecipeWidth() == 2
-                        && blade.getIngredients().get(4) == net.minecraft.item.crafting.Ingredient.EMPTY,
-                "Catalog retains the shaped blade recipe width and empty slot");
+        check(br.cropmanager.guide.ManualRegistry.getEntry("grinding_blade").getRecipes().isEmpty(),
+                "Catalog documents the legacy grinding blade without a crafting recipe");
+        java.util.List<net.minecraft.item.crafting.IRecipe> steelGlassRecipes =
+                br.cropmanager.guide.ManualRegistry.getEntry("steel_framed_greenhouse_glass").getRecipes();
+        check(steelGlassRecipes.size() == 1, "Catalog resolves the steel-framed greenhouse glass recipe");
+        net.minecraft.item.crafting.IRecipe steelGlass = steelGlassRecipes.get(0);
+        check(steelGlass instanceof net.minecraftforge.common.crafting.IShapedRecipe
+                        && ((net.minecraftforge.common.crafting.IShapedRecipe) steelGlass).getRecipeWidth() == 3
+                        && steelGlass.getIngredients().get(4) == net.minecraft.item.crafting.Ingredient.EMPTY,
+                "Catalog retains the shaped glass recipe width and empty slot");
         net.minecraft.item.crafting.IRecipe casing = br.cropmanager.guide.ManualRegistry.getEntry("reservoir_casing").getRecipes().get(0);
         check(casing.getIngredients().get(3).getMatchingStacks().length > 1
                         && casing.getRecipeOutput().getCount() == 8,
@@ -328,13 +352,15 @@ public final class RuntimeChecks {
         reservoir.inventory.setStackInSlot(5, new ItemStack(CropManager.RESERVOIR_PUMP));
         reservoir.inventory.setStackInSlot(6, new ItemStack(CropManager.RESERVOIR_RESERVE));
         check(reservoir.control(40, player), "Reserve valve enables per-tank reserve selection");
-        reservoir.water.fill(new FluidStack(FluidRegistry.WATER, 12000), true);
-        reservoir.energy.setEnergyStored(100);
-        net.minecraftforge.fluids.FluidTank destination = new net.minecraftforge.fluids.FluidTank(5000);
+        int pumped = Math.min(8000, 2 * ManagerConfig.reservoirAutoTransferRate);
+        int pumpCost = AgriculturalReservoirTile.energyCostFor(0, pumped);
+        reservoir.water.fill(new FluidStack(FluidRegistry.WATER, 12000 + pumped), true);
+        reservoir.energy.setEnergyStored(200);
+        net.minecraftforge.fluids.FluidTank destination = new net.minecraftforge.fluids.FluidTank(8000);
         reservoir.transferToHandler(0, destination);
-        check(destination.getFluidAmount() == 2000 && reservoir.getEnergy() == 60,
-                "Pump sends 2000 mB and charges 40 EU");
-        check(output.drain(5000, true).amount == 2000 && reservoir.water.getFluidAmount() == 8000,
+        check(destination.getFluidAmount() == pumped && reservoir.getEnergy() == 200 - pumpCost,
+                "Pump doubles the configured rate up to receiver capacity and charges 1 EU per 50 mB");
+        check(output.drain(5000, true).amount == 4000 && reservoir.water.getFluidAmount() == 8000,
                 "Piped withdrawal leaves the 25 percent reserve");
         check(reservoir.control(4, player) && world.getBlockState(control).getComparatorInputOverride(world, control) == 4,
                 "Comparator reports tank 1 level");
@@ -348,6 +374,8 @@ public final class RuntimeChecks {
         world.setBlockToAir(machinePos);
         world.setBlockState(machinePos, CropManager.ADVANCED.getDefaultState(), 18);
         ManagerTile receiver = (ManagerTile) world.getTileEntity(machinePos);
+        int rearTransfer = Math.min(8000, 2 * ManagerConfig.reservoirAutoTransferRate);
+        reservoir.energy.setEnergyStored(200);
         long time = world.getTotalWorldTime();
         world.getWorldInfo().setWorldTotalTime(time - time % AgriculturalReservoirTile.TRANSFER_INTERVAL);
         check(reservoir.control(1, player) && reservoir.control(2, player),
@@ -356,10 +384,10 @@ public final class RuntimeChecks {
         check(receiver.water.getFluidAmount() == 0, "High-signal mode waits for redstone");
         world.setBlockState(signalPos, Blocks.REDSTONE_BLOCK.getDefaultState(), 18);
         reservoir.update();
-        check(receiver.water.getFluidAmount() == 2000, "Redstone powers automatic transfer through the configured rear output");
+        check(receiver.water.getFluidAmount() == rearTransfer, "Redstone powers automatic transfer through the configured rear output");
         reservoir.control(2, player);
         reservoir.update();
-        check(receiver.water.getFluidAmount() == 2000, "Low-signal mode stops automatic transfer while powered");
+        check(receiver.water.getFluidAmount() == rearTransfer, "Low-signal mode stops automatic transfer while powered");
         world.getWorldInfo().setWorldTotalTime(time);
         world.setBlockToAir(signalPos);
         world.setBlockToAir(machinePos);
@@ -443,12 +471,52 @@ public final class RuntimeChecks {
             world.setBlockToAir(center.add(x, y, z));
     }
 
+    public static final class ProjectorVeto {
+        private final BlockPos denied;
+
+        ProjectorVeto(BlockPos denied) { this.denied = denied; }
+
+        @SubscribeEvent
+        public void deny(net.minecraftforge.event.world.BlockEvent.PlaceEvent event) {
+            if (event instanceof net.minecraftforge.event.world.BlockEvent.MultiPlaceEvent) {
+                net.minecraftforge.event.world.BlockEvent.MultiPlaceEvent multi = (net.minecraftforge.event.world.BlockEvent.MultiPlaceEvent) event;
+                if (multi.getReplacedBlockSnapshots().stream().anyMatch(snapshot -> denied.equals(snapshot.getPos()))) {
+                    event.setCanceled(true);
+                }
+            } else if (event.getPos().equals(denied)) {
+                event.setCanceled(true);
+            }
+        }
+    }
+
+    public static final class FactoryBreakVeto {
+        private final BlockPos base;
+
+        FactoryBreakVeto(BlockPos base) { this.base = base; }
+
+        @SubscribeEvent
+        public void deny(net.minecraftforge.event.world.BlockEvent.BreakEvent event) {
+            if (event.getPos().equals(base)) event.setCanceled(true);
+        }
+    }
+
     private void weedExProductionLine(WorldServer world) {
         BlockPos base = new BlockPos(100008, 210, 100008);
         for (int i = 0; i <= 4; i++) world.setBlockToAir(base.east(i));
         world.setBlockState(base, CropManager.GRIN_GRINDER.getDefaultState(), 18);
         world.setBlockState(base.east(), CropManager.GRIN_EXTRACTOR.getDefaultState(), 18);
-        world.setBlockState(base.east(4), CropManager.WEED_EX_FABRICATOR.getDefaultState(), 18);
+        BlockPos mixerPos = base.east(4);
+        EnumFacing mixerFront = EnumFacing.NORTH;
+        java.util.List<BlockPos> casings = new java.util.ArrayList<>();
+        for (int x = 0; x < 2; x++) for (int z = 0; z < 3; z++) for (int y = 0; y < 3; y++) {
+            BlockPos cell = IndustrialMixerStructure.cell(mixerPos, mixerFront, x, z, y);
+            if (cell.equals(mixerPos)) continue;
+            if (y == 0) world.setBlockState(cell, CropManager.INDUSTRIAL_MIXER_CASING.getDefaultState(), 18);
+            else world.setBlockToAir(cell);
+            casings.add(cell);
+        }
+        world.setBlockState(mixerPos, CropManager.WEED_EX_FABRICATOR.getDefaultState()
+                .withProperty(ManagerBlock.FACING, mixerFront), 18);
         GrinGrinderTile grinder = (GrinGrinderTile)world.getTileEntity(base);
         GrinExtractorTile extractor = (GrinExtractorTile)world.getTileEntity(base.east());
         WeedExFabricatorTile mixer = (WeedExFabricatorTile)world.getTileEntity(base.east(4));
@@ -487,12 +555,83 @@ public final class RuntimeChecks {
         check(world.getTileEntity(base.east()) == extractor, "Extractor retains its tile through a complete cycle");
         FluidStack extracted = extractor.getCapability(net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, EnumFacing.DOWN)
                 .drain(GrinExtractorTile.EXTRACT_PER_RECIPE, true);
-        int inserted = mixer.getCapability(net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, EnumFacing.UP).fill(extracted, true);
-        mixer.inventory.setStackInSlot(WeedExFabricatorTile.REDSTONE, new ItemStack(Items.REDSTONE)); mixer.energy.setEnergyStored(1000);
+        mixer.update();
+        check(mixer.isFormed(), "Legacy mixer forms with its complete casing");
+        BlockPos anchor = mixerPos.offset(mixerFront.getOpposite());
+        MultiblockBlueprintStructure.Blueprint blueprint = MultiblockBlueprintStructure.Blueprint.WEED_EX_FABRICATOR;
+        check(MultiblockProjectorBuilder.tryInstantBuild(world, player, anchor, mixerFront, blueprint, net.minecraft.util.EnumHand.MAIN_HAND, EnumFacing.UP).status
+                        == MultiblockProjectorBuilder.Status.ALREADY_COMPLETE,
+                "Projector recognizes formed mixer without consuming blocks");
+        BlockPos missingCasing = IndustrialMixerStructure.cell(mixerPos, mixerFront, 1, 0, 0);
+        world.setBlockToAir(missingCasing);
+        boolean wasCreative = player.capabilities.isCreativeMode;
+        ItemStack previous = player.inventory.getStackInSlot(0);
+        try {
+            player.capabilities.isCreativeMode = false;
+            player.inventory.setInventorySlotContents(0, new ItemStack(CropManager.INDUSTRIAL_MIXER_CASING, 2));
+            ProjectorVeto veto = new ProjectorVeto(missingCasing);
+            MinecraftForge.EVENT_BUS.register(veto);
+            try {
+                check(MultiblockProjectorBuilder.tryInstantBuild(world, player, anchor, mixerFront, blueprint,
+                                net.minecraft.util.EnumHand.OFF_HAND, EnumFacing.UP).status == MultiblockProjectorBuilder.Status.NO_PERMISSION
+                                && world.isAirBlock(missingCasing) && player.inventory.getStackInSlot(0).getCount() == 2,
+                        "Denied projector placement restores the cell and preserves survival materials");
+            } finally {
+                MinecraftForge.EVENT_BUS.unregister(veto);
+            }
+            check(MultiblockProjectorBuilder.tryInstantBuild(world, player, anchor, mixerFront, blueprint, net.minecraft.util.EnumHand.MAIN_HAND, EnumFacing.UP).status
+                            == MultiblockProjectorBuilder.Status.BUILT
+                            && player.inventory.getStackInSlot(0).getCount() == 1
+                            && world.getBlockState(missingCasing).getBlock() == CropManager.INDUSTRIAL_MIXER_CASING,
+                    "Survival projector consumes exactly one casing for one missing cell");
+            check(MultiblockProjectorBuilder.tryInstantBuild(world, player, anchor, mixerFront, blueprint, net.minecraft.util.EnumHand.MAIN_HAND, EnumFacing.UP).status
+                            == MultiblockProjectorBuilder.Status.ALREADY_COMPLETE
+                            && player.inventory.getStackInSlot(0).getCount() == 1,
+                    "Repeating a projector build never consumes another casing");
+        } finally {
+            player.inventory.setInventorySlotContents(0, previous);
+            player.capabilities.isCreativeMode = wasCreative;
+        }
+        BlockPos generatorAnchor = base.up(6);
+        MultiblockBlueprintStructure.Blueprint generator = MultiblockBlueprintStructure.Blueprint.BIOGAS_GENERATOR;
+        java.util.List<MultiblockBlueprintStructure.Cell> generatorCells =
+                MultiblockBlueprintStructure.cells(generator, generatorAnchor, mixerFront);
+        try {
+            player.capabilities.isCreativeMode = true;
+            for (MultiblockBlueprintStructure.Cell cell : generatorCells) world.setBlockToAir(cell.pos);
+            ProjectorVeto deniedController = new ProjectorVeto(MultiblockBlueprintStructure.controllerPosition(
+                    generator, generatorAnchor, mixerFront));
+            MinecraftForge.EVENT_BUS.register(deniedController);
+            try {
+                check(MultiblockProjectorBuilder.tryInstantBuild(world, player, generatorAnchor, mixerFront, generator).status
+                                == MultiblockProjectorBuilder.Status.NO_PERMISSION
+                                && generatorCells.stream().allMatch(cell -> world.isAirBlock(cell.pos)),
+                        "Denying the last cell rolls back the entire generator");
+            } finally {
+                MinecraftForge.EVENT_BUS.unregister(deniedController);
+            }
+            check(MultiblockProjectorBuilder.tryInstantBuild(world, player, generatorAnchor, mixerFront, generator,
+                            net.minecraft.util.EnumHand.MAIN_HAND, EnumFacing.UP).status == MultiblockProjectorBuilder.Status.BUILT
+                            && ((BiogasGeneratorTile) world.getTileEntity(MultiblockBlueprintStructure.controllerPosition(
+                                    generator, generatorAnchor, mixerFront))).isFormed(),
+                    "Projector builds and forms the complete biogas generator");
+        } finally {
+            player.capabilities.isCreativeMode = wasCreative;
+            for (MultiblockBlueprintStructure.Cell cell : generatorCells) world.setBlockToAir(cell.pos);
+        }
+        IFluidHandler mixerInput = mixer.getCapability(
+                CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, mixerFront);
+        check(mixerInput != null, "Formed mixer exposes its exterior fluid port");
+        FluidStack redstone = grinder.getCapability(
+                CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, EnumFacing.DOWN).drain(250, true);
+        int inserted = mixerInput.fill(extracted, true);
+        check(mixerInput.fill(redstone, true) == 250 && grinder.diluted.getFluidAmount() == 0,
+                "Mixer receives Diluted Redstone from the Redstone Diluter");
+        mixer.energy.setEnergyStored(1000);
         for (int i = 0; i < WeedExFabricatorTile.DURATION; i++) mixer.update();
         check(inserted == GrinExtractorTile.EXTRACT_PER_RECIPE && mixer.weed.getFluidAmount() == WeedExFabricatorTile.WEED_PER_RECIPE
-                        && mixer.extract.getFluidAmount() == 0 && mixer.inventory.getStackInSlot(WeedExFabricatorTile.REDSTONE).isEmpty(),
-                "Weed-Ex Mixer consumes transferred Grin Extract and redstone into Weed-Ex");
+                        && mixer.extract.getFluidAmount() == 0 && mixer.diluted.getFluidAmount() == 0,
+                "Weed-Ex Mixer consumes transferred Grin Extract and Diluted Redstone into Weed-Ex");
         ItemStack oc = IC2Items.getItem("upgrade", "overclocker");
         grinder.inventory.setStackInSlot(3, oc.copy()); grinder.update();
         extractor.inventory.setStackInSlot(4, oc.copy()); extractor.update();
@@ -505,7 +644,8 @@ public final class RuntimeChecks {
         check(restored.extract.getFluidAmount() == 250 && restored.progress == 37,
                 "Grin Extractor fluid and work state survive NBT reload");
         world.setBlockToAir(base); world.setBlockToAir(base.east()); world.setBlockToAir(base.east(2));
-        world.setBlockToAir(base.east(4));
+        world.setBlockToAir(mixerPos);
+        for (BlockPos casing : casings) world.setBlockToAir(casing);
     }
 
     private void chestAndLinkerIntegration(WorldServer world) {
@@ -572,6 +712,10 @@ public final class RuntimeChecks {
         ItemStack leftover = br.cropmanager.chest.item.PortableSeedPickup.store(player, secondBag);
         check(leftover.isEmpty() && chest.getStackInSlot(1).getCount() == 1,
                 "Portable automatic pickup stores seeds directly into the linked Crop Database Chest");
+
+        br.cropmanager.chest.item.ItemUpgradeLinker.setLink(portable, world.provider.getDimension(), grinderPos);
+        check(!((br.cropmanager.chest.inventory.ContainerCropDatabaseChest) remoteContainer).canInteractWith(player),
+                "Changing the portable link revokes access to the previously opened chest");
 
         player.inventory.clear();
         player.setHeldItem(net.minecraft.util.EnumHand.OFF_HAND, ItemStack.EMPTY);
@@ -713,7 +857,7 @@ public final class RuntimeChecks {
         net.minecraft.world.chunk.Chunk leftover = world.getChunkProvider().getLoadedChunk(6251, 6250);
         if (leftover != null) { world.getChunkProvider().queueUnload(leftover); world.getChunkProvider().tick(); }
         world.setBlockToAir(base);
-        placeBasicFixture(world,base,2);
+        world.setBlockState(base, CropManager.ADVANCED.getDefaultState(), 2);
         ManagerTile tile = (ManagerTile) world.getTileEntity(base);
         tile.settings(1, 2, 15);
         BlockPos plant = base.add(1, 0, 0);
@@ -745,7 +889,7 @@ public final class RuntimeChecks {
         tile.energy.setEnergyStored(20000);
         pulse(tile, 1);
         check((tile.status & ManagerTile.NO_ENERGY) == 0, "Low EU clears after recharging");
-        pulse(tile, 17);
+        pulse(tile, 8);
         check(crop.getCurrentSize() < wheat.getMaxSize() && crop.getCrop() == wheat,
                 "Native harvest preserves and resets real crop");
         check(crop.getStorageNutrients() == 90 && tile.inventory.getStackInSlot(0).getCount() == 9,
@@ -764,9 +908,12 @@ public final class RuntimeChecks {
         for (int i = 3; i < 18; i++) tile.inventory.setStackInSlot(i, new ItemStack(Items.WHEAT_SEEDS, 64));
         pulse(tile, 18);
         check(crop.getCurrentSize() == wheat.getMaxSize(), "Full output blocks harvesting before plant mutation");
-        IItemHandler bottom = tile.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.DOWN);
+        check(!tile.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.DOWN)
+                        && tile.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.DOWN) == null,
+                "Advanced Manager closes the bottom item face for conduit compatibility");
+        IItemHandler side = tile.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.NORTH);
         IItemHandler top = tile.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, EnumFacing.UP);
-        check(bottom.insertItem(0, new ItemStack(Items.WHEAT), false).getCount() == 1,
+        check(side != null && side.insertItem(ManagerTile.OUTPUT_START, new ItemStack(Items.WHEAT), false).getCount() == 1,
                 "Output capability rejects insertion");
         check(top.extractItem(0, 1, false).isEmpty(), "Input capability rejects extraction");
         check(top.insertItem(0, new ItemStack(Items.DIAMOND), false).getCount() == 1,
@@ -776,7 +923,7 @@ public final class RuntimeChecks {
         NBTTagCompound product = new ItemStack(Items.WHEAT).writeToNBT(new NBTTagCompound());
         product.setInteger("PendingCount", 200);
         NBTTagList pending = new NBTTagList(); pending.appendTag(product); saved.setTag("Pending", pending);
-        ManagerTile restored = new ManagerTile(); restored.readFromNBT(saved);
+        ManagerTile restored = new AdvancedManagerTile(); restored.readFromNBT(saved);
         check(restored.getEnergy() == tile.getEnergy() && restored.water.getFluidAmount() == 800
                 && restored.weed.getFluidAmount() == 850, "EU and both fluid tanks survive NBT reload");
         check(countItem(restored, Items.WHEAT) == 200, "Pending count above signed byte survives NBT reload");
@@ -805,10 +952,11 @@ public final class RuntimeChecks {
         IProcessingUpgrade upgrade = (IProcessingUpgrade) overclocker.getItem();
         double time = Math.pow(upgrade.getProcessTimeMultiplier(overclocker, restored), 2);
         double demand = Math.pow(upgrade.getEnergyDemandMultiplier(overclocker, restored), 2);
-        int scans = (int) Math.floor(18 * Math.min(8, 1.0 / (2 * time)));
+        int scans = (int) Math.floor(18 * Math.min(8, 1.0 / (ManagerConfig.interval * ManagerConfig.managerAdvancedTimeMultiplier * time)));
         check(Math.abs(restored.getEnergy() - (20000 - scans * demand)) < 1e-5,
                 "Overclockers apply native timing and demand multipliers");
-        check(restored.energy.getCapacity() == 30000 && restored.energy.getSinkTier() == 2,
+        check(restored.energy.getCapacity() == ManagerConfig.managerAdvancedEnergyCapacity + 10000
+                        && restored.energy.getSinkTier() == ManagerConfig.managerAdvancedSinkTier + 1,
                 "Storage and transformer upgrades have real effects");
 
         int neighborX = (base.getX() >> 4) + 1, neighborZ = base.getZ() >> 4;
@@ -860,7 +1008,7 @@ public final class RuntimeChecks {
         TileEntityCrop edgeCrop = new TileEntityCrop(); world.setTileEntity(edge, edgeCrop);
         edgeCrop.setCrop(wheat); edgeCrop.setCurrentSize(1); edgeCrop.setStorageNutrients(0);
         BlockPos controllerPos = new BlockPos(100008, 110, 100008);
-        placeBasicFixture(world,controllerPos,18);
+        world.setBlockState(controllerPos, CropManager.ADVANCED.getDefaultState(), 18);
         ManagerTile controller = (ManagerTile) world.getTileEntity(controllerPos);
         controller.settings(8, 2, 2); controller.energy.setEnergyStored(20000);
         controller.inventory.setStackInSlot(0, IC2Items.getItem("crop_res", "fertilizer"));
@@ -886,9 +1034,9 @@ public final class RuntimeChecks {
         check(manager instanceof AdvancedManagerTile && world.getBlockState(p).getBlock() == CropManager.ADVANCED && world.getBlockState(p).getValue(ManagerBlock.FACING) == EnumFacing.EAST, "Basic Manager migrates to advanced and preserves orientation");
         check(manager.getEnergy() == 1234 && manager.inventory.getStackInSlot(3).getCount() == 11 && manager.water.getFluidAmount() == 1600 && manager.functions == 15 && manager.radius == 2 && manager.layers == 2 && manager.redstoneMode == 2, "Migration preserves EU inventory tanks and area controls");
         check(world.getEntitiesWithinAABB(net.minecraft.entity.item.EntityItem.class, new net.minecraft.util.math.AxisAlignedBB(p).grow(1)).size() == beforeEntities, "Migration never drops or duplicates the old inventory");
-        for(String name:new String[]{"crop_manager","seed_classifier","seed_workbench","configuration_card","agricultural_notebook","compost"})check(net.minecraft.item.Item.REGISTRY.getObject(new net.minecraft.util.ResourceLocation(CropManager.ID,name))==null || !new net.minecraft.util.ResourceLocation(CropManager.ID,name).equals(net.minecraft.item.Item.REGISTRY.getObject(new net.minecraft.util.ResourceLocation(CropManager.ID,name)).getRegistryName()),"Obsolete item registry removed: "+name);
-        for (String name : new String[]{"crop_manager", "seed_classifier", "seed_workbench", "configuration_card", "agricultural_notebook", "compost_fertilizer", "agricultural_collector"}) check(net.minecraft.item.crafting.CraftingManager.REGISTRY.getObject(new net.minecraft.util.ResourceLocation(CropManager.ID, name)) == null, "Removed recipe absent: " + name);
-        for (String name : new String[]{"advanced_crop_manager", "agricultural_monitor", "electric_composter", "agricultural_probe", "wireless_eu_upgrade"}) check(net.minecraft.item.crafting.CraftingManager.REGISTRY.getObject(new net.minecraft.util.ResourceLocation(CropManager.ID, name)) != null, "Active recipe present: " + name);
+        for(String name:new String[]{"seed_classifier","seed_workbench","configuration_card","agricultural_notebook","compost"})check(net.minecraft.item.Item.REGISTRY.getObject(new net.minecraft.util.ResourceLocation(CropManager.ID,name))==null || !new net.minecraft.util.ResourceLocation(CropManager.ID,name).equals(net.minecraft.item.Item.REGISTRY.getObject(new net.minecraft.util.ResourceLocation(CropManager.ID,name)).getRegistryName()),"Obsolete item registry removed: "+name);
+        for (String name : new String[]{"seed_classifier", "seed_workbench", "configuration_card", "agricultural_notebook", "compost_fertilizer", "agricultural_collector"}) check(net.minecraft.item.crafting.CraftingManager.REGISTRY.getObject(new net.minecraft.util.ResourceLocation(CropManager.ID, name)) == null, "Removed recipe absent: " + name);
+        for (String name : new String[]{"crop_manager", "advanced_crop_manager", "agricultural_monitor", "electric_composter", "agricultural_probe", "wireless_eu_upgrade"}) check(net.minecraft.item.crafting.CraftingManager.REGISTRY.getObject(new net.minecraft.util.ResourceLocation(CropManager.ID, name)) != null, "Active recipe present: " + name);
         BlockPos cp = p.east(2); world.setBlockToAir(cp); world.setBlockState(cp, CropManager.COMPOSTER.getDefaultState(), 2);
         ComposterTile c = (ComposterTile)world.getTileEntity(cp); c.inventory.setStackInSlot(0, new ItemStack(Items.WHEAT, 4));
         check(!c.processTick() && c.progress == 0 && c.inventory.getStackInSlot(0).getCount() == 4, "Dry composter preserves its inputs");
@@ -941,8 +1089,22 @@ public final class RuntimeChecks {
         BlockPos unloaded = new BlockPos(100024,145,100008); net.minecraft.world.chunk.Chunk chunk = world.getChunkProvider().getLoadedChunk(unloaded.getX()>>4,unloaded.getZ()>>4); if (chunk != null) { world.getChunkProvider().queueUnload(chunk); world.getChunkProvider().tick(); }
         monitor.link(unloaded, 0); check("unloaded".equals(monitor.connection) && world.getChunkProvider().getLoadedChunk(unloaded.getX()>>4,unloaded.getZ()>>4) == null, "Alarm handling does not load an unavailable target chunk");
         net.minecraft.inventory.Container dummy=new net.minecraft.inventory.Container(){public boolean canInteractWith(net.minecraft.entity.player.EntityPlayer p){return true;}};
-        net.minecraft.inventory.InventoryCrafting grid=new net.minecraft.inventory.InventoryCrafting(dummy,3,3);grid.setInventorySlotContents(0,IC2Items.getItem("te","crop_harvester"));grid.setInventorySlotContents(1,IC2Items.getItem("crafting","iridium"));grid.setInventorySlotContents(2,IC2Items.getItem("crafting","advanced_circuit"));grid.setInventorySlotContents(3,IC2Items.getItem("crafting","advanced_circuit"));grid.setInventorySlotContents(4,IC2Items.getItem("te","cropmatron"));grid.setInventorySlotContents(5,IC2Items.getItem("crafting","advanced_circuit"));grid.setInventorySlotContents(6,IC2Items.getItem("crafting","iridium"));grid.setInventorySlotContents(7,IC2Items.getItem("crafting","iridium"));grid.setInventorySlotContents(8,IC2Items.getItem("crafting","iridium"));
-        net.minecraft.item.crafting.IRecipe recipe=net.minecraft.item.crafting.CraftingManager.REGISTRY.getObject(new net.minecraft.util.ResourceLocation(CropManager.ID,"advanced_crop_manager"));check(recipe.matches(grid,world) && recipe.getCraftingResult(grid).getItem()==net.minecraft.item.Item.getItemFromBlock(CropManager.ADVANCED),"Advanced recipe no longer depends on removed basic Manager");
+        net.minecraft.inventory.InventoryCrafting grid = new net.minecraft.inventory.InventoryCrafting(dummy, 3, 3);
+        ItemStack iridium = IC2Items.getItem("crafting", "iridium");
+        ItemStack circuit = IC2Items.getItem("crafting", "advanced_circuit");
+        ItemStack[] pattern = {
+                IC2Items.getItem("te", "crop_harvester"), iridium, circuit,
+                circuit, new ItemStack(CropManager.BASIC), circuit,
+                iridium, IC2Items.getItem("te", "cropmatron"), iridium
+        };
+        for (int i = 0; i < pattern.length; i++) grid.setInventorySlotContents(i, pattern[i].copy());
+        net.minecraft.item.crafting.IRecipe recipe = net.minecraft.item.crafting.CraftingManager.REGISTRY
+                .getObject(new net.minecraft.util.ResourceLocation(CropManager.ID, "advanced_crop_manager"));
+        check(recipe != null && recipe.matches(grid, world)
+                        && recipe.getCraftingResult(grid).getItem() == net.minecraft.item.Item.getItemFromBlock(CropManager.ADVANCED),
+                "Advanced recipe crafts with a basic Manager");
+        grid.setInventorySlotContents(4, ItemStack.EMPTY);
+        check(!recipe.matches(grid, world), "Advanced recipe requires the basic Manager");
         BlockPos edge = new BlockPos(100015,155,100008), receiver = edge.west();
         net.minecraft.world.chunk.Chunk neighbor = world.getChunkProvider().getLoadedChunk(6251,6250); if(neighbor!=null){world.getChunkProvider().queueUnload(neighbor);world.getChunkProvider().tick();}
         world.setBlockState(edge,CropManager.COMPOSTER.getDefaultState(),18); ComposterTile edgeCompost=(ComposterTile)world.getTileEntity(edge);edgeCompost.energy.setEnergyStored(100);edgeCompost.inventory.setStackInSlot(0,new ItemStack(Items.WHEAT,8));edgeCompost.update();
@@ -953,7 +1115,9 @@ public final class RuntimeChecks {
         world.setBlockState(edge,Blocks.AIR.getDefaultState(),18);world.setBlockState(receiver,Blocks.AIR.getDefaultState(),18);world.setBlockState(edgeMonitorPos,Blocks.AIR.getDefaultState(),18);
         world.setBlockToAir(lamp);world.setBlockToAir(cp);world.setBlockToAir(mp);world.setBlockToAir(matronPos);world.setBlockToAir(p);
     }
-    private void placeBasicFixture(WorldServer world,BlockPos pos,int flags){world.setBlockState(pos,CropManager.ADVANCED.getDefaultState(),flags);world.setTileEntity(pos,new ManagerTile());}
+    private void placeBasicFixture(WorldServer world, BlockPos pos, int flags) {
+        world.setBlockState(pos, CropManager.BASIC.getDefaultState(), flags);
+    }
     private void revision05(WorldServer world){
         BlockPos p=new BlockPos(100008,165,100008);world.setBlockToAir(p);world.setBlockState(p,CropManager.ADVANCED.getDefaultState(),18);ManagerTile manager=(ManagerTile)world.getTileEntity(p);manager.energy.setEnergyStored(10000);manager.settings(manager.radius,manager.layers,0);manager.automation.mode=1;manager.weed.fill(new FluidStack(FluidName.weed_ex.getInstance(),3999),true);manager.update();
         check(manager.automation.stopped && manager.paused && manager.getEnergy()==10000,"Automation stops scanning below 20% Weed-Ex without consuming scan EU");manager.weed.fill(new FluidStack(FluidName.weed_ex.getInstance(),16000),true);manager.update();check(manager.paused,"Manager remains stopped at 19999 mB even after original threshold clears");

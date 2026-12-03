@@ -1,5 +1,6 @@
 package br.cropmanager;
 
+import br.cropmanager.decoration.FarmLanternBlock;
 import br.cropmanager.chest.block.BlockCropDatabaseChest;
 import br.cropmanager.chest.inventory.PortableCropInventory;
 import br.cropmanager.chest.inventory.SeedSortMode;
@@ -495,7 +496,7 @@ public final class ShowcaseFarmBuilder {
         BlockPos resCenter = origin.add(4, 0, -6);
         BlockPos tankCenter = origin.add(4, 0, 0);
         BlockPos siloCenter = origin.add(4, 0, 6);
-        BlockPos genCenter = origin.add(10, 0, 0);
+        BlockPos genCenter = origin.add(11, 0, 0);
 
         // 1) Agricultural Reservoir (3x5x3)
         buildShell(world, resCenter, 5, CropManager.RESERVOIR_CASING.getDefaultState());
@@ -531,7 +532,7 @@ public final class ShowcaseFarmBuilder {
                 pt ? "Biogas 384.000 mB" : "Biogas 384,000 mB",
                 pt ? "8x Capacidade" : "8x Capacity");
 
-        // 3) Agricultural Silo (3x8x3) - Locked Bio-Fiber Stock
+        // 3) Agricultural Silo (3x7x3) - Locked Bio-Fiber Stock
         buildShell(world, siloCenter, AgriculturalSiloTile.FIXED_HEIGHT, CropManager.SILO_CASING.getDefaultState());
         BlockPos siloCtrl = siloCenter.west().up();
         world.setBlockState(siloCtrl, CropManager.AGRICULTURAL_SILO.getDefaultState()
@@ -547,13 +548,20 @@ public final class ShowcaseFarmBuilder {
         silo.changed();
         placeSign(world, siloCtrl.west(2), EnumFacing.WEST,
                 pt ? "Silo Agricola" : "Agri. Silo",
-                "3x8x3 (Zero-EU)",
+                "3x7x3 (Zero-EU)",
                 pt ? "Template Travado" : "Template Locked",
                 "8192x Bio-Fiber");
 
-        // 4) Biogas Generator (3x3x3) + BatBox on front face
-        buildShell(world, genCenter, 3, CropManager.BIOGAS_GENERATOR_CASING.getDefaultState());
-        BlockPos genCtrl = genCenter.west().up();
+        // 4) Biogas Generator (3x2x5) + BatBox on front face
+        BlockPos genCtrl = genCenter.west(2);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = 0; dy < 2; dy++) {
+                for (int dz = 0; dz < 5; dz++) {
+                    BlockPos p = genCtrl.south(dx).up(dy).east(dz);
+                    world.setBlockState(p, CropManager.BIOGAS_GENERATOR_CASING.getDefaultState(), 2);
+                }
+            }
+        }
         world.setBlockState(genCtrl, CropManager.BIOGAS_GENERATOR.getDefaultState()
                 .withProperty(AgriculturalMachineBlock.FACING, EnumFacing.WEST), 3);
         BiogasGeneratorTile gen = (BiogasGeneratorTile) world.getTileEntity(genCtrl);
@@ -571,12 +579,12 @@ public final class ShowcaseFarmBuilder {
                 .withProperty(FarmLanternBlock.FACING, EnumFacing.DOWN), 2);
         placeSign(world, batPos.south(), EnumFacing.WEST,
                 pt ? "Gerador Biogas" : "Biogas Generator",
-                "3x3x3 -> 32 EU/t",
+                "3x2x5 -> 32 EU/t",
                 pt ? "Saida Frontal" : "Front EU Output",
                 "-> BatBox IC2");
 
         // Fluid Pipe line from Tank to Biogas Generator casing
-        for (int x = tankCenter.getX() + 2; x <= genCenter.getX() - 2; x++) {
+        for (int x = tankCenter.getX() + 2; x <= genCenter.getX() - 3; x++) {
             world.setBlockState(new BlockPos(x, origin.getY() + 1, tankCenter.getZ()), CropManager.FLUID_PIPE.getDefaultState(), 3);
         }
         // Decorative fluid pipe run toward North farm
@@ -812,21 +820,11 @@ public final class ShowcaseFarmBuilder {
 
         for (int i = 0; i < chambers.length; i++) {
             BlockPos cPos = chambers[i];
-            IBlockState subsoil = cards[i] == CropRegistry.RADBLOOM
-                    ? CropManager.RADIOACTIVE_SOIL.getDefaultState()
-                    : Blocks.FARMLAND.getDefaultState().withProperty(BlockFarmland.MOISTURE, 7);
-            world.setBlockState(cPos.down(), subsoil, 2);
-
-            // 3x3 greenhouse_glass dome above each chamber (+25% speed)
-            for (int dx = -1; dx <= 1; dx++) {
-                for (int dz = -1; dz <= 1; dz++) {
-                    world.setBlockState(cPos.add(dx, 1, dz), CropManager.GREENHOUSE_GLASS.getDefaultState(), 2);
-                }
-            }
-
             world.setBlockState(cPos, CropManager.HYDROPONIC_CHAMBER.getDefaultState()
                     .withProperty(ManagerBlock.FACING, EnumFacing.SOUTH), 3);
             HydroponicChamberTile chamber = (HydroponicChamberTile) world.getTileEntity(cPos);
+            chamber.inventory.setStackInSlot(HydroponicChamberTile.SLOT_SOIL,
+                    new ItemStack(cards[i] == CropRegistry.RADBLOOM ? CropManager.RADIOACTIVE_SOIL : Blocks.FARMLAND));
             chamber.water.fill(new FluidStack(FluidRegistry.WATER, chamber.water.getCapacity()), true);
             chamber.energy.setEnergyStored(chamber.energy.getCapacity());
             chamber.inventory.setStackInSlot(HydroponicChamberTile.SLOT_SEED,
@@ -840,8 +838,8 @@ public final class ShowcaseFarmBuilder {
         }
 
         placeSign(world, origin.add(6, 0, 3), EnumFacing.SOUTH,
-                pt ? "6. Hidroponia +75%" : "6. Hydroponics +75%",
-                "Domo 3x3 (+25%)",
+                pt ? "6. Hidroponia" : "6. Hydroponics",
+                pt ? "Solo fértil +25%" : "Rich soil +25%",
                 pt ? "Burner + ThermalPipe" : "Burner + ThermalPipe",
                 "Irid / Rad / Bioreed");
 
@@ -971,7 +969,8 @@ public final class ShowcaseFarmBuilder {
                 throw new AssertionError("Hydroponic chamber missing at " + cPos);
             }
             HydroponicChamberTile chamber = (HydroponicChamberTile) chTe;
-            if (!chamber.hasGlass || !chamber.hasSubsoil || !chamber.domeBonus || !chamber.heatBonus) {
+            boolean richSoil = chamber.activeSoilBlock() == Blocks.FARMLAND;
+            if (!chamber.hasGlass || !chamber.hasSubsoil || chamber.domeBonus != richSoil || !chamber.heatBonus) {
                 throw new AssertionError("Hydroponic chamber missing dome/subsoil/heat bonus at " + cPos);
             }
         }

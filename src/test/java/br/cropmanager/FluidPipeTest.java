@@ -145,6 +145,25 @@ public final class FluidPipeTest {
     }
 
     @Test
+    public void pressurizedPipeDeliversAFullBatchBetweenSeparateInputAndOutputTanks() throws Exception {
+        FluidRegistry.registerFluid(CropManager.RAW_WEED_SOLUTION);
+        Map<BlockPos, TileEntity> tiles = new HashMap<>();
+        World world = mockWorld(tiles, false);
+        BlockPos pos = new BlockPos(1, 64, 0);
+        WeedExCrusherTile crusher = new WeedExCrusherTile();
+        WeedExPrimaryReactorTile reactor = new WeedExPrimaryReactorTile();
+        tiles.put(pos.west(), crusher);
+        tiles.put(pos.east(), reactor);
+        FluidPipeTile pipe = attach(new FluidPipeTile(FluidPipeBlock.Kind.PRESSURIZED), world, pos,
+                CropManager.PRESSURIZED_FLUID_PIPE.getDefaultState());
+        tiles.put(pos, pipe);
+        crusher.slurry.fillInternal(new FluidStack(CropManager.RAW_WEED_SOLUTION, 500), true);
+        for (int tick = 0; tick < 20; tick++) pipe.update();
+        assertEquals(0, crusher.slurry.getFluidAmount());
+        assertEquals(500, reactor.input.getFluidAmount());
+    }
+
+    @Test
     public void respectsClientSideGuardUnloadedChunksWorldHeightAndCapabilities() throws Exception {
         Map<BlockPos, TileEntity> tiles = new HashMap<>();
         World clientWorld = mockWorld(tiles, true);

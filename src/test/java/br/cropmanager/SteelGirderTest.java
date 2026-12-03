@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import br.cropmanager.decoration.DecorativeBlock;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,7 +36,7 @@ public class SteelGirderTest {
         assertEquals("tile.cropmanager.steel_girder", girder.getTranslationKey());
         assertFalse(girder.isOpaqueCube(girder.getDefaultState()));
         assertFalse(girder.isFullCube(girder.getDefaultState()));
-        AxisAlignedBB box = DecorativeBlock.GIRDER_BOUNDS;
+        AxisAlignedBB box = girder.getBoundingBox(girder.getDefaultState(), null, BlockPos.ORIGIN);
         assertEquals(1.0D, box.maxY - box.minY, 1.0E-9);
         assertTrue(box.minX >= 0.0D && box.maxX <= 1.0D && box.minZ >= 0.0D && box.maxZ <= 1.0D);
         assertEquals(box.minX, 1.0D - box.maxX, 1.0E-9);
@@ -52,7 +53,7 @@ public class SteelGirderTest {
         IBlockState state = girder.getDefaultState();
         assertFalse(girder.isOpaqueCube(state));
         assertFalse(girder.isFullCube(state));
-        assertEquals(DecorativeBlock.GIRDER_BOUNDS, girder.getBoundingBox(state, null, BlockPos.ORIGIN));
+        assertEquals(new AxisAlignedBB(0.25D, 0.0D, 0.25D, 0.75D, 1.0D, 0.75D), girder.getBoundingBox(state, null, BlockPos.ORIGIN));
         for (EnumFacing face : EnumFacing.values()) {
             assertEquals(BlockFaceShape.UNDEFINED, girder.getBlockFaceShape(null, state, BlockPos.ORIGIN, face));
         }

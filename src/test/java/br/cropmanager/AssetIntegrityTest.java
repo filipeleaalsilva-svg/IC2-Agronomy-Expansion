@@ -28,6 +28,54 @@ public final class AssetIntegrityTest {
     };
 
     @Test
+    public void synthesizerRaisedPanelShowsTheConsoleInBothStates() throws IOException {
+        for (String suffix : new String[]{"", "_active"}) {
+            Path path = ASSETS.resolve("models/block/weed_ex_synthesizer" + suffix + ".json");
+            JsonObject model = new JsonParser().parse(new String(Files.readAllBytes(path),
+                    StandardCharsets.UTF_8)).getAsJsonObject();
+            int panels = 0;
+            for (JsonElement element : model.getAsJsonArray("elements")) {
+                JsonObject part = element.getAsJsonObject();
+                if (!part.has("name") || !"raised_console".equals(part.get("name").getAsString())) continue;
+                String front = part.getAsJsonObject("faces").getAsJsonObject("north").get("texture").getAsString();
+                assertEquals("#console" + suffix, front);
+                panels++;
+            }
+            assertEquals(path.toString(), 1, panels);
+        }
+    }
+
+    @Test
+    public void agriculturalReservoirHasFourBevelsAndKeepsItsGlassFaces() throws IOException {
+        java.util.List<double[]> vertices = new java.util.ArrayList<>();
+        Set<String> rimCorners = new HashSet<>();
+        boolean tankBody = false;
+        String material = "";
+        int glassFaces = 0;
+        for (String line : Files.readAllLines(ASSETS.resolve("models/block/agricultural_reservoir.obj"), StandardCharsets.UTF_8)) {
+            String[] fields = line.trim().split("\\s+");
+            if (fields[0].equals("g")) tankBody = fields[1].equals("tank_body");
+            if (fields[0].equals("usemtl")) material = fields[1];
+            if (fields[0].equals("v")) {
+                vertices.add(new double[]{Double.parseDouble(fields[1]), Double.parseDouble(fields[2]),
+                        Double.parseDouble(fields[3])});
+            }
+            if (!fields[0].equals("f")) continue;
+            assertEquals("Reservoir renderer requires quads", 5, fields.length);
+            if (material.equals("glass")) glassFaces++;
+            if (!tankBody || !material.equals("steel")) continue;
+            double[] a = vertices.get(Integer.parseInt(fields[1].split("/")[0]) - 1);
+            double[] b = vertices.get(Integer.parseInt(fields[2].split("/")[0]) - 1);
+            double[] c = vertices.get(Integer.parseInt(fields[3].split("/")[0]) - 1);
+            if (a[1] < 5.9 || a[1] != b[1] || a[1] == c[1]
+                    || Math.abs(a[0] - b[0]) != 0.125 || Math.abs(a[2] - b[2]) != 0.125) continue;
+            rimCorners.add((a[0] < 0 ? "west" : "east") + (a[2] < 0 ? "north" : "south"));
+        }
+        assertEquals("The tank rim should be chamfered at each corner", 4, rimCorners.size());
+        assertEquals("Keep the original level-view surfaces", 19, glassFaces);
+    }
+
+    @Test
     public void fluidPipeSleevesAreSeparateFromArmsOnEveryFace() throws IOException {
         Path models = ASSETS.resolve("models/block");
         JsonObject arm = new JsonParser().parse(new String(Files.readAllBytes(
@@ -67,6 +115,35 @@ public final class AssetIntegrityTest {
     }
 
     @Test
+    public void hydroponicColumnModelsStayWithinTheirBlock() throws IOException {
+        verifyJsonRefs(ASSETS.resolve("blockstates/hydroponic_chamber_part.json"), true);
+        for (String model : new String[]{"hydroponic_chamber", "hydroponic_chamber_active",
+                "hydroponic_chamber_middle", "hydroponic_chamber_middle_active",
+                "hydroponic_chamber_top", "../item/hydroponic_chamber"}) {
+            Path path = ASSETS.resolve("models/block/" + model + ".json");
+            JsonObject json = new JsonParser().parse(new String(Files.readAllBytes(path),
+                    StandardCharsets.UTF_8)).getAsJsonObject();
+            for (JsonElement element : json.getAsJsonArray("elements")) {
+                JsonObject part = element.getAsJsonObject();
+                String name = part.get("name").getAsString();
+                assertFalse("Roof gantry above the glass", name.startsWith("gantry_"));
+                if (name.equals("dome_top_cap")) {
+                    for (java.util.Map.Entry<String, JsonElement> face : part.getAsJsonObject("faces").entrySet()) {
+                        assertEquals("#4", face.getValue().getAsJsonObject().get("texture").getAsString());
+                    }
+                }
+                for (String direction : new String[]{"from", "to"}) {
+                    for (JsonElement coordinate : element.getAsJsonObject().getAsJsonArray(direction)) {
+                        double value = coordinate.getAsDouble();
+                        assertTrue(path + " has a coordinate outside [0,16]: " + value,
+                                value >= 0 && value <= 16);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     public void everyBlockAndItemHasModelsAndTextures() throws IOException {
         String[] blocks = {
                 "crop_manager", "advanced_crop_manager", "agricultural_monitor", "electric_composter",
@@ -80,13 +157,14 @@ public final class AssetIntegrityTest {
                 "steel_framed_greenhouse_glass_stairs", "greenhouse_glass_stairs", "timber_greenhouse_glass_stairs",
                 "luminous_greenhouse_glass_stairs", "reinforced_greenhouse_glass_stairs",
                 "fluid_tank", "fluid_tank_casing", "fuel_tank", "fuel_tank_casing", "agricultural_silo", "silo_casing", "fluid_pipe",
-                "fluid_pipe_valve", "fluid_pipe_router", "advanced_fluid_pipe", "fluid_pipe_overflow", "fluid_pipe_check",
+                "fluid_pipe_valve", "fluid_pipe_router", "advanced_fluid_pipe", "fluid_pipe_overflow", "fluid_pipe_check", "pressurized_fluid_pipe",
                 "greenhouse_frame", "timber_greenhouse_frame", "reinforced_greenhouse_frame",
-                "garden_trellis", "raised_planter_bed", "steel_girder", "timber_steel_girder",
+                "garden_trellis", "raised_planter_bed", "steel_girder", "timber_steel_girder", "industrial_factory_base",
                 "greenhouse_wall", "timber_greenhouse_wall", "reinforced_greenhouse_wall",
                 "industrial_steel_fence", "treated_garden_fence", "treated_garden_gate", "greenhouse_catwalk",
                 "farm_lantern", "wooden_sconce", "industrial_lantern", "glass_lamp",
-                "hydroponic_chamber", "gene_transposer", "greenhouse_heater", "surface_redstone_wire", "machine_manager", "hybrid_fiber_cable"
+                "hydroponic_chamber", "gene_transposer", "greenhouse_heater", "surface_redstone_wire", "machine_manager", "hybrid_fiber_cable",
+                "weed_ex_crusher", "weed_ex_primary_reactor", "weed_ex_maturation_reactor", "weed_ex_synthesizer", "weed_ex_pressurizer"
         };
         for (String block : blocks) {
             Path bs = ASSETS.resolve("blockstates").resolve(block + ".json");
@@ -110,7 +188,7 @@ public final class AssetIntegrityTest {
                 "seed_bag_osmium", "seed_bag_starmetal"
         };
         String[] items = {
-                "agricultural_probe", "weed_killer_upgrade", "wireless_range_upgrade",
+                "multiblock_projector", "agricultural_probe", "weed_killer_upgrade", "wireless_range_upgrade",
                 "harvest_transfer_upgrade", "wireless_eu_upgrade", "grinding_blade",
                 "organic_compost", "catalytic_fertilizer", "nitro_essence", "bio_fiber", "weed_seed",
                 "portable_crop_database", "upgrade_linker", "mutagenic_powder",
@@ -160,9 +238,17 @@ public final class AssetIntegrityTest {
         assertPngSize(ASSETS.resolve("textures/gui/agricultural_silo.png"), 256, 256);
         for (String texture : new String[] {"fluid_tank_iron", "fluid_tank_band", "fluid_tank_casing", "fluid_tank_controller", "fuel_tank_casing", "fuel_tank_controller"})
             assertPngSize(ASSETS.resolve("textures/blocks/" + texture + ".png"), 16, 16);
+        for (String hdTex : new String[] {"fluid_tank_hd_shell", "fluid_tank_hd_steel", "fluid_tank_hd_band",
+                "fluid_tank_hd_copper", "fluid_tank_hd_deck", "fluid_tank_hd_controller",
+                "reservoir_32_steel", "reservoir_32_iron_plate", "reservoir_32_wood",
+                "reservoir_32_sheetmetal_copper", "reservoir_32_storage_copper", "reservoir_32_copper",
+                "reservoir_32_brass", "reservoir_32_controller"})
+            assertPngSize(ASSETS.resolve("textures/blocks/" + hdTex + ".png"), 32, 32);
+        assertPngSize(ASSETS.resolve("textures/blocks/biogas_generator_obj.png"), 192, 192);
         assertPngSize(ASSETS.resolve("textures/blocks/fuel_tank_atlas.png"), 256, 256);
-        assertPngSize(ASSETS.resolve("textures/blocks/agricultural_silo_atlas.png"), 256, 256);
-        for (String texture : new String[] {"silo_casing", "silo_controller", "silo_corrugated", "silo_roof", "silo_glass"})
+        assertPngSize(ASSETS.resolve("textures/blocks/agricultural_silo_atlas.png"), 128, 128);
+        for (String texture : new String[] {"silo_casing", "silo_controller", "silo_corrugated", "silo_roof", "silo_glass",
+                "silo_body_sheet", "silo_hopper_sheet", "silo_copper_sheet", "silo_roof_sheet"})
             assertPngSize(ASSETS.resolve("textures/blocks/" + texture + ".png"), 16, 16);
         assertTrue("Missing agricultural_reservoir.obj", Files.isRegularFile(ASSETS.resolve("models/block/agricultural_reservoir.obj")));
         assertTrue("Missing agricultural_reservoir.mtl", Files.isRegularFile(ASSETS.resolve("models/block/agricultural_reservoir.mtl")));
@@ -191,9 +277,11 @@ public final class AssetIntegrityTest {
             }
         }
         assertTrue("agricultural_silo.obj must contain glass material", siloHasGlass);
-        assertTrue("agricultural_silo.obj must contain quads", siloQuads > 0);
+        assertEquals("Reservoir-style silo exports six faces per cube", 63 * 6, siloQuads);
+        for (String window : new String[] {"win_glass_n", "win_glass_s", "win_glass_w", "win_glass_e"})
+            assertTrue("Missing grain level window " + window, siloLines.contains("g " + window));
         assertEquals(0.0, siloMinY, 0.01);
-        assertEquals(8.0, siloMaxY, 0.01);
+        assertEquals(7.0, siloMaxY, 0.01);
         assertTrue("Missing biogas_generator.obj", Files.isRegularFile(ASSETS.resolve("models/block/biogas_generator.obj")));
         assertTrue("Missing biogas_generator.mtl", Files.isRegularFile(ASSETS.resolve("models/block/biogas_generator.mtl")));
         for (String part : new String[] {"body", "bowl", "head_housing", "lid_guard", "spiral_hook"}) {
@@ -228,6 +316,16 @@ public final class AssetIntegrityTest {
         assertTrue("Missing mcmeta for seed_analyzer_front_active", Files.isRegularFile(ASSETS.resolve("textures").resolve("blocks").resolve("seed_analyzer_front_active.png.mcmeta")));
         assertTrue("Missing mcmeta for hydroponic_chamber_front_active", Files.isRegularFile(ASSETS.resolve("textures").resolve("blocks").resolve("hydroponic_chamber_front_active.png.mcmeta")));
         assertTrue("Missing mcmeta for gene_transposer_front_active", Files.isRegularFile(ASSETS.resolve("textures").resolve("blocks").resolve("gene_transposer_front_active.png.mcmeta")));
+        for (String fluidTex : new String[] {
+                "raw_weed_solution_still", "raw_weed_solution_flow",
+                "agitated_weed_solution_still", "agitated_weed_solution_flow",
+                "stabilized_weed_solution_still", "stabilized_weed_solution_flow"
+        }) {
+            Path png = ASSETS.resolve("textures").resolve("blocks").resolve(fluidTex + ".png");
+            assertPngSize(png, 16, 64);
+            verifyAnimatedMcmeta(png);
+        }
+        verifyJsonRefs(ASSETS.resolve("blockstates/weed_ex_factory_top.json"), true);
         String[] customCrops = {
                 "grinbloom", "bioreed", "nitrobulb", "lazuli_bloom", "irid_moss",
                 "radbloom", "glowbloom", "quartzreed", "lithivine", "sulfurbud",
@@ -446,9 +544,16 @@ public final class AssetIntegrityTest {
                 "item.cropmanager.crossing_tool.name",
                 "tile.cropmanager.hydroponic_chamber.name", "cropmanager.hydroponic_name",
                 "cropmanager.hydroponic_no_seed", "cropmanager.hydroponic_no_glass",
-                "cropmanager.hydroponic_no_subsoil", "cropmanager.hydroponic_no_water",
+                "cropmanager.hydroponic_no_soil", "cropmanager.hydroponic_slot_soil", "cropmanager.hydroponic_no_water",
                 "cropmanager.hydroponic_no_catalyst", "cropmanager.hydroponic_working",
-                "cropmanager.weed_plantable_help"
+                "cropmanager.weed_plantable_help",
+                "tile.cropmanager.weed_ex_crusher.name", "tile.cropmanager.weed_ex_primary_reactor.name",
+                "tile.cropmanager.weed_ex_maturation_reactor.name", "tile.cropmanager.weed_ex_synthesizer.name",
+                "tile.cropmanager.weed_ex_pressurizer.name", "tile.cropmanager.weed_ex_factory_top.name",
+                "tile.cropmanager.hydroponic_chamber_part.name", "tile.cropmanager.pressurized_fluid_pipe.name",
+                "tile.cropmanager.industrial_factory_base.name", "tile.cropmanager.industrial_mixer_casing.name",
+                "tile.cropmanager.overhead_irrigation_pipe.name", "tile.cropmanager.hanging_sprinkler.name",
+                "fluid.raw_weed_solution", "fluid.agitated_weed_solution", "fluid.stabilized_weed_solution"
         };
         for (String key : required) {
             assertTrue("Missing en_us key: " + key, enKeys.contains(key));
@@ -629,7 +734,10 @@ public final class AssetIntegrityTest {
 
     @Test
     public void multiblockObjAndMtlMaterialsResolveToValidPngs() throws IOException {
-        for (String name : new String[] {"agricultural_reservoir", "agricultural_silo", "biogas_generator", "fluid_tank", "fuel_tank"}) {
+        for (String name : new String[] {
+                "agricultural_reservoir", "agricultural_silo", "biogas_generator",
+                "biogas_generator_turbo_wheel", "biogas_generator_coupling_shaft", "biogas_generator_alternator_rotor",
+                "fluid_tank", "fuel_tank"}) {
             Path mtlPath = ASSETS.resolve("models/block/" + name + ".mtl");
             Path objPath = ASSETS.resolve("models/block/" + name + ".obj");
             assertTrue("Missing MTL: " + mtlPath, Files.isRegularFile(mtlPath));

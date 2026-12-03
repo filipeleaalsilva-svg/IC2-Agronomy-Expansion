@@ -4,6 +4,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import br.cropmanager.decoration.ConnectedGreenhouseGlassBlock;
+import br.cropmanager.decoration.GreenhouseGlassBlock;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

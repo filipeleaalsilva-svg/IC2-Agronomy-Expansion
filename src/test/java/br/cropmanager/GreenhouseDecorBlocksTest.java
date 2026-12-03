@@ -1,5 +1,10 @@
 package br.cropmanager;
 
+import br.cropmanager.decoration.AgronomyFenceBlock;
+import br.cropmanager.decoration.AgronomyFenceGateBlock;
+import br.cropmanager.decoration.DecorativeBlock;
+import br.cropmanager.decoration.GreenhouseCatwalkBlock;
+import br.cropmanager.decoration.GreenhouseWallBlock;
 import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;

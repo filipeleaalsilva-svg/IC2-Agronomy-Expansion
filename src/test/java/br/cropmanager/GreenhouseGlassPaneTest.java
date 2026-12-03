@@ -1,5 +1,6 @@
 package br.cropmanager;
 
+import br.cropmanager.decoration.GreenhouseGlassPaneBlock;
 import ic2.api.crops.CropCard;
 import ic2.api.crops.Crops;
 import ic2.core.crop.TileEntityCrop;

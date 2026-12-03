@@ -43,7 +43,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Archetype B test suite for the EU-free 3x8x3 Agricultural Grain Silo. */
+/** Archetype B test suite for the EU-free 3x7x3 Agricultural Grain Silo. */
 public final class AgriculturalSiloTest {
 
     @BeforeClass
@@ -160,11 +160,11 @@ public final class AgriculturalSiloTest {
     }
 
     @Test
-    public void formsWith65CasingsRejectsInvalidCenterAndDefersUnloaded() {
+    public void formsWith57CasingsRejectsInvalidCenterAndDefersUnloaded() {
         MockStructure s = new MockStructure();
         s.controller.tryForm();
         assertTrue(s.controller.formed);
-        assertEquals(65, s.casings.size());
+        assertEquals(57, s.casings.size());
         for (StorageCasingTile casing : s.casings.values()) {
             assertSame(s.controller, casing.controller());
         }

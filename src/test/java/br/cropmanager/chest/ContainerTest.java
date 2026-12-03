@@ -2,6 +2,7 @@ package br.cropmanager.chest;
 
 import br.cropmanager.chest.inventory.ContainerCropDatabaseChest;
 import br.cropmanager.chest.inventory.TileCropDatabaseChest;
+import br.cropmanager.chest.item.ItemUpgradeLinker;
 import br.cropmanager.chest.block.BlockCropDatabaseChest;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityItem;
@@ -39,6 +40,12 @@ public class ContainerTest {
         when(world.getTileEntity(BlockPos.ORIGIN)).thenReturn(tile);
         when(world.getBlockState(BlockPos.ORIGIN)).thenReturn(Blocks.CHEST.getDefaultState());
         container = new ContainerCropDatabaseChest(player.inventory, tile);
+    }
+
+    @Test public void localWindowClosesWhenPlayerChangesWorldAtTheSamePosition() {
+        assertTrue(container.canInteractWith(player));
+        player.world = mock(World.class);
+        assertFalse(container.canInteractWith(player));
     }
 
     @Test public void pagesArePerPlayerAndServerRejectsInvalidSelections() {
@@ -295,6 +302,27 @@ public class ContainerTest {
         assertTrue(remote.slotClick(527, 1, ClickType.SWAP, player).isEmpty());
         assertSame(linkedPortable, player.inventory.getStackInSlot(0));
         assertSame(otherItem, player.inventory.getStackInSlot(9));
+    }
+
+    @Test public void remoteWindowRequiresAPortableStillLinkedToTheOpenChest() {
+        net.minecraft.server.MinecraftServer server = mock(net.minecraft.server.MinecraftServer.class);
+        net.minecraft.world.WorldServer target = mock(net.minecraft.world.WorldServer.class);
+        when(world.getMinecraftServer()).thenReturn(server);
+        when(server.getWorld(-1)).thenReturn(target);
+        when(target.isBlockLoaded(BlockPos.ORIGIN)).thenReturn(true);
+        when(target.getTileEntity(BlockPos.ORIGIN)).thenReturn(tile);
+        ItemStack portable = new ItemStack(br.cropmanager.CropManager.PORTABLE_DATABASE);
+        ItemUpgradeLinker.setLink(portable, -1, BlockPos.ORIGIN);
+        player.inventory.setInventorySlotContents(40, portable);
+        ContainerCropDatabaseChest remote = new ContainerCropDatabaseChest(player.inventory, tile, 40);
+        assertTrue(remote.canInteractWith(player));
+
+        ItemUpgradeLinker.setLink(portable, -1, BlockPos.ORIGIN.east());
+        assertFalse(remote.canInteractWith(player));
+        ItemStack linker = new ItemStack(br.cropmanager.CropManager.UPGRADE_LINKER);
+        ItemUpgradeLinker.setLink(linker, -1, BlockPos.ORIGIN);
+        player.inventory.setInventorySlotContents(40, linker);
+        assertFalse(remote.canInteractWith(player));
     }
 
     @Test public void chestViewMessageRoundTripAndApplyView() {

@@ -26,6 +26,7 @@ public final class FluidPipeWorldChecks {
             throw new IllegalStateException("Fluid pipe checks require the disposable test world");
         try {
             fluidPipeConnections(server.getWorld(0));
+            WeedExFactoryWorldChecks.verifyPressurizedPipe(server.getWorld(0));
             CropManager.log.info("FLUID_PIPE_WORLD_TESTS_PASSED");
         } finally {
             if (onlyPipes) server.initiateShutdown();

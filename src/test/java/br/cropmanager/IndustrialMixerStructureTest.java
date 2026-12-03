@@ -41,7 +41,7 @@ public final class IndustrialMixerStructureTest {
                     if (x == 0 && z == 0 && y == 0) {
                         blocks.put(p, CropManager.WEED_EX_FABRICATOR.getDefaultState()
                                 .withProperty(ManagerBlock.FACING, front));
-                    } else {
+                    } else if (y == 0) {
                         blocks.put(p, CropManager.INDUSTRIAL_MIXER_CASING.getDefaultState());
                         StorageCasingTile casing = new StorageCasingTile();
                         casing.setPos(p);
@@ -74,7 +74,7 @@ public final class IndustrialMixerStructureTest {
             assertEquals("Expected VALID for facing " + front,
                     IndustrialMixerStructure.Validation.VALID,
                     IndustrialMixerStructure.validate(world, ORIGIN, front));
-            assertEquals("2x3x3 minus controller should have 17 casings", 17, tiles.size());
+            assertEquals("2x3 base minus controller should have five casings", 5, tiles.size());
         }
     }
 
@@ -100,8 +100,12 @@ public final class IndustrialMixerStructureTest {
                 IndustrialMixerStructure.validate(world, ORIGIN, EnumFacing.WEST));
 
         // Missing casing inside 2x3x3
-        BlockPos removed = IndustrialMixerStructure.cell(ORIGIN, EnumFacing.EAST, 1, 1, 1);
+        BlockPos removed = IndustrialMixerStructure.cell(ORIGIN, EnumFacing.EAST, 1, 1, 0);
         blocks.put(removed, Blocks.AIR.getDefaultState());
+        assertEquals(IndustrialMixerStructure.Validation.INVALID,
+                IndustrialMixerStructure.validate(world, ORIGIN, EnumFacing.EAST));
+        blocks.put(removed, CropManager.INDUSTRIAL_MIXER_CASING.getDefaultState());
+        blocks.put(removed.up(), Blocks.STONE.getDefaultState());
         assertEquals(IndustrialMixerStructure.Validation.INVALID,
                 IndustrialMixerStructure.validate(world, ORIGIN, EnumFacing.EAST));
 

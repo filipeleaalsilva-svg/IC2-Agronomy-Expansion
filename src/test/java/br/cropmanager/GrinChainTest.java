@@ -253,11 +253,9 @@ public final class GrinChainTest {
         sim.states.put(controllerPos, CropManager.WEED_EX_FABRICATOR.getDefaultState().withProperty(ManagerBlock.FACING, front));
         for (int x = 0; x < 2; x++) {
             for (int z = 0; z < 3; z++) {
-                for (int y = 0; y < 3; y++) {
-                    if (x == 0 && z == 0 && y == 0) continue;
-                    BlockPos cellPos = IndustrialMixerStructure.cell(controllerPos, front, x, z, y);
-                    sim.place(cellPos, CropManager.INDUSTRIAL_MIXER_CASING, new StorageCasingTile());
-                }
+                if (x == 0 && z == 0) continue;
+                BlockPos cellPos = IndustrialMixerStructure.cell(controllerPos, front, x, z, 0);
+                sim.place(cellPos, CropManager.INDUSTRIAL_MIXER_CASING, new StorageCasingTile());
             }
         }
         return mixer;

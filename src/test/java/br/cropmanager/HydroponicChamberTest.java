@@ -101,6 +101,16 @@ public final class HydroponicChamberTest {
                 catalyzed);
     }
 
+    private static void installParts(Map<BlockPos, IBlockState> blocks) {
+        IBlockState middle = CropManager.HYDROPONIC_CHAMBER_PART.getDefaultState();
+        blocks.put(POS.up(), middle);
+        blocks.put(POS.up(2), Blocks.STONE.getDefaultState());
+    }
+
+    private static void putSoil(HydroponicChamberTile tile, ItemStack soil) {
+        tile.inventory.setStackInSlot(HydroponicChamberTile.SLOT_SOIL, soil);
+    }
+
     @BeforeClass
     public static void bootstrap() {
         Bootstrap.register();
@@ -114,14 +124,36 @@ public final class HydroponicChamberTest {
     }
 
     @Test
+    public void placementAndStructureRequireOneUpperPart() throws Exception {
+        Map<BlockPos, IBlockState> blocks = new HashMap<>();
+        World world = mockWorld(blocks, new HashMap<>());
+        assertTrue(CropManager.HYDROPONIC_CHAMBER.canPlaceBlockAt(world, POS));
+        assertTrue(CropManager.HYDROPONIC_CHAMBER.canPlaceBlockAt(world, new BlockPos(10, 254, 10)));
+        assertFalse(CropManager.HYDROPONIC_CHAMBER.canPlaceBlockAt(world, new BlockPos(10, 255, 10)));
+        for (int height = 0; height < 2; height++) {
+            blocks.put(POS.up(height), Blocks.STONE.getDefaultState());
+            assertFalse(CropManager.HYDROPONIC_CHAMBER.canPlaceBlockAt(world, POS));
+            blocks.remove(POS.up(height));
+        }
+
+        HydroponicChamberTile tile = createChamber(world);
+        installParts(blocks);
+        tile.refreshStructure(simpleCrop(false));
+        assertTrue(tile.hasGlass);
+        blocks.put(POS.up(), Blocks.AIR.getDefaultState());
+        tile.refreshStructure(simpleCrop(false));
+        assertFalse(tile.hasGlass);
+    }
+
+    @Test
     public void c1_fullCycleAndDomeAndHeatSpeedScaling() throws Exception {
         Map<BlockPos, IBlockState> blocks = new HashMap<>();
         Map<BlockPos, TileEntity> tiles = new HashMap<>();
-        blocks.put(POS.up(), CropManager.GREENHOUSE_GLASS.getDefaultState());
-        blocks.put(POS.down(), Blocks.FARMLAND.getDefaultState());
+        installParts(blocks);
         World world = mockWorld(blocks, tiles);
 
         HydroponicChamberTile tile = createChamber(world);
+        putSoil(tile, new ItemStack(Blocks.DIRT));
         tile.inventory.setStackInSlot(HydroponicChamberTile.SLOT_SEED, new ItemStack(new DummySeedItem(simpleCrop(false))));
         tile.water.fill(new FluidStack(FluidRegistry.WATER, 4000), true);
         tile.energy.setEnergyStored(20000);
@@ -137,12 +169,8 @@ public final class HydroponicChamberTest {
         assertFalse(tile.domeBonus);
         assertFalse(tile.heatBonus);
 
-        // Add full 3x3 greenhouse dome (+25% -> +1) and adjacent heat (+50% -> +2) => step = 7
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                blocks.put(POS.up().add(dx, 0, dz), CropManager.GREENHOUSE_GLASS.getDefaultState());
-            }
-        }
+        // Fertile soil (+25%) and adjacent heat (+50%) give a step of 7.
+        putSoil(tile, new ItemStack(Blocks.FARMLAND));
         FakeHeatTile heater = new FakeHeatTile(20);
         tiles.put(POS.east(), heater);
         tile.refreshStructure(simpleCrop(false));
@@ -160,11 +188,11 @@ public final class HydroponicChamberTest {
     @Test
     public void c1_catalyzedCropConsumesCatalyticFertilizerByCharges() throws Exception {
         Map<BlockPos, IBlockState> blocks = new HashMap<>();
-        blocks.put(POS.up(), CropManager.GREENHOUSE_GLASS.getDefaultState());
-        blocks.put(POS.down(), Blocks.DIRT.getDefaultState());
+        installParts(blocks);
         World world = mockWorld(blocks, new HashMap<>());
 
         HydroponicChamberTile tile = createChamber(world);
+        putSoil(tile, new ItemStack(Blocks.DIRT));
         tile.inventory.setStackInSlot(HydroponicChamberTile.SLOT_SEED, new ItemStack(new DummySeedItem(simpleCrop(true))));
         tile.water.fill(new FluidStack(FluidRegistry.WATER, 4000), true);
         tile.energy.setEnergyStored(50000);
@@ -202,23 +230,23 @@ public final class HydroponicChamberTest {
         assertEquals("hydroponic_no_glass", tile.condition);
         assertEquals(10000, tile.energy.getEnergyStored(), 0.01);
 
-        // Glass present, missing subsoil
-        blocks.put(POS.up(), CropManager.GREENHOUSE_GLASS.getDefaultState());
+        // Integrated chamber restored, but the soil slot is empty.
+        installParts(blocks);
         tile.refreshStructure(simpleCrop(false));
         assertFalse(tile.processTick());
-        assertEquals("hydroponic_no_subsoil", tile.condition);
+        assertEquals("hydroponic_no_soil", tile.condition);
         assertEquals(10000, tile.energy.getEnergyStored(), 0.01);
 
         // Radbloom requires radioactive_soil specifically (dirt is rejected)
         RadbloomCropCard rad = new RadbloomCropCard(() -> new ItemStack(Items.EMERALD));
-        blocks.put(POS.down(), Blocks.DIRT.getDefaultState());
+        putSoil(tile, new ItemStack(Blocks.DIRT));
         tile.inventory.setStackInSlot(HydroponicChamberTile.SLOT_SEED, new ItemStack(new DummySeedItem(rad)));
         tile.refreshStructure(rad);
         assertFalse(tile.hasSubsoil);
         assertFalse(tile.processTick());
-        assertEquals("hydroponic_no_subsoil", tile.condition);
+        assertEquals("hydroponic_no_soil", tile.condition);
 
-        blocks.put(POS.down(), CropManager.RADIOACTIVE_SOIL.getDefaultState());
+        putSoil(tile, new ItemStack(new net.minecraft.item.ItemBlock(CropManager.RADIOACTIVE_SOIL)));
         tile.refreshStructure(rad);
         assertTrue(tile.hasSubsoil);
 
@@ -254,8 +282,7 @@ public final class HydroponicChamberTest {
     @Test
     public void c3_c4_c5_supportMachineAutomationNbtAndGuiRoundTrip() throws Exception {
         Map<BlockPos, IBlockState> blocks = new HashMap<>();
-        blocks.put(POS.up(), CropManager.GREENHOUSE_GLASS.getDefaultState());
-        blocks.put(POS.down(), Blocks.DIRT.getDefaultState());
+        installParts(blocks);
         World world = mockWorld(blocks, new HashMap<>());
 
         HydroponicChamberTile tile = createChamber(world);
@@ -288,6 +315,7 @@ public final class HydroponicChamberTest {
         tile.water.fill(new FluidStack(FluidRegistry.WATER, 1500), true);
         assertNull(tile.water.drain(500, true));
 
+        putSoil(tile, new ItemStack(Blocks.DIRT));
         // C5: NBT round-trip + NaN EU recovery
         tile.progress = 123;
         tile.catalystCharges = 2;
@@ -297,8 +325,23 @@ public final class HydroponicChamberTest {
         loaded.readFromNBT(saved);
         assertEquals(0.0, loaded.energy.getEnergyStored(), 0.0);
         assertEquals(123, loaded.progress);
+        assertSame(Blocks.DIRT, loaded.activeSoilBlock());
         assertEquals(2, loaded.catalystCharges);
         assertEquals(1500, loaded.water.getFluidAmount());
+
+        HydroponicChamberTile oldTile = createChamber(world);
+        NBTTagCompound oldSave = saved.copy();
+        NBTTagCompound oldInventory = new net.minecraftforge.items.ItemStackHandler(11).serializeNBT();
+        oldInventory.setTag("Items", saved.getCompoundTag("Inventory").getTagList("Items", 10));
+        net.minecraft.nbt.NBTTagList oldItems = oldInventory.getTagList("Items", 10);
+        for (int index = oldItems.tagCount() - 1; index >= 0; index--) {
+            if (oldItems.getCompoundTagAt(index).getInteger("Slot") >= 11) oldItems.removeTag(index);
+        }
+        oldSave.setTag("Inventory", oldInventory);
+        oldTile.readFromNBT(oldSave);
+        assertEquals(12, oldTile.inventory.getSlots());
+        assertTrue(oldTile.inventory.getStackInSlot(HydroponicChamberTile.SLOT_SOIL).isEmpty());
+        assertEquals(3, oldTile.inventory.getStackInSlot(HydroponicChamberTile.SLOT_OUT_START).getCount());
 
         // GUI state round-trip
         tile.energy.setEnergyStored(12345);
@@ -370,12 +413,16 @@ public final class HydroponicChamberTest {
         assertEquals("blocks/crops/weed_crop_4",
                 HydroponicChamberRenderer.stageSpriteLocation(weedCrop, tile.visualCropStage(weedCrop)).getPath());
 
-        // Render bounding box covers both the machine block and the upper glass dome (2 blocks high)
+        // Render bounds cover all three levels.
         net.minecraft.util.math.AxisAlignedBB box = tile.renderBounds();
         assertEquals(POS.getY(), box.minY, 1e-6);
-        assertEquals(POS.getY() + 2.0, box.maxY, 1e-6);
+        assertEquals(POS.getY() + 29.8 / 16, box.maxY, 1e-6);
 
         // Update tag / packet round-trip synchronizes seed & progress to the client renderer
+        ItemStack soil = new ItemStack(Blocks.SAND);
+        int visualProgress = tile.progress;
+        putSoil(tile, soil);
+        tile.progress = visualProgress;
         NBTTagCompound updateTag = tile.getUpdateTag();
         HydroponicChamberTile clientTile = new HydroponicChamberTile();
         clientTile.handleUpdateTag(updateTag);

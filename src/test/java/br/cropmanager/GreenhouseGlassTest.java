@@ -1,5 +1,6 @@
 package br.cropmanager;
 
+import br.cropmanager.decoration.GreenhouseGlassBlock;
 import ic2.api.crops.CropCard;
 import ic2.api.crops.Crops;
 import ic2.core.crop.TileEntityCrop;
@@ -133,7 +134,7 @@ public final class GreenhouseGlassTest {
         }
     }
 
-    @Test public void variantsEnforceLightBlastResistanceHydroponicDomeAndLanternSupport() throws Exception {
+    @Test public void variantsEnforceLightBlastResistanceHydroponicIsolationAndLanternSupport() throws Exception {
         assertTrue(GreenhouseGlassBlock.isGreenhouseGlass(CropManager.GREENHOUSE_GLASS));
         assertTrue(GreenhouseGlassBlock.isGreenhouseGlass(CropManager.TIMBER_GREENHOUSE_GLASS));
         assertTrue(GreenhouseGlassBlock.isGreenhouseGlass(CropManager.LUMINOUS_GREENHOUSE_GLASS));
@@ -162,7 +163,7 @@ public final class GreenhouseGlassTest {
                 CropManager.LUMINOUS_GREENHOUSE_GLASS.getDefaultState(), new Random(12L));
         Mockito.verify(undergroundCrop).setGrowthPoints(50);
 
-        // Mixed-variant 3x3 dome satisfies Hydroponic Chamber structure + dome bonus + lantern mounting
+        // A mixed-variant greenhouse roof remains separate from the integrated Hydroponic Chamber.
         World chamberWorld = Mockito.mock(World.class);
         Field remoteField = World.class.getDeclaredField("isRemote");
         remoteField.setAccessible(true);
@@ -185,8 +186,8 @@ public final class GreenhouseGlassTest {
         chamber.setWorld(chamberWorld);
         chamber.setPos(chamberPos);
         chamber.refreshStructure(mockCard(4));
-        assertTrue("Any Greenhouse Glass variant directly above must satisfy hasGlass", chamber.hasGlass);
-        assertTrue("Mixed Greenhouse Glass variants must form a valid 3x3 dome", chamber.domeBonus);
+        assertFalse("External glass cannot replace the integrated chamber parts", chamber.hasGlass);
+        assertFalse("Farmland below the machine cannot grant the internal soil bonus", chamber.domeBonus);
 
         for (GreenhouseGlassBlock variant : CropManager.GREENHOUSE_GLASSES) {
             World lampWorld = Mockito.mock(World.class);

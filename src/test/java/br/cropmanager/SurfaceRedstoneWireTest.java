@@ -157,4 +157,34 @@ public final class SurfaceRedstoneWireTest {
                 state.withProperty(SurfaceRedstoneWireBlock.SUPPORT, EnumFacing.WEST)));
         assertTrue(tile.shouldRefresh(circuit.world, circuit.floor, state, Blocks.AIR.getDefaultState()));
     }
+
+    @Test public void connectsWallAndFloorDirectlyAcrossInsideCorner() {
+        Circuit circuit = new Circuit();
+        // Solid wall at (10, 64, 0) and (10, 65, 0), solid floor at (11, 63, 0) and (12, 63, 0)
+        BlockPos wallBase = new BlockPos(10, 64, 0);
+        circuit.blocks.put(wallBase, Blocks.STONE.getDefaultState());
+        circuit.blocks.put(wallBase.up(), Blocks.STONE.getDefaultState());
+        circuit.blocks.put(wallBase.east().down(), Blocks.STONE.getDefaultState());
+        circuit.blocks.put(wallBase.east(2).down(), Blocks.STONE.getDefaultState());
+
+        // Case A: wall wire at (11, 64, 0) supported WEST + floor wire at (12, 64, 0) supported DOWN
+        BlockPos wallWire = wallBase.east();
+        BlockPos floorWire = wallBase.east(2);
+        circuit.place(wallWire, EnumFacing.WEST);
+        circuit.place(floorWire, EnumFacing.DOWN);
+        assertTrue(circuit.connected(wallWire, EnumFacing.WEST, floorWire));
+        assertTrue(circuit.connected(floorWire, EnumFacing.DOWN, wallWire));
+
+        // Signal propagates directly from a redstone block next to the wall wire to the floor wire
+        circuit.blocks.put(wallWire.north(), Blocks.REDSTONE_BLOCK.getDefaultState());
+        assertEquals(15, CropManager.SURFACE_REDSTONE_WIRE.resolvePower(circuit.world, wallWire));
+        assertEquals(14, CropManager.SURFACE_REDSTONE_WIRE.resolvePower(circuit.world, floorWire));
+
+        // Case B: floor wire at (11, 64, 0) supported DOWN + wall wire at (11, 65, 0) supported WEST
+        circuit.place(wallWire, EnumFacing.DOWN);
+        BlockPos upperWallWire = wallWire.up();
+        circuit.place(upperWallWire, EnumFacing.WEST);
+        assertTrue(circuit.connected(wallWire, EnumFacing.DOWN, upperWallWire));
+        assertTrue(circuit.connected(upperWallWire, EnumFacing.WEST, wallWire));
+    }
 }
