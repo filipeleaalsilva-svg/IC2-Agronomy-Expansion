@@ -1,11 +1,11 @@
 ---
 title: "Página 4 — Changelog"
 version: "0.5.0-alpha12"
-updated: "01/12/2026 03:58"
+updated: "03/12/2026 09:08"
 tags: [changelog, historico]
 ---
 
-> Espelho sincronizado automaticamente de `CHANGELOG.md` em **01/12/2026 03:58**.  
+> Espelho sincronizado automaticamente de `CHANGELOG.md` em **03/12/2026 09:08**.  
 > Voltar para [[00-Home]].
 
 ---
@@ -18,6 +18,10 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
+
+### Processamento
+
+- O Diluente de Redstone substitui o Moedor de Grin, preserva o identificador do bloco e usa energia IC2 Tier 2. Cada lote transforma duas redstones e 250 mB de água em 250 mB de Redstone Diluída.
 
 ### Projeto e documentação
 
@@ -38,6 +42,11 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 - A Ferramenta de Cruzamento mantém o vínculo com a mesma estaca entre colheitas e recargas do mundo. Quebrar a estaca encerra o vínculo. O estoque tem cinco slots e conserva as posições das três pilhas antigas.
 - A aba criativa e o HEI apresentam os sacos de sementes IC2 das 16 culturas do addon. As fichas e os tooltips mostram o tier da espécie.
 - Nove itens receberam texturas de 16 × 16 pixels. A Composteira Manual recebeu novas texturas para as tábuas, o aro e os três estados do conteúdo.
+- **Linha Industrial Modular de Weed-EX (`1×2`):** Moedor Térmico (`weed_ex_crusher`), Reator Primário (`weed_ex_primary_reactor`), Reator de Maturação (`weed_ex_maturation_reactor`), Sintetizador Controlador (`weed_ex_synthesizer`) e Condensador Pressurizador (`weed_ex_pressurizer`), integrados ao `Machine Manager`, com fluidos intermediários (`raw_weed_solution`, `agitated_weed_solution`, `stabilized_weed_solution`), Tubo de Fluido Pressurizado (`pressurized_fluid_pipe`) e Base Industrial de Fábrica (`industrial_factory_base`).
+- **Projetor de Multiblocos (`multiblock_projector`):** ferramenta holográfica para visualizar camadas e montar automaticamente multiblocos do mod (`Agricultural Reservoir`, `Industrial Fluid Tank`, `IBC Fuel Tank`, `Agricultural Silo`, `Biogas Generator`, `Industrial Mixer`), integrada ao Manual Agrícola.
+- **Misturador Industrial `2×3×3` (`weed_ex_fabricator` + `industrial_mixer_casing`):** estrutura multibloco com modelos 3D OBJ/MTL e delegação de capabilities pelas carcaças.
+- **Irrigação Aérea (`overhead_irrigation_pipe` + `hanging_sprinkler`):** tubulação suspensa e aspersor pendente direcional `9×9` sem consumo de EU.
+- **Câmara Hidropônica `1×2` (`hydroponic_chamber` + `hydroponic_chamber_part`) e Crop Manager Básico (`crop_manager`):** coluna integrada com slot interno de solo (`SLOT_SOIL`), iluminação ativa, versão básica `9×9` fixa do Crop Manager, botão de alternância de tema Claro/Escuro nas GUIs, 18 texturas/modelos dedicados de Sacos de Sementes IC2 e novas variantes estruturais de estufa (`steel_framed_greenhouse_glass`, vigas de aço `steel_girder`/`timber_steel_girder` e muretas `timber_greenhouse_wall`/`reinforced_greenhouse_wall`).
 
 ## [0.5.0-alpha.11] - 2026-11-25
 

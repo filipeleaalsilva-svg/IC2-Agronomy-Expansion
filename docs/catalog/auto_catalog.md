@@ -1,8 +1,8 @@
 # Catálogo Automático — `cropmanager`
-> Atualizado em **01/12/2026 03:56** (Java + Assets).
+> Atualizado em **03/12/2026 09:08** (Java + Assets).
 
-- **Blocos:** 210
-- **Itens:** 21
+- **Blocos:** 253
+- **Itens:** 40
 - **Apenas no Java (sem JSON):** 15
 
 ## Blocos
@@ -80,13 +80,24 @@
 | `grin_extractor_active` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `grin_grinder` | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
 | `grin_grinder_active` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `hanging_sprinkler` | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
+| `hanging_sprinkler_active` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `hanging_sprinkler_pipe_arm` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `hanging_sprinkler_pipe_up` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `hybrid_fiber_cable` | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
 | `hybrid_fiber_cable_arm` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `hydroponic_chamber` | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
 | `hydroponic_chamber_active` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `hydroponic_chamber_middle` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `hydroponic_chamber_middle_active` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `hydroponic_chamber_part` | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| `hydroponic_chamber_top` | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
+| `industrial_factory_base` | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
 | `industrial_lantern` | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
 | `industrial_lantern_hanging` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `industrial_lantern_wall` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `industrial_mixer_casing` | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `industrial_mixer_casing_formed` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `industrial_steel_fence` | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
 | `industrial_steel_fence_inventory` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `industrial_steel_fence_post` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -109,8 +120,17 @@
 | `manual_composter_3` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `manual_composter_4` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `manual_composter_5` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `overhead_irrigation_pipe` | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `overhead_irrigation_pipe_arm` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `overhead_irrigation_pipe_arm_down` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `overhead_irrigation_pipe_arm_up` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `overhead_irrigation_pipe_core` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `pollinator_hive` | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
 | `pollinator_hive_charged` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `pressurized_fluid_pipe` | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
+| `pressurized_fluid_pipe_arm` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `pressurized_fluid_pipe_collar` | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
+| `pressurized_fluid_pipe_core` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `radioactive_soil` | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
 | `raised_planter_bed` | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
 | `reinforced_greenhouse_frame` | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
@@ -124,6 +144,10 @@
 | `reinforced_greenhouse_glass_stairs` | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
 | `reinforced_greenhouse_glass_stairs_inner` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `reinforced_greenhouse_glass_stairs_outer` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `reinforced_greenhouse_wall` | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `reinforced_greenhouse_wall_inventory` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `reinforced_greenhouse_wall_post` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `reinforced_greenhouse_wall_side` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `reservoir_casing` | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
 | `reservoir_controller` | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
 | `reservoir_empty` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -204,6 +228,11 @@
 | `timber_greenhouse_glass_stairs` | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
 | `timber_greenhouse_glass_stairs_inner` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `timber_greenhouse_glass_stairs_outer` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `timber_greenhouse_wall` | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `timber_greenhouse_wall_inventory` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `timber_greenhouse_wall_post` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `timber_greenhouse_wall_side` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `timber_steel_girder` | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
 | `treated_garden_fence` | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ |
 | `treated_garden_fence_inventory` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `treated_garden_fence_post` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -213,8 +242,22 @@
 | `treated_garden_gate_open` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `treated_garden_gate_wall_closed` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `treated_garden_gate_wall_open` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `weed_ex_crusher` | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
+| `weed_ex_crusher_active` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `weed_ex_crusher_top` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `weed_ex_crusher_top_active` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `weed_ex_fabricator` | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
 | `weed_ex_fabricator_active` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `weed_ex_factory_top` | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| `weed_ex_maturation_reactor` | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
+| `weed_ex_maturation_reactor_top` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `weed_ex_pressurizer` | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
+| `weed_ex_pressurizer_top` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `weed_ex_primary_reactor` | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
+| `weed_ex_primary_reactor_top` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `weed_ex_synthesizer` | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
+| `weed_ex_synthesizer_active` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `weed_ex_synthesizer_top` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `wooden_sconce` | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
 | `wooden_sconce_hanging` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `wooden_sconce_wall` | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -229,6 +272,7 @@
 | `crossing_tool` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
 | `grinding_blade` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
 | `harvest_transfer_upgrade` | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `multiblock_projector` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
 | `mutagenic_powder` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
 | `nitro_essence` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
 | `organic_compost` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
@@ -237,6 +281,24 @@
 | `reservoir_capacity` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
 | `reservoir_pump` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
 | `reservoir_reserve` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `seed_bag_bioreed` | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `seed_bag_cryolotus` | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `seed_bag_cupric_moss` | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `seed_bag_glowbloom` | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `seed_bag_grinbloom` | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `seed_bag_irid_moss` | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `seed_bag_lazuli_bloom` | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `seed_bag_lithivine` | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `seed_bag_nitrobulb` | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `seed_bag_osmium` | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `seed_bag_quartzreed` | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `seed_bag_radbloom` | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `seed_bag_resincane` | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `seed_bag_stannum_herb` | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `seed_bag_starmetal` | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `seed_bag_sulfurbud` | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `seed_bag_voltreed` | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
+| `seed_bag_weed_crop` | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |
 | `starmetal_fragment` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
 | `upgrade_linker` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ |
 | `weed_killer_upgrade` | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ |

@@ -11,6 +11,8 @@
 * **Manual Composter Automation & Visual Fill:** Added 6-sided `IItemHandler` automation (top/sides input, bottom output) and visual fill stages (`empty`, `raw`, `fermenting`, `ready`).
 * **Built-In Light / Dark GUI Toggle:** Added a one-click theme toggle button across all machine and storage GUIs (`#1C1C1D` dark industrial theme built into the mod JAR — no separate resource pack needed).
 * **18 Custom Seed Bag Textures & Steel Logistics/Decor:** Dedicated pixel-art textures for all **18 custom IC2 crops** (`Osmium`, `Starmetal`, `Domesticated Weed` included), stackable **Universal Fluid Cells** in tank slots, brushed-steel **Fluid Pipes** (`6` variants), **Timber Steel Girder**, **3 Greenhouse Wall** variants, and **3 retextured Greenhouse Frames**.
+* **Modular 1×2 Weed-EX Industrial Line & Pressurized Pipes:** Added **Thermal Crusher** (`weed_ex_crusher`), **Primary Reactor** (`weed_ex_primary_reactor`), **Maturation Reactor** (`weed_ex_maturation_reactor`), **Controller Synthesizer** (`weed_ex_synthesizer`), and **Output Pressurizer** (`weed_ex_pressurizer`), along with intermediate fluids (`raw_weed_solution`, `agitated_weed_solution`, `stabilized_weed_solution`), **Pressurized Fluid Pipe** (`pressurized_fluid_pipe`), and **Industrial Factory Base** (`industrial_factory_base`).
+* **Multiblock Projector (`multiblock_projector`) & Basic Crop Manager (`crop_manager`):** Holographic blueprint projector with layer preview and atomic auto-build for mod multiblocks, plus the fixed `9×9` early-game Crop Manager.
 
 ---
 
@@ -25,3 +27,5 @@
 * **Composteira Manual Automatizável e Visual:** Suporte completo a funis/dutos (`IItemHandler`) e estágios visuais de preenchimento/compostagem.
 * **Alternância Integrada GUI Clara / Dark GUI:** Botão em todas as máquinas e armazenamentos para alternar entre a GUI clássica e a **Dark GUI (`#1C1C1D`)** direto no mod.
 * **18 Texturas Próprias de Seed Bags e Decoração:** Texturas exclusivas para todos os **18 cultivos IC2**, empilhamento de **Universal Can** nos tanques, **Fluid Pipes** em aço escovado, **Timber Steel Girder**, **3 Greenhouse Walls** e **3 Greenhouse Frames** retexturizados.
+* **Linha Industrial Modular de Weed-EX (`1×2`) e Tubos Pressurizados:** Adicionados **Moedor Térmico** (`weed_ex_crusher`), **Reator Primário** (`weed_ex_primary_reactor`), **Reator de Maturação** (`weed_ex_maturation_reactor`), **Sintetizador Controlador** (`weed_ex_synthesizer`) e **Condensador Pressurizador** (`weed_ex_pressurizer`), com fluidos intermediários, **Tubo de Fluido Pressurizado** (`pressurized_fluid_pipe`) e **Base Industrial de Fábrica** (`industrial_factory_base`).
+* **Projetor de Multiblocos (`multiblock_projector`) e Crop Manager Básico (`crop_manager`):** Projetor holográfico com visualização por camadas e montagem automática de multiblocos do mod, além do Crop Manager básico `9×9` fixo.

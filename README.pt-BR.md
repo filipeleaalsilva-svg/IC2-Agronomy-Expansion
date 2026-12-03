@@ -33,7 +33,7 @@ py scripts\build\verify_artifact.py
 1. Copie **somente** `IC2-Agronomy-Expansion-0.5.0-alpha12.jar` para a pasta `mods/` (não instale o JAR de `runtime-tests`).
 2. Cliente e servidor devem usar exatamente a mesma versão (`acceptableRemoteVersions = [0.5.0-alpha12]`).
 3. **IndustrialCraft 2 Experimental (`2.8.222-ex112`)** é obrigatório (integração opcional com **HEI/JEI**).
-4. A interface clara clássica do IC2 é o padrão do JAR. Para usar o tema escuro (`#1C1C1D`), coloque o Resource Pack opcional `IC2-Agronomy-Expansion-GUI-Dark-0.5.0-alpha11.zip` (`pack_format: 3`, 20 texturas de interface remapeadas) na pasta `resourcepacks/` — a cor do texto se adapta automaticamente à luminosidade do fundo carregado.
+4. Tanto a interface clara clássica do IC2 quanto o tema escuro industrial (`#1C1C1D`) vêm embutidos diretamente no JAR do mod, com botão de alternância em um clique nas GUIs das máquinas e armazenamentos.
 
 ### Migração de Mundos Antigos
 - Faça backup do mundo antes de atualizar versões alpha.
@@ -68,9 +68,10 @@ py scripts\build\verify_artifact.py
 - **Composteira Elétrica (`electric_composter`):** Tier 1, buffer `20.000 EU`, tanque `16.000 mB` de água. Converte **`4` itens orgânicos + `1.000 mB` de água → `1` fertilizante IC2** em `200` ticks a `5 EU/t`, aceitando 4 upgrades IC2 e slot de bateria.
 
 ### Linha de Produção de Weed-Ex e Tubo Térmico
-- **Moedor de Grin (`grin_grinder`):** Tier 1, `100` ticks a `5 EU/t`; tritura `1` olho de aranha em `1` Grin Powder utilizando uma **Lâmina de Moagem** reutilizável (`256` usos).
+- **Diluidor de Redstone (`grin_grinder`):** Máquina Tier 2 EU que substitui o antigo Moedor de Grin; mistura `2` Redstones + `250 mB` de água → `250 mB` de **Redstone Diluída**.
 - **Extrator de Grin (`grin_extractor`):** Tier 1, `100` ticks a `5 EU/t`; combina `1` Grin Powder + `1.000 mB` de água → `1.000 mB` de **Extrato de Grin**.
-- **Misturador de Weed-Ex (`weed_ex_fabricator`):** Tier 1, `100` ticks a `5 EU/t`; combina `1.000 mB` de Extrato de Grin + `1` redstone → `500 mB` de **Weed-Ex**.
+- **Misturador Industrial (`weed_ex_fabricator` + `industrial_mixer_casing`):** Multibloco Tier 3 `2×3×3` com renderização 3D OBJ animada que sintetiza **Weed-Ex** a partir de **Redstone Diluída** + **Extrato de Grin**.
+- **Linha Industrial Modular de Weed-EX (`1×2`):** **Moedor Térmico** (`weed_ex_crusher`), **Reator Primário** (`weed_ex_primary_reactor`), **Reator de Maturação** (`weed_ex_maturation_reactor`), **Sintetizador Controlador** (`weed_ex_synthesizer`) e **Condensador Pressurizador** (`weed_ex_pressurizer`), integrados via **Tubos de Fluido Pressurizados** (`pressurized_fluid_pipe`) sobre **Bases Industriais de Fábrica** (`industrial_factory_base`).
 - **Tubo Térmico (`thermal_pipe`):** Conecta fontes `IHeatSource` a máquinas compatíveis (até `100 HU/t`). Aceita wrench IC2 para desmontagem com *Agachar + Clique Direito*.
 
 ### Analisador, Armazenamento, Multiblocos e Cultivos Customizados
@@ -89,7 +90,9 @@ py scripts\build\verify_artifact.py
 - **Decorativos, Arquitetura de Estufa e Iluminação (`greenhouse_frame`, `garden_trellis`, `greenhouse_wall`, `industrial_steel_fence`, `treated_garden_fence`, `treated_garden_gate`, `greenhouse_catwalk`, `greenhouse_vent`, `raised_planter_bed`, `farm_lantern`, `wooden_sconce`, `industrial_lantern`, `glass_lamp`):** Molduras de estufa, treliças, muretas de fundação conectáveis, cercas isoladas por material, portões alinháveis a muretas, passarelas gradeadas transparentes à luz, venezianas, canteiros elevados férteis e luminárias nível 15.
 - **Manual Agrícola (`agricultural_manual`) e Plugin HEI/JEI:** Guia ilustrado in-game com busca e índice por categorias, além de integração opcional com HEI/JEI para sementes IC2 e cultivos do mod.
 - **Upgrade Wireless EU (`wireless_eu_upgrade`):** Implementa `IUpgradeItem` do IC2; vincula-se via *Agachar + Clique Direito* em armazenadores `IEnergyStorage` (`BatBox`, `CESU`, `MFE`, `MFSU`), canais Wi-Fi ou Antenas Parabólicas para alimentar qualquer máquina IC2 com slots de upgrade.
-- **Cultivos e Fertilizantes:** Registra `15` espécies IC2 (`grinbloom`, `bioreed`, `nitrobulb`, `glowbloom`, `sulfurbud`, `lazuli_bloom`, `quartzreed`, `lithivine`, `irid_moss`, `radbloom` com `radioactive_soil`, além de `resincane`, `cryolotus`, `cupric_moss`, `stannum_herb` e `voltreed`), materiais (`bio_fiber`, `nitro_essence`, `mutagenic_powder`) e fertilizantes (`organic_compost`, `catalytic_fertilizer`).
+- **Projetor de Multiblocos (`multiblock_projector`):** Ferramenta holográfica com visualização por camadas e montagem automática atômica dos multiblocos do mod.
+- **Irrigação Aérea (`overhead_irrigation_pipe`, `hanging_sprinkler`):** Trilhos finos de aço escovado alimentando aspersores suspensos direcionais `9×9` sem consumo de EU.
+- **Cultivos e Fertilizantes:** Registra `18` espécies IC2 (`grinbloom`, `bioreed`, `nitrobulb`, `glowbloom`, `sulfurbud`, `lazuli_bloom`, `quartzreed`, `lithivine`, `irid_moss`, `radbloom` com `radioactive_soil`, `resincane`, `cryolotus`, `cupric_moss`, `stannum_herb`, `voltreed`, `osmium`, `starmetal` e `weed_crop`), materiais (`bio_fiber`, `nitro_essence`, `mutagenic_powder`) e fertilizantes (`organic_compost`, `catalytic_fertilizer`).
 
 ---
 
