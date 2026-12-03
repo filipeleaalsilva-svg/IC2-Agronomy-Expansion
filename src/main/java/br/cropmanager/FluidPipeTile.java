@@ -145,7 +145,29 @@ public final class FluidPipeTile extends FarmTile implements ITickable {
         return true;
     }
 
+    private static final int PRESSURIZED_INTERVAL = 5;
+    private static final int FLUID_DECAY_TICKS = 20;
+    private String renderedFluidName = "";
+    private int fluidDecayTicks;
+
+    public String renderedFluidName() {
+        return renderedFluidName;
+    }
+
+    private void recordFlow(Fluid fluid) {
+        if (kind != FluidPipeBlock.Kind.PRESSURIZED) return;
+        fluidDecayTicks = FLUID_DECAY_TICKS;
+        setRenderedFluidName(fluid.getName());
+    }
+
+    private void setRenderedFluidName(String name) {
+        if (name.equals(renderedFluidName)) return;
+        renderedFluidName = name;
+        syncClient();
+    }
+
     private int transferRate() {
+        if (kind == FluidPipeBlock.Kind.PRESSURIZED) return Math.max(1, ManagerConfig.pressurizedPipeTransferPerCycle);
         int base = Math.max(1, ManagerConfig.fluidPipeTransferMb);
         return kind == FluidPipeBlock.Kind.ADVANCED ? base * ADVANCED_CHANNELS : base;
     }
@@ -153,6 +175,9 @@ public final class FluidPipeTile extends FarmTile implements ITickable {
     @Override
     public void update() {
         if (world == null || world.isRemote || pos == null || !world.isBlockLoaded(pos, false)) return;
+        if (kind == FluidPipeBlock.Kind.PRESSURIZED && fluidDecayTicks > 0 && --fluidDecayTicks == 0) {
+            setRenderedFluidName("");
+        }
         if (kind == FluidPipeBlock.Kind.RESTRICTOR) {
             boolean nowPowered = world.isBlockPowered(pos);
             if (powered != nowPowered) {
@@ -169,7 +194,8 @@ public final class FluidPipeTile extends FarmTile implements ITickable {
         }
         if (kind == FluidPipeBlock.Kind.OVERFLOW) return;
 
-        int interval = Math.max(1, ManagerConfig.fluidPipeIntervalTicks);
+        int interval = kind == FluidPipeBlock.Kind.PRESSURIZED
+                ? PRESSURIZED_INTERVAL : Math.max(1, ManagerConfig.fluidPipeIntervalTicks);
         if (++cooldown < interval) return;
         cooldown = 0;
 
@@ -246,7 +272,7 @@ public final class FluidPipeTile extends FarmTile implements ITickable {
 
     int distributeToNetwork(@Nullable BlockPos sourceBlockPos, FluidStack resource, boolean doFill,
             boolean autoPull, @Nullable IFluidHandler autoPullSource) {
-        if (resource == null || resource.amount <= 0 || world == null || pos == null || !isOpen()) return 0;
+        if (resource == null || resource.amount <= 0 || world == null || (doFill && world.isRemote) || pos == null || !isOpen()) return 0;
         if (Boolean.TRUE.equals(TRANSFERRING.get())) return 0;
 
         TRANSFERRING.set(Boolean.TRUE);
@@ -274,6 +300,11 @@ public final class FluidPipeTile extends FarmTile implements ITickable {
                     }
                     int accepted = Math.max(0, Math.min(limit, ep.handler.fill(new FluidStack(resource, limit), doFill)));
                     if (accepted > 0) {
+                        if (doFill) {
+                            for (PipeStep step = ep.path; step != null; step = step.previous) {
+                                step.pipe.recordFlow(resource.getFluid());
+                            }
+                        }
                         moved += accepted;
                         remaining -= accepted;
                         if (srcCanFill) srcAmount -= accepted;
@@ -283,6 +314,11 @@ public final class FluidPipeTile extends FarmTile implements ITickable {
             }
             // Overflow pipe voids remaining excess ONLY after all normal tanks/machines in the network are full
             if (remaining > 0 && discovery.hasOverflow) {
+                if (doFill) {
+                    for (PipeStep step = discovery.overflow; step != null; step = step.previous) {
+                        step.pipe.recordFlow(resource.getFluid());
+                    }
+                }
                 moved += remaining;
                 remaining = 0;
             }
@@ -329,17 +365,17 @@ public final class FluidPipeTile extends FarmTile implements ITickable {
         Queue<PipeStep> queue = new ArrayDeque<>();
         BlockPos.MutableBlockPos nextPos = new BlockPos.MutableBlockPos();
         int maxY = world.getHeight();
-        boolean hasOverflow = (kind == FluidPipeBlock.Kind.OVERFLOW);
+        PipeStep overflow = null;
 
         boolean startRouted = (kind == FluidPipeBlock.Kind.ROUTER || kind == FluidPipeBlock.Kind.CHECK);
         visitedPipes.put(pos.toLong(), startRouted);
-        queue.add(new PipeStep(this, startRouted));
+        queue.add(new PipeStep(this, startRouted, null));
 
         while (!queue.isEmpty()) {
             PipeStep step = queue.poll();
             FluidPipeTile cur = step.pipe;
-            if (cur.kind == FluidPipeBlock.Kind.OVERFLOW) {
-                hasOverflow = true;
+            if (overflow == null && cur.kind == FluidPipeBlock.Kind.OVERFLOW) {
+                overflow = step;
             }
             EnumFacing[] exits;
             if (cur.kind == FluidPipeBlock.Kind.CHECK) {
@@ -370,10 +406,10 @@ public final class FluidPipeTile extends FarmTile implements ITickable {
                     if (prev == null) {
                         if (visitedPipes.size() >= MAX_NETWORK_NODES) continue;
                         visitedPipes.put(key, nextRouted);
-                        queue.add(new PipeStep(nextPipe, nextRouted));
+                        queue.add(new PipeStep(nextPipe, nextRouted, step));
                     } else if (!prev && nextRouted) {
                         visitedPipes.put(key, Boolean.TRUE);
-                        queue.add(new PipeStep(nextPipe, true));
+                        queue.add(new PipeStep(nextPipe, true, step));
                     }
                 } else {
                     IFluidHandler handler = te.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, targetFace);
@@ -386,12 +422,12 @@ public final class FluidPipeTile extends FarmTile implements ITickable {
                         int idx = targetFace.getIndex();
                         Endpoint existing = slots[idx];
                         if (existing == null) {
-                            Endpoint created = new Endpoint(handler, step.routed);
+                            Endpoint created = new Endpoint(handler, step);
                             slots[idx] = created;
                             found.add(created);
                         } else if (!existing.routed && step.routed) {
                             int listIdx = found.indexOf(existing);
-                            Endpoint updated = new Endpoint(handler, true);
+                            Endpoint updated = new Endpoint(handler, step);
                             slots[idx] = updated;
                             if (listIdx >= 0) found.set(listIdx, updated);
                         }
@@ -399,14 +435,14 @@ public final class FluidPipeTile extends FarmTile implements ITickable {
                 }
             }
         }
-        return new DiscoveryResult(found, hasOverflow);
+        return new DiscoveryResult(found, overflow);
     }
 
     private static boolean canFillFluid(IFluidHandler handler, FluidStack sample) {
         IFluidTankProperties[] props = handler.getTankProperties();
         if (props == null) return false;
         for (IFluidTankProperties p : props) {
-            if (p != null && (p.canFill() || p.canFillFluidType(sample))) return true;
+            if (p != null && p.canFill() && p.canFillFluidType(sample)) return true;
         }
         return false;
     }
@@ -415,7 +451,7 @@ public final class FluidPipeTile extends FarmTile implements ITickable {
         IFluidTankProperties[] props = handler.getTankProperties();
         if (props == null) return false;
         for (IFluidTankProperties p : props) {
-            if (p != null && (p.canDrain() || p.canDrainFluidType(sample))) return true;
+            if (p != null && p.canDrain() && p.canDrainFluidType(sample)) return true;
         }
         return false;
     }
@@ -581,6 +617,7 @@ public final class FluidPipeTile extends FarmTile implements ITickable {
             }
         }
         tag.setInteger("Cooldown", cooldown);
+        if (kind == FluidPipeBlock.Kind.PRESSURIZED) tag.setString("RenderedFluid", renderedFluidName);
         return tag;
     }
 
@@ -589,7 +626,7 @@ public final class FluidPipeTile extends FarmTile implements ITickable {
         super.readFromNBT(tag);
         FluidPipeBlock.Kind[] kinds = FluidPipeBlock.Kind.values();
         int k = tag.getInteger("Kind");
-        kind = kinds[Math.max(0, Math.min(kinds.length - 1, k))];
+        kind = kinds[k >= kinds.length ? FluidPipeBlock.Kind.CHECK.ordinal() : Math.max(0, k)];
         powered = tag.getBoolean("Powered");
         valveInverted = tag.getBoolean("ValveInverted");
         int sideIdx = tag.hasKey("OutputSide") ? tag.getInteger("OutputSide") : EnumFacing.NORTH.getIndex();
@@ -603,13 +640,18 @@ public final class FluidPipeTile extends FarmTile implements ITickable {
             routerFilters[i] = f == null ? null : new FluidStack(f, 1);
         }
         cooldown = Math.max(0, tag.getInteger("Cooldown"));
+        String fluid = tag.getString("RenderedFluid");
+        renderedFluidName = kind == FluidPipeBlock.Kind.PRESSURIZED && FluidRegistry.getFluid(fluid) != null ? fluid : "";
+        fluidDecayTicks = renderedFluidName.isEmpty() ? 0 : FLUID_DECAY_TICKS;
     }
 
     private static final class PipeStep {
         final FluidPipeTile pipe;
         final boolean routed;
-        PipeStep(FluidPipeTile pipe, boolean routed) {
+        final PipeStep previous;
+        PipeStep(FluidPipeTile pipe, boolean routed, PipeStep previous) {
             this.pipe = pipe;
+            this.previous = previous;
             this.routed = routed;
         }
     }
@@ -617,18 +659,22 @@ public final class FluidPipeTile extends FarmTile implements ITickable {
     private static final class Endpoint {
         final IFluidHandler handler;
         final boolean routed;
-        Endpoint(IFluidHandler handler, boolean routed) {
+        final PipeStep path;
+        Endpoint(IFluidHandler handler, PipeStep path) {
             this.handler = handler;
-            this.routed = routed;
+            this.path = path;
+            this.routed = path.routed;
         }
     }
 
     private static final class DiscoveryResult {
         final List<Endpoint> endpoints;
         final boolean hasOverflow;
-        DiscoveryResult(List<Endpoint> endpoints, boolean hasOverflow) {
+        final PipeStep overflow;
+        DiscoveryResult(List<Endpoint> endpoints, PipeStep overflow) {
             this.endpoints = endpoints;
-            this.hasOverflow = hasOverflow;
+            this.overflow = overflow;
+            this.hasOverflow = overflow != null;
         }
     }
 }

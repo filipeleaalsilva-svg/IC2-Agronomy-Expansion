@@ -66,6 +66,8 @@ public class ManagerTile extends FarmTile implements ITickable, IUpgradableBlock
     private int configuredTankCapacity() { return advanced ? ManagerConfig.managerAdvancedTankCapacity : ManagerConfig.managerBasicTankCapacity; }
     private int baseEnergyCapacity() { return advanced ? ManagerConfig.managerAdvancedEnergyCapacity : ManagerConfig.managerBasicEnergyCapacity; }
     private int baseSinkTier() { return advanced ? ManagerConfig.managerAdvancedSinkTier : ManagerConfig.managerBasicSinkTier; }
+    public int upgradeSlotCount() { return advanced ? 4 : 2; }
+    public int upgradeSlotEnd() { return UPGRADE_START + upgradeSlotCount(); }
     public int tankCapacity() { return world != null && world.isRemote ? water.getCapacity() : configuredTankCapacity(); }
 
     public int radius = ManagerConfig.defaultRadius, layers = ManagerConfig.defaultLayers, functions = 15;
@@ -86,7 +88,7 @@ public class ManagerTile extends FarmTile implements ITickable, IUpgradableBlock
         @Override public boolean isItemValid(int slot, ItemStack stack) {
             if (stack.isEmpty()) return false;
             if (slot < OUTPUT_START) return isFertilizer(stack);
-            if (slot >= UPGRADE_START && slot < UPGRADE_END) return isUpgrade(stack) && (advanced || !isWeedKiller(stack));
+            if (slot >= UPGRADE_START && slot < UPGRADE_END) return slot < upgradeSlotEnd() && isUpgrade(stack) && (advanced || !isWeedKiller(stack));
             if (slot == WATER_IN || slot == WEED_IN) {
                 FluidStack fluid = FluidUtil.getFluidContained(stack);
                 return fluid != null && fluid.getFluid() == (slot == WATER_IN ? FluidRegistry.WATER : FluidName.weed_ex.getInstance());
@@ -181,7 +183,7 @@ public class ManagerTile extends FarmTile implements ITickable, IUpgradableBlock
     @Override public void update() {
         if (world.isRemote) return;
         if (upgradesDirty) recalculateUpgrades();
-        tickUpgrades(this, inventory, UPGRADE_START, UPGRADE_END);
+        tickUpgrades(this, inventory, UPGRADE_START, upgradeSlotEnd());
         energy.update();
         emptyFluidContainer(inventory, WATER_IN, WATER_OUT, water);
         emptyFluidContainer(inventory, WEED_IN, WEED_OUT, weed);
@@ -269,7 +271,7 @@ public class ManagerTile extends FarmTile implements ITickable, IUpgradableBlock
     }
 
     private boolean hasWeedKiller() {
-        for (int slot = UPGRADE_START; slot < UPGRADE_END; slot++)
+        for (int slot = UPGRADE_START; slot < upgradeSlotEnd(); slot++)
             if (isWeedKiller(inventory.getStackInSlot(slot))) return true;
         return false;
     }
@@ -313,7 +315,7 @@ public class ManagerTile extends FarmTile implements ITickable, IUpgradableBlock
         }
     }
     private void recalculateUpgrades() {
-        double[] multipliers = applyIc2Upgrades(this, inventory, UPGRADE_START, UPGRADE_END,
+        double[] multipliers = applyIc2Upgrades(this, inventory, UPGRADE_START, upgradeSlotEnd(),
                 energy, advanced ? ManagerConfig.managerAdvancedTimeMultiplier : 1, baseEnergyCapacity(), baseSinkTier());
         interval = Math.max(1e-100, ManagerConfig.interval * multipliers[0]);
         energyWarning.clear();
@@ -436,6 +438,17 @@ public class ManagerTile extends FarmTile implements ITickable, IUpgradableBlock
             NBTTagCompound entry = list.getCompoundTagAt(i);
             ItemStack s = new ItemStack(entry); s.setCount(entry.getInteger("PendingCount"));
             if (!s.isEmpty()) pending.add(s);
+        }
+        // Old basic managers had four upgrade slots. Return retired stacks through
+        // the normal harvest outputs, preserving overflow in the persisted queue.
+        for (int slot = upgradeSlotEnd(); slot < UPGRADE_END; slot++) {
+            ItemStack stack = inventory.getStackInSlot(slot);
+            if (stack.isEmpty()) continue;
+            inventory.setStackInSlot(slot, ItemStack.EMPTY);
+            for (int output = OUTPUT_START; output < OUTPUT_END && !stack.isEmpty(); output++) {
+                stack = inventory.insertItem(output, stack, false);
+            }
+            if (!stack.isEmpty()) pending.add(stack);
         }
         if (advanced) {
             counts = new int[6];

@@ -1,5 +1,14 @@
 package br.cropmanager;
 
+import br.cropmanager.decoration.GreenhouseWallBlock;
+import br.cropmanager.decoration.GreenhouseGlassStairsBlock;
+import br.cropmanager.decoration.GreenhouseGlassPaneBlock;
+import br.cropmanager.decoration.GreenhouseGlassBlock;
+import br.cropmanager.decoration.GreenhouseCatwalkBlock;
+import br.cropmanager.decoration.FarmLanternBlock;
+import br.cropmanager.decoration.DecorativeBlock;
+import br.cropmanager.decoration.AgronomyFenceGateBlock;
+import br.cropmanager.decoration.AgronomyFenceBlock;
 import br.cropmanager.crop.BaseCropCard;
 import br.cropmanager.crop.CropRegistry;
 import ic2.api.crops.CropCard;

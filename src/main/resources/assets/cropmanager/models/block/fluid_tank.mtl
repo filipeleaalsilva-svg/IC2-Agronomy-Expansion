@@ -1,36 +1,36 @@
-# Crop Manager - Industrial Fluid Tank (3x5x3 Octagonal Multiblock with Maintenance Catwalk)
+# IC2: Agronomy Expansion - Industrial Fluid Tank 32x32 Material Library
 newmtl steel
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
 d 1.0
-map_Kd cropmanager:blocks/storage_steel
+map_Kd cropmanager:blocks/fluid_tank_hd_steel
 
 newmtl iron_plate
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
 d 1.0
-map_Kd cropmanager:blocks/fluid_tank_iron
+map_Kd cropmanager:blocks/fluid_tank_hd_shell
 
 newmtl iron_band
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
 d 1.0
-map_Kd cropmanager:blocks/fluid_tank_band
+map_Kd cropmanager:blocks/fluid_tank_hd_band
 
 newmtl copper
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
 d 1.0
-map_Kd cropmanager:blocks/water_tower_copper
+map_Kd cropmanager:blocks/fluid_tank_hd_copper
 
 newmtl wood
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
 d 1.0
-map_Kd cropmanager:blocks/water_tower_wood
+map_Kd cropmanager:blocks/fluid_tank_hd_deck
 
 newmtl controller
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
 d 1.0
-map_Kd cropmanager:blocks/fluid_tank_controller
+map_Kd cropmanager:blocks/fluid_tank_hd_controller

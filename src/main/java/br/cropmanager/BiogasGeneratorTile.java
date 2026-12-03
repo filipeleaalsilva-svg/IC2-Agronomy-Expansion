@@ -25,17 +25,26 @@ import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+/**
+ * 3x2x5 Agricultural Biogas Generator controller burning IC2 biogas at 32 EU/t (Tier 1).
+ */
 public final class BiogasGeneratorTile extends FarmTile implements ITickable, IEnergySource, StorageMultiblock {
     static final int GUI = 22;
-    static final int HEIGHT = 3;
+    static final int HEIGHT = BiogasGeneratorStructure.HEIGHT;
     private static final int OUTPUT = 32;
     private static final int BUFFER = 1024;
     private boolean formed;
+    private boolean active;
     private boolean registered;
+    @Nullable
+    private EnumFacing formedFront;
+    @Nullable
     private BlockPos center;
     private int checkTicks;
     private int previousSignal = -1;
     private double storedEu;
+    private int animationTicks;
+    private boolean clientActive;
     final FluidTank gas = new FluidTank(16000) {
         { setCanDrain(false); }
         @Override public boolean canFillFluidType(FluidStack stack) {
@@ -43,7 +52,7 @@ public final class BiogasGeneratorTile extends FarmTile implements ITickable, IE
         }
         @Override protected void onContentsChanged() {
             markDirty();
-            updateComparator(center);
+            updateComparator(formedFront);
         }
     };
 
@@ -55,18 +64,19 @@ public final class BiogasGeneratorTile extends FarmTile implements ITickable, IE
     }
 
     void unformOnBreak() {
-        BlockPos oldCenter = center;
+        EnumFacing oldFront = formedFront != null ? formedFront : front();
         formed = false;
+        active = false;
+        formedFront = null;
         center = null;
         previousSignal = 0;
-        if (oldCenter != null && world != null) {
-            StorageMultiblockSupport.linkStorageCasings(world, pos, oldCenter, pos.getY() - 1, HEIGHT, null);
-            StorageMultiblockSupport.updateShellComparators(world, pos, oldCenter, pos.getY() - 1, HEIGHT,
-                    CropManager.BIOGAS_GENERATOR_CASING);
+        if (oldFront != null && world != null) {
+            BiogasGeneratorStructure.linkCasings(world, pos, oldFront, null);
+            BiogasGeneratorStructure.updateComparators(world, pos, oldFront);
         }
     }
 
-    private void updateComparator(@Nullable BlockPos shellCenter) {
+    private void updateComparator(@Nullable EnumFacing shellFront) {
         if (world == null || world.isRemote || pos == null || !world.isBlockLoaded(pos, false)) return;
         int signal = comparatorSignal();
         if (signal == previousSignal) return;
@@ -75,19 +85,25 @@ public final class BiogasGeneratorTile extends FarmTile implements ITickable, IE
         if (state.getBlock() == CropManager.BIOGAS_GENERATOR) {
             world.updateComparatorOutputLevel(pos, state.getBlock());
         }
-        if (shellCenter != null) {
-            StorageMultiblockSupport.updateShellComparators(world, pos, shellCenter, pos.getY() - 1, HEIGHT,
-                    CropManager.BIOGAS_GENERATOR_CASING);
+        if (shellFront != null) {
+            BiogasGeneratorStructure.updateComparators(world, pos, shellFront);
+        }
+    }
+
+    private void syncBlock() {
+        if (world != null && pos != null && world.isBlockLoaded(pos, false)) {
+            IBlockState state = world.getBlockState(pos);
+            world.notifyBlockUpdate(pos, state, state, 3);
         }
     }
 
     private void unformAndSync() {
         unformOnBreak();
         markDirty();
-        if (world != null && pos != null && world.isBlockLoaded(pos, false)) {
+        syncBlock();
+        if (world != null && !world.isRemote && pos != null && world.isBlockLoaded(pos, false)) {
             IBlockState state = world.getBlockState(pos);
-            world.notifyBlockUpdate(pos, state, state, 3);
-            if (!world.isRemote && state.getBlock() == CropManager.BIOGAS_GENERATOR) {
+            if (state.getBlock() == CropManager.BIOGAS_GENERATOR) {
                 world.updateComparatorOutputLevel(pos, state.getBlock());
             }
         }
@@ -96,41 +112,66 @@ public final class BiogasGeneratorTile extends FarmTile implements ITickable, IE
     void validateShell() {
         EnumFacing facing = front();
         if (facing == null) {
-            if (formed || center != null) unformAndSync();
+            if (formed || center != null || formedFront != null) unformAndSync();
             return;
         }
-        BlockPos proposed = pos.offset(facing.getOpposite());
-        StorageMultiblockSupport.Validation result = StorageMultiblockSupport.validateStructure(world, pos, proposed,
-                pos.getY() - 1, HEIGHT, facing, CropManager.BIOGAS_GENERATOR, CropManager.BIOGAS_GENERATOR_CASING);
+        StorageMultiblockSupport.Validation result = BiogasGeneratorStructure.validate(world, pos, facing);
         if (result == StorageMultiblockSupport.Validation.DEFER) return;
         boolean valid = result == StorageMultiblockSupport.Validation.VALID;
-        if (formed == valid && (!valid ? center == null : proposed.equals(center))) return;
-        BlockPos oldCenter = center;
-        if (oldCenter != null) {
-            StorageMultiblockSupport.linkStorageCasings(world, pos, oldCenter, pos.getY() - 1, HEIGHT, null);
+        BlockPos proposedCenter = valid ? BiogasGeneratorStructure.center(pos, facing) : null;
+        if (formed == valid && (!valid ? (center == null && formedFront == null)
+                : (facing == formedFront && proposedCenter.equals(center)))) {
+            return;
         }
-        center = valid ? proposed : null;
+        EnumFacing oldFront = formedFront;
+        if (oldFront != null) {
+            BiogasGeneratorStructure.linkCasings(world, pos, oldFront, null);
+        }
         formed = valid;
-        if (valid) StorageMultiblockSupport.linkStorageCasings(world, pos, center, pos.getY() - 1, HEIGHT, pos);
-        updateComparator(valid ? center : (oldCenter != null ? oldCenter : proposed));
+        formedFront = valid ? facing : null;
+        center = proposedCenter;
+        if (!valid) active = false;
+        if (valid) BiogasGeneratorStructure.linkCasings(world, pos, facing, pos);
+        updateComparator(valid ? facing : (oldFront != null ? oldFront : facing));
         markDirty();
-        if (world.isBlockLoaded(pos, false)) {
-            IBlockState state = world.getBlockState(pos);
-            world.notifyBlockUpdate(pos, state, state, 3);
-        }
+        syncBlock();
     }
 
     @Override public void update() {
-        if (world == null || world.isRemote) return;
+        if (world == null) return;
+        if (world.isRemote) {
+            tickAnimation();
+            return;
+        }
         if (checkTicks-- <= 0) {
             validateShell();
             checkTicks = 19;
         }
-        if (formed && storedEu <= BUFFER - OUTPUT && gas.getFluidAmount() > 0) {
+        boolean burning = formed && storedEu <= BUFFER - OUTPUT && gas.getFluidAmount() > 0;
+        if (burning) {
             gas.drainInternal(1, true);
             storedEu += OUTPUT;
             markDirty();
         }
+        if (active != burning) {
+            active = burning;
+            markDirty();
+            syncBlock();
+        }
+    }
+
+    private void tickAnimation() {
+        boolean running = formed && active;
+        if (clientActive) animationTicks = (animationTicks + 1) % 3600;
+        clientActive = running;
+    }
+
+    float spinTime(float partialTicks) {
+        return animationTicks + (clientActive ? partialTicks : 0.0F);
+    }
+
+    boolean isActive() {
+        return formed && active;
     }
 
     @Override public void onLoad() {
@@ -170,23 +211,23 @@ public final class BiogasGeneratorTile extends FarmTile implements ITickable, IE
     }
 
     @Override public boolean isFormed() { return formed; }
-    BlockPos center() { return center; }
-    int baseY() { return pos.getY() - 1; }
+    @Nullable BlockPos center() { return center; }
+    int baseY() { return pos.getY(); }
     @Override public boolean containsCasing(BlockPos part) {
-        return StorageMultiblockSupport.containsCasing(pos, center, pos.getY() - 1, HEIGHT, part);
+        return formed && formedFront != null && BiogasGeneratorStructure.containsCasing(pos, formedFront, part);
     }
     @Override public boolean isExterior(BlockPos part, EnumFacing side) {
-        return StorageMultiblockSupport.isExterior(center, pos.getY() - 1, HEIGHT, part, side);
+        return formed && formedFront != null && BiogasGeneratorStructure.isExterior(pos, formedFront, part, side);
     }
     @Override public void casingBroken(BlockPos part) {
         if (!containsCasing(part)) return;
         unformOnBreak();
         checkTicks = 0;
         markDirty();
-        if (world != null && pos != null && world.isBlockLoaded(pos, false)) {
+        syncBlock();
+        if (world != null && !world.isRemote && pos != null && world.isBlockLoaded(pos, false)) {
             IBlockState state = world.getBlockState(pos);
-            world.notifyBlockUpdate(pos, state, state, 3);
-            if (!world.isRemote && state.getBlock() == CropManager.BIOGAS_GENERATOR) {
+            if (state.getBlock() == CropManager.BIOGAS_GENERATOR) {
                 world.updateComparatorOutputLevel(pos, state.getBlock());
             }
         }
@@ -196,8 +237,8 @@ public final class BiogasGeneratorTile extends FarmTile implements ITickable, IE
     }
 
     @Override public boolean usable(EntityPlayer player) {
-        return super.usable(player) || (formed && StorageMultiblockSupport.canUseFromShell(
-                this, player, center, pos.getY() - 1, HEIGHT, CropManager.BIOGAS_GENERATOR_CASING));
+        EnumFacing f = formedFront != null ? formedFront : front();
+        return super.usable(player) || (formed && BiogasGeneratorStructure.canUseFromShell(this, player, pos, f));
     }
     @Override public boolean openFromCasing(EntityPlayer player) {
         if (!formed || !usable(player)) return false;
@@ -224,12 +265,14 @@ public final class BiogasGeneratorTile extends FarmTile implements ITickable, IE
     @Override public NBTTagCompound guiState() {
         NBTTagCompound tag = new NBTTagCompound();
         tag.setBoolean("Formed", formed);
+        tag.setBoolean("Active", active);
         tag.setInteger("Gas", gas.getFluidAmount());
         tag.setDouble("EU", storedEu);
         return tag;
     }
     @Override public void acceptGuiState(NBTTagCompound tag) {
         formed = tag.getBoolean("Formed");
+        active = tag.getBoolean("Active");
         gas.setFluid(tag.getInteger("Gas") == 0 ? null : new FluidStack(FluidName.biogas.getInstance(), tag.getInteger("Gas")));
         storedEu = tag.getDouble("EU");
     }
@@ -257,6 +300,8 @@ public final class BiogasGeneratorTile extends FarmTile implements ITickable, IE
         double saved = tag.getDouble("StoredEU");
         storedEu = Double.isFinite(saved) ? Math.max(0, Math.min(BUFFER, saved)) : 0;
         formed = false;
+        active = false;
+        formedFront = null;
         center = null;
         checkTicks = 0;
         previousSignal = -1;
@@ -265,6 +310,10 @@ public final class BiogasGeneratorTile extends FarmTile implements ITickable, IE
     @Override public NBTTagCompound getUpdateTag() {
         NBTTagCompound tag = writeToNBT(new NBTTagCompound());
         tag.setBoolean("Formed", formed);
+        tag.setBoolean("Active", active);
+        if (formedFront != null) {
+            tag.setInteger("FormedFront", formedFront.getHorizontalIndex());
+        }
         if (center != null) {
             tag.setInteger("CenterX", center.getX());
             tag.setInteger("CenterY", center.getY());
@@ -285,9 +334,9 @@ public final class BiogasGeneratorTile extends FarmTile implements ITickable, IE
             BlockPos redraw = center != null ? center : previousCenter;
             if (redraw != null) {
                 world.markBlockRangeForRenderUpdate(
-                        redraw.add(-1, -1, -1), redraw.add(1, HEIGHT - 1, 1));
+                        redraw.add(-2, 0, -2), redraw.add(2, HEIGHT - 1, 2));
             } else {
-                world.markBlockRangeForRenderUpdate(pos.add(-1, -1, -1), pos.add(1, 1, 1));
+                world.markBlockRangeForRenderUpdate(pos.add(-4, 0, -4), pos.add(4, HEIGHT - 1, 4));
             }
         }
     }
@@ -295,6 +344,10 @@ public final class BiogasGeneratorTile extends FarmTile implements ITickable, IE
     @Override public void handleUpdateTag(NBTTagCompound tag) {
         readFromNBT(tag);
         formed = tag.getBoolean("Formed");
+        active = tag.getBoolean("Active");
+        formedFront = tag.hasKey("FormedFront")
+                ? EnumFacing.byHorizontalIndex(tag.getInteger("FormedFront"))
+                : null;
         center = tag.hasKey("CenterX")
                 ? new BlockPos(tag.getInteger("CenterX"), tag.getInteger("CenterY"), tag.getInteger("CenterZ"))
                 : null;
@@ -307,7 +360,7 @@ public final class BiogasGeneratorTile extends FarmTile implements ITickable, IE
     @SideOnly(Side.CLIENT)
     @Override public AxisAlignedBB getRenderBoundingBox() {
         if (center == null) return new AxisAlignedBB(pos);
-        return new AxisAlignedBB(center.getX() - 1.25, baseY(), center.getZ() - 1.25,
-                center.getX() + 2.25, baseY() + HEIGHT, center.getZ() + 2.25);
+        return new AxisAlignedBB(center.getX() - 2.5, baseY(), center.getZ() - 2.5,
+                center.getX() + 3.5, baseY() + HEIGHT, center.getZ() + 3.5);
     }
 }

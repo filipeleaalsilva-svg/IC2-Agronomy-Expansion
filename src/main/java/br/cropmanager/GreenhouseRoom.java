@@ -1,5 +1,6 @@
 package br.cropmanager;
 
+import br.cropmanager.decoration.GreenhouseGlassBlock;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDoor;

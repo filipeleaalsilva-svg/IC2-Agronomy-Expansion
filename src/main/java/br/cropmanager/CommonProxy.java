@@ -51,6 +51,9 @@ public class CommonProxy implements IGuiHandler {
             return new AgriculturalSiloContainer(player.inventory, (AgriculturalSiloTile) tile);
         if (id == 0 && tile instanceof ManagerTile) return new ManagerContainer(player.inventory, (ManagerTile)tile);
         if (id == 8 && tile instanceof WeedExFabricatorTile) return new EquipmentContainer(player.inventory, (FarmTile)tile);
+        if (id == WeedExFactoryMachineTile.GUI && tile instanceof WeedExFactoryMachineTile && ((WeedExFactoryMachineTile) tile).usable(player)) {
+            return new EquipmentContainer(player.inventory, (FarmTile) tile);
+        }
         if (id == 9 && tile instanceof GrinGrinderTile || id == 10 && tile instanceof GrinExtractorTile || id == 14 && tile instanceof SeedAnalyzerTile || id == HydroponicChamberTile.GUI && tile instanceof HydroponicChamberTile || id == GeneTransposerTile.GUI && tile instanceof GeneTransposerTile) return new EquipmentContainer(player.inventory, (FarmTile)tile);
         return (id == 2 && tile instanceof MonitorTile || id == 3 && tile instanceof ComposterTile || id == 7 && tile instanceof WeederTile) ? new EquipmentContainer(player.inventory, (FarmTile)tile) : null;
     }
@@ -61,4 +64,5 @@ public class CommonProxy implements IGuiHandler {
     public void receiveChestSettings(int window, net.minecraft.nbt.NBTTagCompound tag) {}
     public void receiveChestView(br.cropmanager.chest.network.ChestViewMessage message) {}
     public void openGuideBook() {}
+    public void openProjectorGui(net.minecraft.util.EnumHand hand) {}
 }

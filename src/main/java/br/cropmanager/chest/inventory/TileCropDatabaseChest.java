@@ -99,7 +99,7 @@ public class TileCropDatabaseChest extends TileEntity implements ISidedInventory
     @Override public void setInventorySlotContents(int index, ItemStack stack) { seeds.setStackInSlot(index, stack); }
     @Override public int getInventoryStackLimit() { return 1; }
     @Override public boolean isUsableByPlayer(EntityPlayer player) {
-        return world != null && !isInvalid() && world.getTileEntity(pos) == this
+        return world != null && world == player.world && !isInvalid() && world.getTileEntity(pos) == this
                 && player.getDistanceSq(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64;
     }
     public boolean isRemotelyUsableByPlayer(EntityPlayer player) {

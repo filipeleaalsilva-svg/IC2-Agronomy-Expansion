@@ -1,44 +1,117 @@
 {
+  "forge_marker": 1,
   "variants": {
     "active=false,facing=north": {
       "model": "cropmanager:hydroponic_chamber",
-      "y": 0,
-      "uvlock": true
+      "transform": {
+        "translation": [
+          -0.03125,
+          0.125,
+          0.125
+        ],
+        "rotation": {
+          "y": 0
+        },
+        "scale": 1.25
+      }
     },
     "active=false,facing=east": {
       "model": "cropmanager:hydroponic_chamber",
-      "y": 90,
-      "uvlock": true
+      "transform": {
+        "translation": [
+          -0.125,
+          0.125,
+          -0.03125
+        ],
+        "rotation": {
+          "y": -90
+        },
+        "scale": 1.25
+      }
     },
     "active=false,facing=south": {
       "model": "cropmanager:hydroponic_chamber",
-      "y": 180,
-      "uvlock": true
+      "transform": {
+        "translation": [
+          0.03125,
+          0.125,
+          -0.125
+        ],
+        "rotation": {
+          "y": 180
+        },
+        "scale": 1.25
+      }
     },
     "active=false,facing=west": {
       "model": "cropmanager:hydroponic_chamber",
-      "y": 270,
-      "uvlock": true
+      "transform": {
+        "translation": [
+          0.125,
+          0.125,
+          0.03125
+        ],
+        "rotation": {
+          "y": 90
+        },
+        "scale": 1.25
+      }
     },
     "active=true,facing=north": {
       "model": "cropmanager:hydroponic_chamber_active",
-      "y": 0,
-      "uvlock": true
+      "transform": {
+        "translation": [
+          -0.03125,
+          0.125,
+          0.125
+        ],
+        "rotation": {
+          "y": 0
+        },
+        "scale": 1.25
+      }
     },
     "active=true,facing=east": {
       "model": "cropmanager:hydroponic_chamber_active",
-      "y": 90,
-      "uvlock": true
+      "transform": {
+        "translation": [
+          -0.125,
+          0.125,
+          -0.03125
+        ],
+        "rotation": {
+          "y": -90
+        },
+        "scale": 1.25
+      }
     },
     "active=true,facing=south": {
       "model": "cropmanager:hydroponic_chamber_active",
-      "y": 180,
-      "uvlock": true
+      "transform": {
+        "translation": [
+          0.03125,
+          0.125,
+          -0.125
+        ],
+        "rotation": {
+          "y": 180
+        },
+        "scale": 1.25
+      }
     },
     "active=true,facing=west": {
       "model": "cropmanager:hydroponic_chamber_active",
-      "y": 270,
-      "uvlock": true
+      "transform": {
+        "translation": [
+          0.125,
+          0.125,
+          0.03125
+        ],
+        "rotation": {
+          "y": 90
+        },
+        "scale": 1.25
+      }
     }
   }
 }

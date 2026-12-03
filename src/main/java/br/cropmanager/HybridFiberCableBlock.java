@@ -27,8 +27,8 @@ public final class HybridFiberCableBlock extends Block {
             PropertyBool.create("down"), PropertyBool.create("up"), PropertyBool.create("north"),
             PropertyBool.create("south"), PropertyBool.create("west"), PropertyBool.create("east")
     };
-    private static final double MIN = 5.0 / 16.0;
-    private static final double MAX = 11.0 / 16.0;
+    private static final double MIN = 6.0 / 16.0;
+    private static final double MAX = 10.0 / 16.0;
 
     HybridFiberCableBlock() {
         super(Material.IRON);

@@ -18,7 +18,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-/** Structural shell block for EU-free 3xHx3 storage multiblocks (3x5x3 fluid tank and 3x8x3 agricultural silo). */
+/** Structural shell block for EU-free 3xHx3 storage multiblocks (3x5x3 fluid tank and 3x7x3 agricultural silo). */
 public final class StorageCasingBlock extends Block {
     public static final PropertyBool FORMED = PropertyBool.create("formed");
 

@@ -178,7 +178,12 @@ public final class EquipmentGui extends GuiContainer {
             if (isPointInRegion(28,28,20,50,x,y)) drawHoveringText(ManagerGui.tr("water")+": "+UiNumbers.exactResource(h.water.getFluidAmount(),h.water.getCapacity(),"mB"),x,y);
             if (isPointInRegion(74,30,26,20,x,y)) drawHoveringText(UiNumbers.exact(h.euPerTick)+" EU/t | "+h.clientDuration+" t",x,y);
             Slot s=getSlotUnderMouse();
-            if (s!=null && s.slotNumber<2 && !s.getHasStack()) drawHoveringText(ManagerGui.tr(s.slotNumber==0?"hydroponic_slot_seed":"hydroponic_slot_catalyst"),x,y);
+            if (s!=null && !s.getHasStack() && s.slotNumber < inventorySlots.inventorySlots.size() - 36) {
+                int idx = s.getSlotIndex();
+                if (idx == HydroponicChamberTile.SLOT_SEED) drawHoveringText(ManagerGui.tr("hydroponic_slot_seed"),x,y);
+                else if (idx == HydroponicChamberTile.SLOT_SOIL) drawHoveringText(ManagerGui.tr("hydroponic_slot_soil"),x,y);
+                else if (idx == HydroponicChamberTile.SLOT_CATALYST) drawHoveringText(ManagerGui.tr("hydroponic_slot_catalyst"),x,y);
+            }
         }
         if (machine instanceof GeneTransposerTile) {
             GeneTransposerTile t=(GeneTransposerTile)machine;
@@ -287,10 +292,10 @@ public final class EquipmentGui extends GuiContainer {
             int maxP=Math.max(1,h.clientDuration*HydroponicChamberTile.PROGRESS_SCALE);
             bar(74,38,26,h.progress/(double)maxP,0xff76a74b);
             centeredText(String.format(java.util.Locale.ROOT,"%.0f%%",h.progress*100.0/maxP),87,47,30);
-            fontRenderer.drawString(fontRenderer.trimStringToWidth((h.hasGlass?"+ ":"- ")+ManagerGui.tr("hydroponic_check_glass"),46),54,75,h.hasGlass?0xff7fd17a:0xffe07070);
-            fontRenderer.drawString(fontRenderer.trimStringToWidth((h.hasSubsoil?"+ ":"- ")+ManagerGui.tr("hydroponic_check_subsoil"),46),54,84,h.hasSubsoil?0xff7fd17a:0xffe07070);
-            fontRenderer.drawString(fontRenderer.trimStringToWidth((h.domeBonus?"+ ":"- ")+ManagerGui.tr("hydroponic_check_dome"),42),102,75,h.domeBonus?0xff7fd17a:0xff8899a6);
-            fontRenderer.drawString(fontRenderer.trimStringToWidth((h.heatBonus?"+ ":"- ")+ManagerGui.tr("hydroponic_check_heat"),42),102,84,h.heatBonus?0xffffb84d:0xff8899a6);
+            fontRenderer.drawString(fontRenderer.trimStringToWidth((h.hasGlass?"+ ":"- ")+ManagerGui.tr("hydroponic_check_glass"),32),77,67,h.hasGlass?0xff7fd17a:0xffe07070);
+            fontRenderer.drawString(fontRenderer.trimStringToWidth((h.hasSubsoil?"+ ":"- ")+ManagerGui.tr("hydroponic_check_subsoil"),32),110,67,h.hasSubsoil?0xff7fd17a:0xffe07070);
+            fontRenderer.drawString(fontRenderer.trimStringToWidth((h.domeBonus?"+ ":"- ")+ManagerGui.tr("hydroponic_check_dome"),60),77,77,h.domeBonus?0xff7fd17a:0xff8899a6);
+            fontRenderer.drawString(fontRenderer.trimStringToWidth((h.heatBonus?"+ ":"- ")+ManagerGui.tr("hydroponic_check_heat"),60),77,86,h.heatBonus?0xffffb84d:0xff8899a6);
             text(ManagerGui.tr(h.condition),8,106,160);
         } else if (machine instanceof GeneTransposerTile) {
             GeneTransposerTile t=(GeneTransposerTile)machine;

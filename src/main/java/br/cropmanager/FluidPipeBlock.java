@@ -47,7 +47,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * All variants support Wrench right-click on a face to disconnect/reconnect that side.
  */
 public abstract class FluidPipeBlock extends Block {
-    public enum Kind { PIPE, RESTRICTOR, ROUTER, ADVANCED, OVERFLOW, CHECK }
+    public enum Kind { PIPE, RESTRICTOR, ROUTER, ADVANCED, OVERFLOW, CHECK, PRESSURIZED }
 
     public enum Join implements IStringSerializable {
         NONE, PLAIN, COLLAR;
@@ -83,6 +83,16 @@ public abstract class FluidPipeBlock extends Block {
 
     public static FluidPipeBlock pipe() {
         return simplePipe("fluid_pipe", Kind.PIPE, "cropmanager.fluid_pipe_help");
+    }
+
+    public static FluidPipeBlock pressurized() {
+        return simplePipe("pressurized_fluid_pipe", Kind.PRESSURIZED, "cropmanager.pressurized_fluid_pipe_help");
+    }
+
+    @SideOnly(Side.CLIENT)
+    @Override
+    public net.minecraft.util.BlockRenderLayer getRenderLayer() {
+        return kind == Kind.PRESSURIZED ? net.minecraft.util.BlockRenderLayer.CUTOUT_MIPPED : super.getRenderLayer();
     }
 
     public static FluidPipeBlock advanced() {

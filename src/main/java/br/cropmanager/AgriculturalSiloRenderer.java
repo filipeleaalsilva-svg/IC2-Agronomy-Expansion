@@ -12,11 +12,11 @@ import net.minecraft.util.EnumFacing;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-/** Renders the 3x8x3 Agricultural Grain Silo OBJ mesh, grain level gauge, and stored item icon. */
+/** Renders the 3x7x3 Agricultural Grain Silo OBJ mesh, grain level gauge, and stored item icon. */
 @SideOnly(Side.CLIENT)
 public final class AgriculturalSiloRenderer extends TileEntitySpecialRenderer<AgriculturalSiloTile> {
     private static final int GRAIN_AMBER_RGB = 0xd4a942;
-    private final MultiblockObjModel model = new MultiblockObjModel("models/block/agricultural_silo", 1.85, 6.45);
+    private final MultiblockObjModel model = new MultiblockObjModel("models/block/agricultural_silo", 40 / 16.0, 89 / 16.0);
 
     @Override
     public void render(AgriculturalSiloTile tile, double x, double y, double z,
@@ -62,7 +62,7 @@ public final class AgriculturalSiloRenderer extends TileEntitySpecialRenderer<Ag
     private static void renderFrontItemPlaque(ItemStack stack) {
         GlStateManager.pushMatrix();
         GlStateManager.enableCull();
-        GlStateManager.translate(0.5, 1.45, 2.00);
+        GlStateManager.translate(17 / 16.0, 9 / 16.0, 35 / 16.0 + 0.02);
         GlStateManager.scale(0.38F, 0.38F, 0.38F);
         RenderHelper.enableStandardItemLighting();
         Minecraft.getMinecraft().getRenderItem().renderItem(stack, ItemCameraTransforms.TransformType.FIXED);

@@ -34,10 +34,28 @@ public final class WeedExFabricatorTile extends PoweredMachineTile implements St
     public static final int EXTRACT_CAPACITY = 16000, WEED_CAPACITY = 16000, EXTRACT_PER_RECIPE = 1000;
     public static final int WEED_PER_RECIPE = 500, DURATION = 100, EU_PER_TICK = 5;
     public int clientDuration = ManagerConfig.fabricatorDuration;
-    private static final int DILUTED_COST = 250;
+    private static final IndustrialMixerRecipe RECIPE = IndustrialMixerRecipe.WEED_EX;
     private boolean formed;
     @Nullable
     private EnumFacing formedFront;
+    private int animationTicks, lidTicks, previousLidTicks;
+    private boolean clientMixing;
+
+    float mixingTime(float partialTicks) {
+        return animationTicks + (clientMixing ? partialTicks : 0);
+    }
+
+    float lidAngle(float partialTicks) {
+        return 14F * (previousLidTicks + (lidTicks - previousLidTicks) * partialTicks) / 5F;
+    }
+
+    private void tickAnimation() {
+        boolean mixing = formed && world.getBlockState(pos).getValue(ManagerBlock.ACTIVE);
+        if (clientMixing) animationTicks = (animationTicks + 1) % 40;
+        clientMixing = mixing;
+        previousLidTicks = lidTicks;
+        lidTicks = mixing ? Math.max(0, lidTicks - 1) : Math.min(5, lidTicks + 1);
+    }
 
     @Override
     public boolean isFormed() { return formed; }
@@ -135,7 +153,17 @@ public final class WeedExFabricatorTile extends PoweredMachineTile implements St
     }
 
     @Override public void update() {
-        if (world == null || world.isRemote) return;
+        if (world == null) return;
+        if (world.isRemote) {
+            tickAnimation();
+            return;
+        }
+        validateStructureNow();
+        super.update();
+    }
+
+    void validateStructureNow() {
+        if (world == null || world.isRemote || pos == null) return;
         IBlockState state = world.getBlockState(pos);
         if (state.getBlock() != CropManager.WEED_EX_FABRICATOR) return;
         EnumFacing front = state.getValue(ManagerBlock.FACING);
@@ -150,7 +178,6 @@ public final class WeedExFabricatorTile extends PoweredMachineTile implements St
                 world.notifyBlockUpdate(pos, state, state, 3);
             }
         }
-        super.update();
     }
 
     @Override public NBTTagCompound getUpdateTag() {
@@ -181,14 +208,14 @@ public final class WeedExFabricatorTile extends PoweredMachineTile implements St
 
     public WeedExFabricatorTile() {
         super(ManagerConfig.fabricatorEnergyCapacity, ManagerConfig.fabricatorSinkTier,
-                ManagerConfig.fabricatorDuration, ManagerConfig.fabricatorEuPerTick, "weedex_ready");
+                RECIPE.duration(), RECIPE.euPerTick(), "weedex_ready");
     }
     @Override protected ItemStackHandler machineInventory() { return inventory; }
     @Override protected int upgradeStartSlot() { return 4; }
     @Override protected int upgradeEndSlot() { return 8; }
     @Override protected int batterySlot() { return 8; }
-    @Override protected int baseDuration() { return ManagerConfig.fabricatorDuration; }
-    @Override protected double baseEuPerTick() { return ManagerConfig.fabricatorEuPerTick; }
+    @Override protected int baseDuration() { return RECIPE.duration(); }
+    @Override protected double baseEuPerTick() { return RECIPE.euPerTick(); }
     @Override protected int baseEnergyCapacity() { return ManagerConfig.fabricatorEnergyCapacity; }
     @Override protected int baseSinkTier() { return ManagerConfig.fabricatorSinkTier; }
     public final FluidTank diluted = new FluidTank(16000) {
@@ -267,15 +294,17 @@ public final class WeedExFabricatorTile extends PoweredMachineTile implements St
     }
 
     private boolean processRecipe() {
-        if (diluted.getFluidAmount() < DILUTED_COST) { resetRecipe("weedex_ingredients"); return false; }
-        int extractCost = ManagerConfig.fabricatorExtractPerRecipe, weedYield = ManagerConfig.fabricatorWeedPerRecipe;
+        int dilutedCost = RECIPE.dilutedAmount(), extractCost = RECIPE.extractAmount();
+        if (diluted.getFluidAmount() < dilutedCost) { resetRecipe("weedex_ingredients"); return false; }
         if (extract.getFluidAmount() < extractCost) { resetRecipe("weedex_extract"); return false; }
-        if (weed.fill(new FluidStack(FluidName.weed_ex.getInstance(), weedYield), false) < weedYield) { condition = "weedex_output"; return false; }
+        FluidStack output = RECIPE.output();
+        if (weed.fill(output, false) < output.amount) { condition = "weedex_output"; return false; }
         if (!energy.useEnergy(euPerTick)) { condition = "weedex_energy"; return false; }
         condition = "weedex_working"; progress++; markDirty();
         if (progress >= workTicks) {
-            diluted.drain(DILUTED_COST, true);
-            extract.drain(extractCost, true); weed.fill(new FluidStack(FluidName.weed_ex.getInstance(), weedYield), true);
+            diluted.drain(dilutedCost, true);
+            extract.drain(extractCost, true);
+            weed.fill(output, true);
             progress = 0; condition = "weedex_ready"; markDirty();
         }
         return true;

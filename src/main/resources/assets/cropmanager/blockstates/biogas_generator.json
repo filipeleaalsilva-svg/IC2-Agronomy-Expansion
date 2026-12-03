@@ -1,20 +1,32 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,formed=false": {
       "model": "cropmanager:biogas_generator",
       "y": 0
     },
-    "facing=east": {
+    "facing=north,formed=true": {
+      "model": "cropmanager:biogas_generator_empty"
+    },
+    "facing=east,formed=false": {
       "model": "cropmanager:biogas_generator",
       "y": 90
     },
-    "facing=south": {
+    "facing=east,formed=true": {
+      "model": "cropmanager:biogas_generator_empty"
+    },
+    "facing=south,formed=false": {
       "model": "cropmanager:biogas_generator",
       "y": 180
     },
-    "facing=west": {
+    "facing=south,formed=true": {
+      "model": "cropmanager:biogas_generator_empty"
+    },
+    "facing=west,formed=false": {
       "model": "cropmanager:biogas_generator",
       "y": 270
+    },
+    "facing=west,formed=true": {
+      "model": "cropmanager:biogas_generator_empty"
     }
   }
 }

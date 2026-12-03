@@ -2,6 +2,7 @@ package br.cropmanager;
 
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -29,7 +30,9 @@ final class IndustrialMixerStructure {
                     BlockPos p = cell(controller, front, x, z, y);
                     if (!world.isBlockLoaded(p, false)) return Validation.DEFER;
                     IBlockState state = world.getBlockState(p);
-                    if (x == 0 && z == 0 && y == 0) {
+                    if (y > 0) {
+                        if (state.getBlock() != Blocks.AIR) return Validation.INVALID;
+                    } else if (x == 0 && z == 0) {
                         if (state.getBlock() != CropManager.WEED_EX_FABRICATOR
                                 || state.getValue(ManagerBlock.FACING) != front) {
                             return Validation.INVALID;
@@ -47,14 +50,13 @@ final class IndustrialMixerStructure {
         if (world == null || controller == null || front == null) return;
         for (int x = 0; x < 2; x++) {
             for (int z = 0; z < 3; z++) {
-                for (int y = 0; y < 3; y++) {
-                    if (x == 0 && z == 0 && y == 0) continue;
-                    BlockPos p = cell(controller, front, x, z, y);
-                    if (!world.isBlockLoaded(p, false)) continue;
-                    TileEntity tile = world.getTileEntity(p);
-                    if (tile instanceof StorageCasingTile) {
-                        ((StorageCasingTile) tile).setController(masterPos);
-                    }
+                if (x == 0 && z == 0) continue;
+                BlockPos p = cell(controller, front, x, z, 0);
+                if (!world.isBlockLoaded(p, false)
+                        || world.getBlockState(p).getBlock() != CropManager.INDUSTRIAL_MIXER_CASING) continue;
+                TileEntity tile = world.getTileEntity(p);
+                if (tile instanceof StorageCasingTile) {
+                    ((StorageCasingTile) tile).setController(masterPos);
                 }
             }
         }
@@ -64,10 +66,7 @@ final class IndustrialMixerStructure {
         if (controller == null || front == null || candidate == null || candidate.equals(controller)) return false;
         for (int x = 0; x < 2; x++) {
             for (int z = 0; z < 3; z++) {
-                for (int y = 0; y < 3; y++) {
-                    if (x == 0 && z == 0 && y == 0) continue;
-                    if (cell(controller, front, x, z, y).equals(candidate)) return true;
-                }
+                if (cell(controller, front, x, z, 0).equals(candidate)) return true;
             }
         }
         return false;

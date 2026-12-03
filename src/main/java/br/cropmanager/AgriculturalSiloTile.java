@@ -26,9 +26,9 @@ import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.items.ItemStackHandler;
 
-/** Master TileEntity for the EU-free 3x8x3 single-item bulk Agricultural Grain Silo. */
+/** Master TileEntity for the EU-free 3x7x3 single-item bulk Agricultural Grain Silo. */
 public final class AgriculturalSiloTile extends FarmTile implements ITickable, StorageMultiblock {
-    public static final int FIXED_HEIGHT = 8;
+    public static final int FIXED_HEIGHT = 7;
     public static final int TRANSFER_INTERVAL = 20;
     public static final int MAX_CAPACITY_UPGRADES = 8;
     static final int CLOSED = 0;

@@ -1,33 +1,33 @@
-# Rural-IC2 Agricultural Reservoir (Design A v2) Material Library
+# IC2: Agronomy Expansion - Agricultural Reservoir 32x32 Material Library
 newmtl steel
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
 d 1.0
-map_Kd cropmanager:blocks/storage_steel
+map_Kd cropmanager:blocks/reservoir_32_steel
 
 newmtl iron_plate
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
 d 1.0
-map_Kd cropmanager:blocks/water_tower_iron_plate
+map_Kd cropmanager:blocks/reservoir_32_iron_plate
 
 newmtl wood
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
 d 1.0
-map_Kd cropmanager:blocks/water_tower_wood
+map_Kd cropmanager:blocks/reservoir_32_wood
 
 newmtl sheetmetal_copper
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
 d 1.0
-map_Kd cropmanager:blocks/sheetmetal_copper
+map_Kd cropmanager:blocks/reservoir_32_sheetmetal_copper
 
 newmtl storage_copper
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
 d 1.0
-map_Kd cropmanager:blocks/storage_copper
+map_Kd cropmanager:blocks/reservoir_32_storage_copper
 
 newmtl glass
 Ka 1.000 1.000 1.000
@@ -39,16 +39,16 @@ newmtl copper
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
 d 1.0
-map_Kd cropmanager:blocks/water_tower_copper
+map_Kd cropmanager:blocks/reservoir_32_copper
 
 newmtl controller
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
 d 1.0
-map_Kd cropmanager:blocks/water_tower_controller
+map_Kd cropmanager:blocks/reservoir_32_controller
 
 newmtl brass
 Ka 1.000 1.000 1.000
 Kd 1.000 1.000 1.000
 d 1.0
-map_Kd cropmanager:blocks/water_tower_brass
+map_Kd cropmanager:blocks/reservoir_32_brass

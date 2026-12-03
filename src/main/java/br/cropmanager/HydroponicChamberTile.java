@@ -31,9 +31,8 @@ import net.minecraftforge.items.ItemStackHandler;
 /**
  * Tier-2 EU Hydroponic Chamber that cultivates IC2 Seed Bags inside a controlled structural enclosure.
  *
- * <p>Requires a {@link GreenhouseGlassBlock} directly above and valid subsoil directly below
- * ({@code dirt}/{@code farmland}/{@code grass}, or {@link RadioactiveSoilBlock} for {@link RadbloomCropCard}).
- * Optional 3x3 greenhouse glass dome (+25% speed) and adjacent IC2 heat source (+50% speed) accelerate cycles.
+ * <p>Uses an integrated glass column and an internal soil slot. Fertile soil and an
+ * adjacent IC2 heat source can accelerate cycles.
  */
 public final class HydroponicChamberTile extends PoweredMachineTile {
     static final int GUI = 25;
@@ -44,6 +43,8 @@ public final class HydroponicChamberTile extends PoweredMachineTile {
     static final int SLOT_UPG_START = 6;
     static final int SLOT_UPG_END = 10;
     static final int SLOT_BATTERY = 10;
+    static final int SLOT_SOIL = 11;
+    static final int SLOT_COUNT = 12;
     static final int PROGRESS_SCALE = 4;
 
     public int clientDuration = ManagerConfig.hydroponicDuration;
@@ -63,9 +64,9 @@ public final class HydroponicChamberTile extends PoweredMachineTile {
         @Override protected void onContentsChanged() { markDirty(); }
     };
 
-    public final ItemStackHandler inventory = new ItemStackHandler(11) {
+    public final ItemStackHandler inventory = new ItemStackHandler(SLOT_COUNT) {
         @Override public int getSlotLimit(int slot) {
-            return slot == SLOT_SEED ? 1 : super.getSlotLimit(slot);
+            return (slot == SLOT_SEED || slot == SLOT_SOIL) ? 1 : super.getSlotLimit(slot);
         }
 
         @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
@@ -76,15 +77,16 @@ public final class HydroponicChamberTile extends PoweredMachineTile {
         @Override public boolean isItemValid(int slot, ItemStack stack) {
             if (stack.isEmpty()) return false;
             if (slot == SLOT_SEED) return isValidSeedBag(stack);
+            if (slot == SLOT_SOIL) return isValidSoilItem(stack);
             if (slot == SLOT_CATALYST) return stack.getItem() == CropManager.CATALYTIC_FERTILIZER;
             if (slot == SLOT_BATTERY) return isBattery(stack);
             return slot >= SLOT_UPG_START && slot < SLOT_UPG_END && ManagerTile.isIc2Upgrade(stack);
         }
 
         @Override protected void onContentsChanged(int slot) {
-            if (slot == SLOT_SEED) {
+            if (slot == SLOT_SEED || slot == SLOT_SOIL) {
                 progress = 0;
-                catalystCharges = 0;
+                if (slot == SLOT_SEED) catalystCharges = 0;
                 structureTicks = 0;
                 syncVisuals();
             } else if (slot >= SLOT_UPG_START && slot < SLOT_UPG_END) {
@@ -125,6 +127,29 @@ public final class HydroponicChamberTile extends PoweredMachineTile {
 
     public static boolean isValidSeedBag(ItemStack stack) {
         return resolveSeedCrop(stack) != null;
+    }
+
+    @Nullable
+    public static Block resolveSoilBlock(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return null;
+        Block block = Block.getBlockFromItem(stack.getItem());
+        if (block == Blocks.AIR) return null;
+        return isSupportedSoilBlock(block) ? block : null;
+    }
+
+    public static boolean isValidSoilItem(ItemStack stack) {
+        return resolveSoilBlock(stack) != null;
+    }
+
+    static boolean isSupportedSoilBlock(@Nullable Block block) {
+        return block == Blocks.DIRT || block == Blocks.FARMLAND || block == Blocks.GRASS
+                || block == Blocks.SAND || block == Blocks.SOUL_SAND || block == Blocks.PACKED_ICE
+                || block == CropManager.RAISED_PLANTER_BED || block == CropManager.RADIOACTIVE_SOIL;
+    }
+
+    @Nullable
+    public Block activeSoilBlock() {
+        return resolveSoilBlock(inventory.getStackInSlot(SLOT_SOIL));
     }
 
     @Nullable
@@ -185,44 +210,22 @@ public final class HydroponicChamberTile extends PoweredMachineTile {
             cachedSubsoil = null;
             return;
         }
-        BlockPos above = pos.up();
-        hasGlass = above.getY() < world.getHeight() && world.isBlockLoaded(above, false)
-                && GreenhouseGlassBlock.isGreenhouseGlass(world.getBlockState(above).getBlock());
-
-        if (hasGlass) {
-            boolean fullDome = true;
-            for (int dx = -1; dx <= 1 && fullDome; dx++) {
-                for (int dz = -1; dz <= 1; dz++) {
-                    BlockPos p = above.add(dx, 0, dz);
-                    if (!world.isBlockLoaded(p, false)
-                            || !GreenhouseGlassBlock.isGreenhouseGlass(world.getBlockState(p).getBlock())) {
-                        fullDome = false;
-                        break;
-                    }
-                }
-            }
-            domeBonus = fullDome;
-        } else {
-            domeBonus = false;
+        BlockPos mid = pos.up();
+        hasGlass = HydroponicChamberPartBlock.isPartAt(world, mid, 1);
+        if (!world.isRemote && HydroponicChamberPartBlock.isPartAt(world, pos.up(2), 2)) {
+            world.setBlockToAir(pos.up(2));
         }
 
-        BlockPos below = pos.down();
-        if (below.getY() >= 0 && world.isBlockLoaded(below, false)) {
-            cachedSubsoil = world.getBlockState(below).getBlock();
-            hasSubsoil = isValidSubsoil(cachedSubsoil, card);
-        } else {
-            cachedSubsoil = null;
-            hasSubsoil = false;
-        }
-
+        cachedSubsoil = activeSoilBlock();
+        hasSubsoil = isValidSubsoil(cachedSubsoil, card);
+        domeBonus = hasSubsoil && (cachedSubsoil == CropManager.RAISED_PLANTER_BED || cachedSubsoil == Blocks.FARMLAND);
         heatBonus = findHeatSource(ManagerConfig.hydroponicHeatPerTick) != null;
     }
 
     static boolean isValidSubsoil(@Nullable Block block, @Nullable CropCard card) {
         if (block == null) return false;
         if (card instanceof RadbloomCropCard) return block == CropManager.RADIOACTIVE_SOIL;
-        return block == Blocks.DIRT || block == Blocks.FARMLAND || block == Blocks.GRASS
-                || block == CropManager.RAISED_PLANTER_BED || block == CropManager.RADIOACTIVE_SOIL;
+        return isSupportedSoilBlock(block);
     }
 
     @Nullable
@@ -275,7 +278,7 @@ public final class HydroponicChamberTile extends PoweredMachineTile {
             return false;
         }
         if (!hasSubsoil) {
-            condition = "hydroponic_no_subsoil";
+            condition = "hydroponic_no_soil";
             return false;
         }
 
@@ -450,6 +453,12 @@ public final class HydroponicChamberTile extends PoweredMachineTile {
     }
 
     @Override
+    protected void setActive(boolean active) {
+        super.setActive(active);
+        HydroponicChamberPartBlock.syncActive(world, pos, active);
+    }
+
+    @Override
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
         water.setCapacity(ManagerConfig.hydroponicTankCapacity);
@@ -496,9 +505,9 @@ public final class HydroponicChamberTile extends PoweredMachineTile {
     }
 
     public AxisAlignedBB renderBounds() {
-        if (pos == null) return new AxisAlignedBB(0, 0, 0, 1, 2, 1);
+        if (pos == null) return new AxisAlignedBB(0, 0, 0, 1, 29.8 / 16, 1);
         return new AxisAlignedBB(pos.getX(), pos.getY(), pos.getZ(),
-                pos.getX() + 1.0, pos.getY() + 2.0, pos.getZ() + 1.0);
+                pos.getX() + 1.0, pos.getY() + 29.8 / 16, pos.getZ() + 1.0);
     }
 
     @SideOnly(Side.CLIENT)
@@ -510,11 +519,12 @@ public final class HydroponicChamberTile extends PoweredMachineTile {
     @Override
     EquipmentLayout equipmentLayout() {
         return new EquipmentLayout(inventory, 126,
-                new int[]{54, 54, 104, 122, 104, 122, 148, 148, 148, 148, 8},
-                new int[]{24, 54, 24, 24, 42, 42, 22, 40, 58, 76, 62},
+                new int[]{54, 54, 104, 122, 104, 122, 148, 148, 148, 148, 8, 54},
+                new int[]{22, 62, 24, 24, 42, 42, 22, 40, 58, 76, 62, 42},
                 slot -> slot < SLOT_OUT_START || slot >= SLOT_OUT_END,
                 s -> isBattery(s) ? new int[]{SLOT_BATTERY, SLOT_BATTERY + 1}
                         : ManagerTile.isIc2Upgrade(s) ? new int[]{SLOT_UPG_START, SLOT_UPG_END}
+                        : isValidSoilItem(s) ? new int[]{SLOT_SOIL, SLOT_SOIL + 1}
                         : s.getItem() == CropManager.CATALYTIC_FERTILIZER ? new int[]{SLOT_CATALYST, SLOT_CATALYST + 1}
                         : new int[]{SLOT_SEED, SLOT_SEED + 1});
     }

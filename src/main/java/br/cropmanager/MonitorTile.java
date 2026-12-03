@@ -56,10 +56,7 @@ public final class MonitorTile extends FarmTile implements ITickable {
         }
         @Override public double injectEnergy(EnumFacing direction, double amount, double voltage) {
             if (wirelessEuUpgrades() <= 0) return amount;
-            double accepted = Math.min(Math.max(0, amount), getFreeCapacity());
-            setEnergyStored(getEnergyStored() + accepted);
-            if (accepted > 0) markDirty();
-            return amount - accepted;
+            return receiveEnergy(this, amount);
         }
     };
     public final ItemStackHandler inventory = new ItemStackHandler(9) {
@@ -156,7 +153,7 @@ public final class MonitorTile extends FarmTile implements ITickable {
         upgradesDirty = false;
     }
     public double transferWirelessEnergyTo(BasicSink targetSink, double maxAmount) {
-        if (targetSink == null || maxAmount <= 0 || wirelessEuUpgrades() <= 0) return 0;
+        if (targetSink == null || !Double.isFinite(maxAmount) || maxAmount <= 0 || wirelessEuUpgrades() <= 0) return 0;
         double current = energy.getEnergyStored();
         double available = Math.min(current, maxAmount);
         double free = targetSink.getFreeCapacity();

@@ -94,7 +94,7 @@ public final class GuiAgriculturalManual extends GuiScreen {
 
     private void drawTooltips(int x, int y, int mouseX, int mouseY) {
         ItemStack stack = stackAt(x, y);
-        if (!stack.isEmpty()) {
+        if (ManualLayout.isSafeDisplayStack(stack)) {
             renderToolTip(stack, mouseX, mouseY);
             return;
         }
@@ -241,16 +241,16 @@ public final class GuiAgriculturalManual extends GuiScreen {
         if (recipeWidth >= 1 && recipeWidth <= 3) {
             List<Ingredient> input = recipe.getIngredients();
             for (int i = 0; i < input.size() && i / recipeWidth < 3; i++) {
-                ItemStack[] matches = input.get(i).getMatchingStacks();
-                if (matches.length == 0) continue;
+                ItemStack stack = ManualLayout.pickSafeDisplayStack(input.get(i).getMatchingStacks(), variant);
+                if (stack.isEmpty()) continue;
                 int col = i % recipeWidth;
                 int row = i / recipeWidth;
-                ItemStack stack = matches[variant % matches.length];
                 ingredients[row * 3 + col] = stack;
                 drawItem(stack, ManualLayout.GRID_X + 1 + col * 18, ManualLayout.GRID_Y + 1 + row * 18);
             }
         }
-        output = recipe.getRecipeOutput();
+        ItemStack rawOutput = recipe.getRecipeOutput();
+        output = ManualLayout.isSafeDisplayStack(rawOutput) ? rawOutput : ItemStack.EMPTY;
         drawItem(output, ManualLayout.OUTPUT_X + 5, ManualLayout.GRID_Y + 19);
         if (!(recipe instanceof IShapedRecipe)) {
             centeredLabel(tr("shapeless"), ManualLayout.LEFT_PAGE_X, 136, ManualLayout.PAGE_WIDTH, mutedColor());
@@ -444,7 +444,7 @@ public final class GuiAgriculturalManual extends GuiScreen {
     }
 
     private void drawItem(ItemStack stack, int x, int y) {
-        if (stack.isEmpty()) return;
+        if (!ManualLayout.isSafeDisplayStack(stack)) return;
         RenderHelper.enableGUIStandardItemLighting();
         itemRender.renderItemAndEffectIntoGUI(stack, x, y);
         itemRender.renderItemOverlayIntoGUI(fontRenderer, stack, x, y, null);

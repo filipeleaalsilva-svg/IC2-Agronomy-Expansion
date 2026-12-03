@@ -1,0 +1,19 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "particle": "cropmanager:blocks/igc_base_front",
+    "item_port": "cropmanager:blocks/igc_item_port",
+    "0": "cropmanager:blocks/igc_base_front",
+    "1": "cropmanager:blocks/igc_base_side",
+    "2": "cropmanager:blocks/igc_base_top",
+    "3": "cropmanager:blocks/igc_steel_frame",
+    "4": "cropmanager:blocks/igc_glass_pane",
+    "5": "cropmanager:blocks/igc_glass_frame",
+    "7": "cropmanager:blocks/igc_lantern",
+    "8": "cropmanager:blocks/igc_chain",
+    "9": "cropmanager:blocks/igc_green_port",
+    "10": "cropmanager:blocks/igc_energy_node",
+    "13": "cropmanager:blocks/igc_dark_iron"
+  },
+  "elements": []
+}

@@ -1,5 +1,11 @@
 package br.cropmanager.guide;
 
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Pure geometry and pagination calculations for the Agricultural Manual GUI.
  * Decoupled from Minecraft client classes so it can be unit-tested headless.
@@ -102,5 +108,38 @@ public final class ManualLayout {
         int row = (y - LIST_Y) / LIST_ROW_H;
         int index = (Math.max(0, pageIndex) * 2 + column) * ROWS_PER_PAGE + row;
         return index < entryCount ? index : -1;
+    }
+
+    /**
+     * Returns true only when {@code stack} is non-empty and its {@link Item} is present in
+     * {@link Item#REGISTRY}. Passing an unregistered item into {@code GuiScreen#renderToolTip}
+     * crashes {@code ItemStack#getTooltip} with an NPE when advanced tooltips (F3+H) are enabled.
+     */
+    public static boolean isSafeDisplayStack(ItemStack stack) {
+        return stack != null
+                && !stack.isEmpty()
+                && stack.getItem() != null
+                && Item.REGISTRY.getNameForObject(stack.getItem()) != null;
+    }
+
+    /**
+     * Picks a cycling display stack from {@code candidates}, skipping null, empty, or unregistered
+     * items (common in OreDictionary entries inside large modpacks).
+     */
+    public static ItemStack pickSafeDisplayStack(ItemStack[] candidates, int variant) {
+        if (candidates == null || candidates.length == 0) {
+            return ItemStack.EMPTY;
+        }
+        List<ItemStack> safe = new ArrayList<>(candidates.length);
+        for (ItemStack candidate : candidates) {
+            if (isSafeDisplayStack(candidate)) {
+                safe.add(candidate);
+            }
+        }
+        if (safe.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+        int index = Math.floorMod(variant, safe.size());
+        return safe.get(index);
     }
 }

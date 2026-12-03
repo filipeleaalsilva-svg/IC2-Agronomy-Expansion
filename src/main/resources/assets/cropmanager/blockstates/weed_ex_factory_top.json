@@ -1,0 +1,154 @@
+{
+  "variants": {
+    "active=false,facing=north,kind=crusher": {
+      "model": "cropmanager:weed_ex_crusher_top"
+    },
+    "active=true,facing=north,kind=crusher": {
+      "model": "cropmanager:weed_ex_crusher_top_active"
+    },
+    "active=false,facing=east,kind=crusher": {
+      "model": "cropmanager:weed_ex_crusher_top",
+      "y": 90
+    },
+    "active=true,facing=east,kind=crusher": {
+      "model": "cropmanager:weed_ex_crusher_top_active",
+      "y": 90
+    },
+    "active=false,facing=south,kind=crusher": {
+      "model": "cropmanager:weed_ex_crusher_top",
+      "y": 180
+    },
+    "active=true,facing=south,kind=crusher": {
+      "model": "cropmanager:weed_ex_crusher_top_active",
+      "y": 180
+    },
+    "active=false,facing=west,kind=crusher": {
+      "model": "cropmanager:weed_ex_crusher_top",
+      "y": 270
+    },
+    "active=true,facing=west,kind=crusher": {
+      "model": "cropmanager:weed_ex_crusher_top_active",
+      "y": 270
+    },
+    "active=false,facing=north,kind=primary": {
+      "model": "cropmanager:weed_ex_primary_reactor_top"
+    },
+    "active=true,facing=north,kind=primary": {
+      "model": "cropmanager:weed_ex_primary_reactor_top"
+    },
+    "active=false,facing=east,kind=primary": {
+      "model": "cropmanager:weed_ex_primary_reactor_top",
+      "y": 90
+    },
+    "active=true,facing=east,kind=primary": {
+      "model": "cropmanager:weed_ex_primary_reactor_top",
+      "y": 90
+    },
+    "active=false,facing=south,kind=primary": {
+      "model": "cropmanager:weed_ex_primary_reactor_top",
+      "y": 180
+    },
+    "active=true,facing=south,kind=primary": {
+      "model": "cropmanager:weed_ex_primary_reactor_top",
+      "y": 180
+    },
+    "active=false,facing=west,kind=primary": {
+      "model": "cropmanager:weed_ex_primary_reactor_top",
+      "y": 270
+    },
+    "active=true,facing=west,kind=primary": {
+      "model": "cropmanager:weed_ex_primary_reactor_top",
+      "y": 270
+    },
+    "active=false,facing=north,kind=maturation": {
+      "model": "cropmanager:weed_ex_maturation_reactor_top"
+    },
+    "active=true,facing=north,kind=maturation": {
+      "model": "cropmanager:weed_ex_maturation_reactor_top"
+    },
+    "active=false,facing=east,kind=maturation": {
+      "model": "cropmanager:weed_ex_maturation_reactor_top",
+      "y": 90
+    },
+    "active=true,facing=east,kind=maturation": {
+      "model": "cropmanager:weed_ex_maturation_reactor_top",
+      "y": 90
+    },
+    "active=false,facing=south,kind=maturation": {
+      "model": "cropmanager:weed_ex_maturation_reactor_top",
+      "y": 180
+    },
+    "active=true,facing=south,kind=maturation": {
+      "model": "cropmanager:weed_ex_maturation_reactor_top",
+      "y": 180
+    },
+    "active=false,facing=west,kind=maturation": {
+      "model": "cropmanager:weed_ex_maturation_reactor_top",
+      "y": 270
+    },
+    "active=true,facing=west,kind=maturation": {
+      "model": "cropmanager:weed_ex_maturation_reactor_top",
+      "y": 270
+    },
+    "active=false,facing=north,kind=synthesizer": {
+      "model": "cropmanager:weed_ex_synthesizer_top"
+    },
+    "active=true,facing=north,kind=synthesizer": {
+      "model": "cropmanager:weed_ex_synthesizer_top"
+    },
+    "active=false,facing=east,kind=synthesizer": {
+      "model": "cropmanager:weed_ex_synthesizer_top",
+      "y": 90
+    },
+    "active=true,facing=east,kind=synthesizer": {
+      "model": "cropmanager:weed_ex_synthesizer_top",
+      "y": 90
+    },
+    "active=false,facing=south,kind=synthesizer": {
+      "model": "cropmanager:weed_ex_synthesizer_top",
+      "y": 180
+    },
+    "active=true,facing=south,kind=synthesizer": {
+      "model": "cropmanager:weed_ex_synthesizer_top",
+      "y": 180
+    },
+    "active=false,facing=west,kind=synthesizer": {
+      "model": "cropmanager:weed_ex_synthesizer_top",
+      "y": 270
+    },
+    "active=true,facing=west,kind=synthesizer": {
+      "model": "cropmanager:weed_ex_synthesizer_top",
+      "y": 270
+    },
+    "active=false,facing=north,kind=pressurizer": {
+      "model": "cropmanager:weed_ex_pressurizer_top"
+    },
+    "active=true,facing=north,kind=pressurizer": {
+      "model": "cropmanager:weed_ex_pressurizer_top"
+    },
+    "active=false,facing=east,kind=pressurizer": {
+      "model": "cropmanager:weed_ex_pressurizer_top",
+      "y": 90
+    },
+    "active=true,facing=east,kind=pressurizer": {
+      "model": "cropmanager:weed_ex_pressurizer_top",
+      "y": 90
+    },
+    "active=false,facing=south,kind=pressurizer": {
+      "model": "cropmanager:weed_ex_pressurizer_top",
+      "y": 180
+    },
+    "active=true,facing=south,kind=pressurizer": {
+      "model": "cropmanager:weed_ex_pressurizer_top",
+      "y": 180
+    },
+    "active=false,facing=west,kind=pressurizer": {
+      "model": "cropmanager:weed_ex_pressurizer_top",
+      "y": 270
+    },
+    "active=true,facing=west,kind=pressurizer": {
+      "model": "cropmanager:weed_ex_pressurizer_top",
+      "y": 270
+    }
+  }
+}

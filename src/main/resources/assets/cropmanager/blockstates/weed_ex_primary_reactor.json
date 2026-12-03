@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "active=false,facing=north": {
+      "model": "cropmanager:weed_ex_primary_reactor"
+    },
+    "active=true,facing=north": {
+      "model": "cropmanager:weed_ex_primary_reactor"
+    },
+    "active=false,facing=east": {
+      "model": "cropmanager:weed_ex_primary_reactor",
+      "y": 90
+    },
+    "active=true,facing=east": {
+      "model": "cropmanager:weed_ex_primary_reactor",
+      "y": 90
+    },
+    "active=false,facing=south": {
+      "model": "cropmanager:weed_ex_primary_reactor",
+      "y": 180
+    },
+    "active=true,facing=south": {
+      "model": "cropmanager:weed_ex_primary_reactor",
+      "y": 180
+    },
+    "active=false,facing=west": {
+      "model": "cropmanager:weed_ex_primary_reactor",
+      "y": 270
+    },
+    "active=true,facing=west": {
+      "model": "cropmanager:weed_ex_primary_reactor",
+      "y": 270
+    }
+  }
+}

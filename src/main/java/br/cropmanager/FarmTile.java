@@ -38,12 +38,20 @@ public abstract class FarmTile extends TileEntity {
     protected BasicSink createSink(double capacity, int tier) {
         return new BasicSink(this, capacity, tier) {
             @Override public double injectEnergy(EnumFacing side, double amount, double voltage) {
-                double accepted = Math.min(Math.max(0, amount), getFreeCapacity());
-                setEnergyStored(getEnergyStored() + accepted);
-                if (accepted > 0) markDirty();
-                return amount - accepted;
+                return receiveEnergy(this, amount);
             }
         };
+    }
+
+    protected final double receiveEnergy(BasicSink sink, double amount) {
+        if (!Double.isFinite(amount) || amount <= 0) return amount;
+        double accepted = Math.min(amount, sink.getFreeCapacity());
+        if (accepted > 0) {
+            sink.setEnergyStored(sink.getEnergyStored() + accepted);
+            markDirty();
+            return amount - accepted;
+        }
+        return amount;
     }
 
     protected void dropHandler(ItemStackHandler handler) {

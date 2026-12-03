@@ -1,5 +1,7 @@
 package br.cropmanager;
 
+import br.cropmanager.projector.MultiblockProjectorItem;
+import br.cropmanager.projector.MultiblockProjectorData;
 import br.cropmanager.chest.inventory.PortableCropInventory;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -31,6 +33,7 @@ public final class ManagerNetwork {
         CHANNEL.registerMessage(br.cropmanager.chest.network.ChestViewMessage.Handler.class,
                 br.cropmanager.chest.network.ChestViewMessage.class, 6, Side.CLIENT);
         CHANNEL.registerMessage(ToggleSeedPickup.Handler.class, ToggleSeedPickup.class, 7, Side.SERVER);
+        CHANNEL.registerMessage(ProjectorAction.Handler.class, ProjectorAction.class, 8, Side.SERVER);
     }
 
     public static final class ToggleSeedPickup implements IMessage {
@@ -123,5 +126,97 @@ public final class ManagerNetwork {
     }
     public static final class StateHandler implements IMessageHandler<State, IMessage> {
         @Override public IMessage onMessage(State message, MessageContext context) { CropManager.proxy.receiveState(message); return null; }
+    }
+
+    public static final class ProjectorAction implements IMessage {
+        public static final int SELECT_BLUEPRINT = 0;
+        public static final int ROTATE = 1;
+        public static final int SET_LAYER = 2;
+        public static final int CLEAR_ANCHOR = 3;
+        public static final int INSTANT_BUILD = 4;
+
+        private int handOrdinal;
+        private int action;
+        private int value;
+
+        public ProjectorAction() {}
+
+        public ProjectorAction(net.minecraft.util.EnumHand hand, int action, int value) {
+            this.handOrdinal = hand == net.minecraft.util.EnumHand.OFF_HAND ? 1 : 0;
+            this.action = action;
+            this.value = value;
+        }
+
+        @Override public void fromBytes(ByteBuf b) {
+            handOrdinal = b.readByte();
+            action = b.readByte();
+            value = b.readInt();
+        }
+
+        @Override public void toBytes(ByteBuf b) {
+            b.writeByte(handOrdinal);
+            b.writeByte(action);
+            b.writeInt(value);
+        }
+
+        public static final class Handler implements IMessageHandler<ProjectorAction, IMessage> {
+            @Override public IMessage onMessage(ProjectorAction message, MessageContext context) {
+                EntityPlayerMP player = context.getServerHandler().player;
+                player.getServerWorld().addScheduledTask(() -> {
+                    if (!player.isEntityAlive() || player.isSpectator() || player.openContainer == null
+                            || !player.openContainer.canInteractWith(player)) return;
+                    if (message.handOrdinal != 0 && message.handOrdinal != 1) return;
+                    net.minecraft.util.EnumHand hand = message.handOrdinal == 1
+                            ? net.minecraft.util.EnumHand.OFF_HAND : net.minecraft.util.EnumHand.MAIN_HAND;
+                    net.minecraft.item.ItemStack stack = player.getHeldItem(hand);
+                    if (stack.isEmpty() || stack.getItem() != CropManager.MULTIBLOCK_PROJECTOR) return;
+
+                    switch (message.action) {
+                        case SELECT_BLUEPRINT:
+                            MultiblockBlueprintStructure.Blueprint bp =
+                                    MultiblockBlueprintStructure.Blueprint.byOrdinal(message.value);
+                            MultiblockProjectorData.setBlueprint(stack, bp);
+                            MultiblockProjectorData.setViewLayer(stack, -1);
+                            break;
+                        case ROTATE:
+                            MultiblockProjectorData.rotateClockwise(stack);
+                            break;
+                        case SET_LAYER:
+                            MultiblockProjectorData.setViewLayer(stack, message.value);
+                            break;
+                        case CLEAR_ANCHOR:
+                            MultiblockProjectorData.clearAnchor(stack);
+                            player.sendStatusMessage(new TextComponentTranslation("cropmanager.projector.cleared"), true);
+                            break;
+                        case INSTANT_BUILD:
+                            if (!MultiblockProjectorData.isAnchored(stack)
+                                    || MultiblockProjectorData.getAnchorDim(stack) != player.world.provider.getDimension()) {
+                                player.sendStatusMessage(new TextComponentTranslation("cropmanager.projector.not_anchored"), true);
+                                break;
+                            }
+                            BlockPos anchor = MultiblockProjectorData.getAnchorPos(stack);
+                            double maxRange = Math.max(8, ManagerConfig.projectorMaxRange);
+                            if (anchor == null || player.getDistanceSqToCenter(anchor) > maxRange * maxRange) {
+                                player.sendStatusMessage(new TextComponentTranslation("cropmanager.projector.no_permission"), true);
+                                break;
+                            }
+                            MultiblockBlueprintStructure.Blueprint selected = MultiblockProjectorData.getBlueprint(stack);
+                            net.minecraft.util.EnumFacing front = MultiblockProjectorData.getLockedFacing(stack);
+                            MultiblockProjectorBuilder.BuildResult result = MultiblockProjectorBuilder.tryInstantBuild(
+                                    player.world, player, anchor, front, selected, hand, net.minecraft.util.EnumFacing.UP);
+                            if (result.status == MultiblockProjectorBuilder.Status.BUILT
+                                    || result.status == MultiblockProjectorBuilder.Status.ALREADY_COMPLETE) {
+                                MultiblockProjectorData.clearAnchor(stack);
+                            }
+                            player.sendStatusMessage(MultiblockProjectorItem.formatBuildMessage(selected, result), true);
+                            break;
+                        default:
+                            break;
+                    }
+                    player.inventory.markDirty();
+                });
+                return null;
+            }
+        }
     }
 }

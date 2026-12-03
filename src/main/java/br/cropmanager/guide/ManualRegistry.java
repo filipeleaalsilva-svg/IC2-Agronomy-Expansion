@@ -23,6 +23,13 @@ public final class ManualRegistry {
 
     private ManualRegistry() {}
 
+    private static void addBlockEntry(ManualCategory category, net.minecraft.block.Block block) {
+        String name = block.getRegistryName().getPath();
+        category.addEntry(entry(name, category.getId(), new ItemStack(block),
+                "tile.cropmanager." + name + ".name", "cropmanager." + name + "_help",
+                "cropmanager.guide." + name + ".info").withRecipes(name));
+    }
+
     public static synchronized void init() {
         if (initialized) return;
         ItemStack cropStick = ic2("crop_stick", null, new ItemStack(Items.STICK));
@@ -54,26 +61,30 @@ public final class ManualRegistry {
                 "cropmanager.guide.greenhouse_glass.title", "cropmanager.guide.greenhouse_glass.desc", "cropmanager.guide.greenhouse_glass.info");
         eGlass.withRecipes("greenhouse_glass");
         catCrops.addEntry(eGlass);
-        for (br.cropmanager.GreenhouseGlassBlock variantGlass : new br.cropmanager.GreenhouseGlassBlock[] {
+        for (br.cropmanager.decoration.GreenhouseGlassBlock variantGlass : new br.cropmanager.decoration.GreenhouseGlassBlock[] {
                 CropManager.TIMBER_GREENHOUSE_GLASS, CropManager.LUMINOUS_GREENHOUSE_GLASS, CropManager.REINFORCED_GREENHOUSE_GLASS}) {
             String name = variantGlass.getRegistryName().getPath();
             catCrops.addEntry(entry(name, "crops", new ItemStack(variantGlass),
                     "tile.cropmanager." + name + ".name", "cropmanager." + name + "_help",
                     "cropmanager.guide." + name + ".info").withRecipes(name));
         }
-        for (br.cropmanager.GreenhouseGlassPaneBlock pane : CropManager.GREENHOUSE_GLASS_PANES) {
+        for (br.cropmanager.decoration.GreenhouseGlassPaneBlock pane : CropManager.GREENHOUSE_GLASS_PANES) {
             String name = pane.getRegistryName().getPath();
             catCrops.addEntry(entry(name, "crops", new ItemStack(pane),
                     "tile.cropmanager." + name + ".name", "cropmanager." + name + "_help",
                     "cropmanager.guide." + name + ".info").withRecipes(name));
         }
-        for (br.cropmanager.GreenhouseGlassStairsBlock stairs : CropManager.GREENHOUSE_GLASS_STAIRS_ALL) {
+        for (br.cropmanager.decoration.GreenhouseGlassStairsBlock stairs : CropManager.GREENHOUSE_GLASS_STAIRS_ALL) {
             String name = stairs.getRegistryName().getPath();
             catCrops.addEntry(entry(name, "crops", new ItemStack(stairs),
                     "tile.cropmanager." + name + ".name", "cropmanager." + name + "_help",
                     "cropmanager.guide." + name + ".info").withRecipes(name));
         }
-        for (br.cropmanager.DecorativeBlock frame : CropManager.GREENHOUSE_FRAMES) {
+        addBlockEntry(catCrops, CropManager.STEEL_FRAMED_GREENHOUSE_GLASS);
+        addBlockEntry(catCrops, CropManager.STEEL_FRAMED_GREENHOUSE_GLASS_PANE);
+        addBlockEntry(catCrops, CropManager.STEEL_FRAMED_GREENHOUSE_GLASS_STAIRS);
+        addBlockEntry(catCrops, CropManager.STEEL_GIRDER);
+        for (br.cropmanager.decoration.DecorativeBlock frame : CropManager.GREENHOUSE_FRAMES) {
             String name = frame.getRegistryName().getPath();
             catCrops.addEntry(entry(name, "crops", new ItemStack(frame),
                     "tile.cropmanager." + name + ".name", "cropmanager." + name + "_help",
@@ -110,7 +121,7 @@ public final class ManualRegistry {
         catCrops.addEntry(entry("crossing_tool", "crops", new ItemStack(CropManager.CROSSING_TOOL),
                 "item.cropmanager.crossing_tool.name", "cropmanager.crossing_tool.help", "cropmanager.guide.crossing_tool.info")
                 .withRecipes("crossing_tool"));
-        for (br.cropmanager.FarmLanternBlock lamp : new br.cropmanager.FarmLanternBlock[] {
+        for (br.cropmanager.decoration.FarmLanternBlock lamp : new br.cropmanager.decoration.FarmLanternBlock[] {
                 CropManager.WOODEN_SCONCE, CropManager.INDUSTRIAL_LANTERN, CropManager.GLASS_LAMP}) {
             String name = lamp.getRegistryName().getPath();
             catCrops.addEntry(entry(name, "crops", new ItemStack(lamp),
@@ -191,6 +202,11 @@ public final class ManualRegistry {
                 "tile.cropmanager.gene_transposer.name", "cropmanager.guide.gene_transposer.desc",
                 "cropmanager.guide.gene_transposer.info").withRecipes("gene_transposer"));
 
+        addBlockEntry(catMachines, CropManager.INDUSTRIAL_FACTORY_BASE);
+        addBlockEntry(catMachines, CropManager.SURFACE_REDSTONE_WIRE);
+        addBlockEntry(catMachines, CropManager.HYBRID_FIBER_CABLE);
+        addBlockEntry(catMachines, CropManager.GREENHOUSE_HEATER);
+        addBlockEntry(catMachines, CropManager.MACHINE_MANAGER);
         CATEGORIES.add(catMachines);
 
         // ==========================================
@@ -224,7 +240,6 @@ public final class ManualRegistry {
 
         ManualEntry eBlade = entry("grinding_blade", "chemistry", new ItemStack(CropManager.GRINDING_BLADE),
                 "cropmanager.guide.grinding_blade.title", "cropmanager.guide.grinding_blade.desc", "cropmanager.guide.grinding_blade.info");
-        eBlade.withRecipes("grinding_blade");
         catChem.addEntry(eBlade);
 
         ManualEntry eGrinder = entry("grin_grinder", "chemistry", new ItemStack(CropManager.GRIN_GRINDER),
@@ -256,6 +271,12 @@ public final class ManualRegistry {
         eWeedSeed.withRecipes("weed_seed");
         catCrops.addEntry(eWeedSeed);
 
+        addBlockEntry(catChem, CropManager.INDUSTRIAL_MIXER_CASING);
+        addBlockEntry(catChem, CropManager.WEED_EX_CRUSHER);
+        addBlockEntry(catChem, CropManager.WEED_EX_PRIMARY_REACTOR);
+        addBlockEntry(catChem, CropManager.WEED_EX_MATURATION_REACTOR);
+        addBlockEntry(catChem, CropManager.WEED_EX_SYNTHESIZER);
+        addBlockEntry(catChem, CropManager.WEED_EX_PRESSURIZER);
         CATEGORIES.add(catChem);
 
         // ==========================================
@@ -318,6 +339,13 @@ public final class ManualRegistry {
         eFluidPipe.withRecipes("fluid_pipe");
         catIrrig.addEntry(eFluidPipe);
 
+        for (br.cropmanager.FluidPipeBlock pipe : new br.cropmanager.FluidPipeBlock[]{
+                CropManager.FLUID_PIPE_VALVE, CropManager.FLUID_PIPE_ROUTER, CropManager.ADVANCED_FLUID_PIPE,
+                CropManager.FLUID_PIPE_OVERFLOW, CropManager.FLUID_PIPE_CHECK, CropManager.PRESSURIZED_FLUID_PIPE}) {
+            addBlockEntry(catIrrig, pipe);
+        }
+        addBlockEntry(catIrrig, CropManager.OVERHEAD_IRRIGATION_PIPE);
+        addBlockEntry(catIrrig, CropManager.HANGING_SPRINKLER);
         CATEGORIES.add(catIrrig);
 
         // ==========================================
@@ -354,6 +382,10 @@ public final class ManualRegistry {
                 "cropmanager.guide.agricultural_manual.title", "cropmanager.guide.agricultural_manual.desc", "cropmanager.guide.agricultural_manual.info");
         eManual.withRecipes("agricultural_manual_starter", "reservoir_guide");
         catUpgrades.addEntry(eManual);
+        ManualEntry projector = entry("multiblock_projector", "upgrades", new ItemStack(CropManager.MULTIBLOCK_PROJECTOR),
+                "item.cropmanager.multiblock_projector.name", "cropmanager.multiblock_projector_help",
+                "cropmanager.guide.multiblock_projector.info");
+        catUpgrades.addEntry(projector.withRecipes("multiblock_projector"));
 
         CATEGORIES.add(catUpgrades);
 
@@ -379,6 +411,14 @@ public final class ManualRegistry {
                 "tile.cropmanager.silo_casing.name", "cropmanager.guide.silo_casing.desc",
                 "cropmanager.guide.silo_casing.info").withRecipes("silo_casing"));
 
+        addBlockEntry(catStorage, CropManager.FUEL_TANK);
+        addBlockEntry(catStorage, CropManager.FUEL_TANK_CASING);
+        catStorage.addEntry(entry("osmium_fragment", "storage", new ItemStack(CropManager.OSMIUM_FRAGMENT),
+                "item.cropmanager.osmium_fragment.name", "cropmanager.osmium_fragment_help",
+                "cropmanager.guide.osmium_fragment.info"));
+        catStorage.addEntry(entry("starmetal_fragment", "storage", new ItemStack(CropManager.STARMETAL_FRAGMENT),
+                "item.cropmanager.starmetal_fragment.name", "cropmanager.starmetal_fragment_help",
+                "cropmanager.guide.starmetal_fragment.info"));
         CATEGORIES.add(catStorage);
         initialized = true;
     }

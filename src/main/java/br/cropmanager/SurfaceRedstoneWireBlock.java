@@ -219,7 +219,21 @@ public final class SurfaceRedstoneWireBlock extends Block {
         BlockPos next = pos.offset(tangent);
         if (!loaded(world, next)) return null;
         IBlockState straight = world.getBlockState(next);
-        if (straight.getBlock() == this && straight.getValue(SUPPORT) == support && supported(world, next, support)) return next;
+        if (straight.getBlock() == this) {
+            EnumFacing nextSupport = straight.getValue(SUPPORT);
+            if ((nextSupport == support || nextSupport == tangent) && supported(world, next, nextSupport)) {
+                return next;
+            }
+        }
+        // Inside corner (wall <-> floor / ceiling / adjacent wall): wire on the opposite side of our support
+        BlockPos inside = pos.offset(support.getOpposite());
+        if (loaded(world, inside)) {
+            IBlockState insideState = world.getBlockState(inside);
+            if (insideState.getBlock() == this && insideState.getValue(SUPPORT) == tangent
+                    && supported(world, inside, tangent)) {
+                return inside;
+            }
+        }
         if (!straight.getMaterial().isReplaceable()) return null;
         BlockPos corner = next.offset(support);
         EnumFacing cornerSupport = tangent.getOpposite();

@@ -1,6 +1,7 @@
 package br.cropmanager.chest.inventory;
 
 import br.cropmanager.chest.integration.SeedSearch;
+import br.cropmanager.chest.item.ItemPortableCropDatabase;
 import br.cropmanager.chest.item.ItemUpgradeLinker;
 import java.util.Arrays;
 import java.util.Collections;
@@ -211,8 +212,10 @@ public final class ContainerCropDatabaseChest extends Container {
     @Override public boolean canInteractWith(EntityPlayer player) {
         if (linkedCarrierSlot >= 0) {
             ItemStack carrier = player.inventory.getStackInSlot(linkedCarrierSlot);
-            if (!ItemUpgradeLinker.hasLink(carrier)) return false;
-            return (player.world != null && player.world.isRemote) || chest.isRemotelyUsableByPlayer(player);
+            if (carrier.getCount() != 1 || !(carrier.getItem() instanceof ItemPortableCropDatabase)
+                    || !ItemUpgradeLinker.hasLink(carrier)) return false;
+            return (player.world != null && player.world.isRemote)
+                    || ItemPortableCropDatabase.resolveLinkedChest(player, carrier) == chest;
         }
         return chest.isUsableByPlayer(player);
     }

@@ -43,6 +43,11 @@ public final class ManagerBlock extends Block {
 
     @Override protected BlockStateContainer createBlockState() { return new BlockStateContainer(this, FACING, ACTIVE, NORTH, EAST, SOUTH, WEST, UP, DOWN); }
     @Override public IBlockState getActualState(IBlockState state, net.minecraft.world.IBlockAccess world, BlockPos pos) {
+        if (kind == 9) {
+            TileEntity tile = world.getTileEntity(pos);
+            return state.withProperty(NORTH, tile instanceof WeedExFabricatorTile
+                    && ((WeedExFabricatorTile) tile).isFormed());
+        }
         if (kind != 12) return state;
         return state
                 .withProperty(NORTH, canConnectPipe(world, pos, EnumFacing.NORTH))
@@ -87,6 +92,8 @@ public final class ManagerBlock extends Block {
             if (world.isRemote) return true;
             if (kind == 12 && !player.isSneaking()) return true;
             if (player.isSneaking() && !player.canPlayerEdit(pos, side, player.getHeldItem(hand))) return false;
+            if (kind == 14 && player.isSneaking()
+                    && !HydroponicChamberPartBlock.canModifyColumn(world, pos, player)) return false;
             if (isElectricWrench(player.getHeldItem(hand)) && !ic2.api.item.ElectricItem.manager.use(player.getHeldItem(hand), 100, player)) return true;
             if (player.isSneaking()) {
                 world.setBlockToAir(pos);
@@ -119,10 +126,31 @@ public final class ManagerBlock extends Block {
         if (electric == null || electric.isEmpty()) electric = ic2.api.item.IC2Items.getItem("tool", "electric_wrench");
         return electric != null && !electric.isEmpty() && stack.getItem() == electric.getItem();
     }
+    @Override public boolean canPlaceBlockAt(World world, BlockPos pos) {
+        if (!super.canPlaceBlockAt(world, pos)) return false;
+        return kind != 14 || HydroponicChamberPartBlock.canFitColumn(world, pos);
+    }
+    @Override public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
+        super.onBlockAdded(world, pos, state);
+        if (!world.isRemote && kind == 14) {
+            HydroponicChamberPartBlock.placeParts(world, pos, state.getValue(FACING));
+        }
+    }
+    @Override
+    public boolean removedByPlayer(IBlockState state, World world, BlockPos pos, EntityPlayer player,
+            boolean willHarvest) {
+        if (kind == 14 && !world.isRemote && !HydroponicChamberPartBlock.canModifyColumn(world, pos, player)) {
+            return false;
+        }
+        return super.removedByPlayer(state, world, pos, player, willHarvest);
+    }
     @Override public void breakBlock(World world, BlockPos pos, IBlockState state) {
         TileEntity tile = world.getTileEntity(pos);
         if (!world.isRemote && kind == 9 && tile instanceof WeedExFabricatorTile) {
             ((WeedExFabricatorTile) tile).unformOnBreak();
+        }
+        if (!world.isRemote && kind == 14) {
+            HydroponicChamberPartBlock.removeParts(world, pos);
         }
         if (!world.isRemote && tile instanceof FarmTile && !(tile instanceof ManagerTile && ((ManagerTile) tile).migrating))
             ((FarmTile) tile).dropContents();

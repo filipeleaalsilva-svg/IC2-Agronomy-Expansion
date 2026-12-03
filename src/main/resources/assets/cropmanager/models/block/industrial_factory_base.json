@@ -1,0 +1,8 @@
+{
+  "parent": "block/cube_bottom_top",
+  "textures": {
+    "top": "cropmanager:blocks/industrial_factory_base_top",
+    "bottom": "cropmanager:blocks/industrial_factory_base_side",
+    "side": "cropmanager:blocks/industrial_factory_base_side"
+  }
+}

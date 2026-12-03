@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "cropmanager:industrial_factory_base"
+    }
+  }
+}

@@ -29,7 +29,8 @@ public final class MachineManagerTile extends FarmTile implements ITickable {
     private long previousSample = Long.MIN_VALUE;
 
     static boolean supports(TileEntity tile) {
-        return tile instanceof ComposterTile || tile instanceof GrinGrinderTile || tile instanceof GrinExtractorTile;
+        return tile instanceof ComposterTile || tile instanceof GrinGrinderTile || tile instanceof GrinExtractorTile
+                || tile instanceof WeedExFactoryMachineTile;
     }
 
     private boolean isServer() {

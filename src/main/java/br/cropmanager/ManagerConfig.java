@@ -158,6 +158,7 @@ public final class ManagerConfig {
 
     // Fluid Logistics Pipes
     public static int fluidPipeTransferMb = 1000;
+    public static int pressurizedPipeTransferPerCycle = 500;
     public static int fluidPipeIntervalTicks = 5;
 
     // Wi-Fi EU Grid
@@ -189,6 +190,55 @@ public final class ManagerConfig {
     public static int transposerEnergyCapacity = 40000;
     public static int transposerSinkTier = 2;
     public static int transposerReagentCost = 1;
+
+    // Weed-EX Factory: Thermal Crusher
+    public static int crusherTankCapacity = 8000;
+    public static int crusherDuration = 80;
+    public static int crusherEuPerTick = 8;
+    public static int crusherWaterPerRecipe = 500;
+    public static int crusherOutputPerRecipe = 500;
+    public static int crusherEnergyCapacity = 20000;
+    public static int crusherSinkTier = 1;
+
+    // Weed-EX Factory: Primary Glass Reactor
+    public static int primaryReactorTankCapacity = 8000;
+    public static int primaryReactorDuration = 100;
+    public static int primaryReactorEuPerTick = 10;
+    public static int primaryReactorInputPerRecipe = 500;
+    public static int primaryReactorWaterPerRecipe = 500;
+    public static int primaryReactorOutputPerRecipe = 500;
+    public static int primaryReactorEnergyCapacity = 32000;
+    public static int primaryReactorSinkTier = 2;
+
+    // Weed-EX Factory: Maturation Glass Reactor
+    public static int maturationReactorTankCapacity = 8000;
+    public static int maturationReactorDuration = 100;
+    public static int maturationReactorEuPerTick = 12;
+    public static int maturationReactorInputPerRecipe = 500;
+    public static int maturationReactorOutputPerRecipe = 500;
+    public static int maturationReactorEnergyCapacity = 32000;
+    public static int maturationReactorSinkTier = 2;
+
+    // Weed-EX Factory: Controller Synthesizer
+    public static int synthesizerTankCapacity = 16000;
+    public static int synthesizerDuration = 100;
+    public static int synthesizerEuPerTick = 16;
+    public static int synthesizerInputPerRecipe = 500;
+    public static int synthesizerOutputPerRecipe = 500;
+    public static int synthesizerEnergyCapacity = 40000;
+    public static int synthesizerSinkTier = 2;
+
+    // Weed-EX Factory: Output Pressurizer
+    public static int pressurizerTankCapacity = 32000;
+    public static int pressurizerDuration = 20;
+    public static int pressurizerEuPerTick = 4;
+    public static int pressurizerTransferPerCycle = 500;
+    public static int pressurizerEnergyCapacity = 32000;
+    public static int pressurizerSinkTier = 2;
+
+    // Multiblock Projector
+    public static boolean projectorAllowInstantBuild = true;
+    public static int projectorMaxRange = 32;
 
     private ManagerConfig() {}
 
@@ -320,6 +370,8 @@ public final class ManagerConfig {
         siloCapacityPerUpgrade = c.getInt("capacityPerUpgrade", "agricultural_silo", 32000, 100, 1000000, "Extra capacity added per Capacity Expansion upgrade (up to 8).");
         siloAutoEjectRate = c.getInt("autoEjectRate", "agricultural_silo", 64, 1, 10000, "Maximum items auto-ejected per second when Redstone allows (0 EU).");
 
+        pressurizedPipeTransferPerCycle = c.getInt("transferMbPerPulse", "pressurized_fluid_pipe",
+                500, 10, 10000, "Maximum fluid (mB) pulled by a pressurized pipe every five ticks.");
         fluidPipeTransferMb = c.getInt("transferMbPerPulse", "fluid_pipe", 1000, 10, 10000, "Maximum fluid (mB) transferred per pulse through Fluid Pipes, Restrictors, and Routers.");
         fluidPipeIntervalTicks = c.getInt("intervalTicks", "fluid_pipe", 5, 1, 200, "Ticks between automatic fluid transfer pulses.");
 
@@ -348,6 +400,49 @@ public final class ManagerConfig {
         transposerEnergyCapacity = c.getInt("energyCapacity", "gene_transposer", 40000, 1000, 10000000, "Internal EU buffer capacity for the Gene Transposer.");
         transposerSinkTier = c.getInt("sinkTier", "gene_transposer", 2, 1, 8, "IC2 energy input tier for the Gene Transposer.");
         transposerReagentCost = c.getInt("reagentCost", "gene_transposer", 1, 0, 64, "Mutagenic Powder consumed per completed genetic transposition.");
+
+        crusherTankCapacity = c.getInt("tankCapacity", "weed_ex_crusher", 8000, 1000, 1000000, "Water and Raw Weed Solution tank capacity (mB) in the Thermal Crusher.");
+        crusherDuration = c.getInt("durationTicks", "weed_ex_crusher", 80, 1, 72000, "Ticks required per crushing batch.");
+        crusherEuPerTick = c.getInt("euPerTick", "weed_ex_crusher", 8, 1, 10000, "EU/t consumed while crushing.");
+        crusherWaterPerRecipe = c.getInt("waterPerRecipe", "weed_ex_crusher", 500, 1, crusherTankCapacity, "Water (mB) consumed per crushing batch.");
+        crusherOutputPerRecipe = c.getInt("outputPerRecipe", "weed_ex_crusher", 500, 1, crusherTankCapacity, "Raw Weed Solution (mB) produced per crushing batch.");
+        crusherEnergyCapacity = c.getInt("energyCapacity", "weed_ex_crusher", 20000, 1000, 10000000, "Internal EU buffer capacity for the Thermal Crusher.");
+        crusherSinkTier = c.getInt("sinkTier", "weed_ex_crusher", 1, 1, 8, "IC2 energy input tier for the Thermal Crusher.");
+
+        primaryReactorTankCapacity = c.getInt("tankCapacity", "weed_ex_primary_reactor", 8000, 1000, 1000000, "Tank capacity (mB) in the Primary Glass Reactor.");
+        primaryReactorDuration = c.getInt("durationTicks", "weed_ex_primary_reactor", 100, 1, 72000, "Ticks required per primary reaction batch.");
+        primaryReactorEuPerTick = c.getInt("euPerTick", "weed_ex_primary_reactor", 10, 1, 10000, "EU/t consumed while reacting.");
+        primaryReactorInputPerRecipe = c.getInt("inputPerRecipe", "weed_ex_primary_reactor", 500, 1, primaryReactorTankCapacity, "Raw Weed Solution (mB) consumed per batch.");
+        primaryReactorWaterPerRecipe = c.getInt("waterPerRecipe", "weed_ex_primary_reactor", 500, 1, primaryReactorTankCapacity, "Water (mB) consumed per batch.");
+        primaryReactorOutputPerRecipe = c.getInt("outputPerRecipe", "weed_ex_primary_reactor", 500, 1, primaryReactorTankCapacity, "Agitated Weed Solution (mB) produced per batch.");
+        primaryReactorEnergyCapacity = c.getInt("energyCapacity", "weed_ex_primary_reactor", 32000, 1000, 10000000, "Internal EU buffer capacity for the Primary Glass Reactor.");
+        primaryReactorSinkTier = c.getInt("sinkTier", "weed_ex_primary_reactor", 2, 1, 8, "IC2 energy input tier for the Primary Glass Reactor.");
+
+        maturationReactorTankCapacity = c.getInt("tankCapacity", "weed_ex_maturation_reactor", 8000, 1000, 1000000, "Tank capacity (mB) in the Maturation Glass Reactor.");
+        maturationReactorDuration = c.getInt("durationTicks", "weed_ex_maturation_reactor", 100, 1, 72000, "Ticks required per maturation batch.");
+        maturationReactorEuPerTick = c.getInt("euPerTick", "weed_ex_maturation_reactor", 12, 1, 10000, "EU/t consumed while maturing.");
+        maturationReactorInputPerRecipe = c.getInt("inputPerRecipe", "weed_ex_maturation_reactor", 500, 1, maturationReactorTankCapacity, "Agitated Weed Solution (mB) consumed per batch.");
+        maturationReactorOutputPerRecipe = c.getInt("outputPerRecipe", "weed_ex_maturation_reactor", 500, 1, maturationReactorTankCapacity, "Stabilized Weed Solution (mB) produced per batch.");
+        maturationReactorEnergyCapacity = c.getInt("energyCapacity", "weed_ex_maturation_reactor", 32000, 1000, 10000000, "Internal EU buffer capacity for the Maturation Glass Reactor.");
+        maturationReactorSinkTier = c.getInt("sinkTier", "weed_ex_maturation_reactor", 2, 1, 8, "IC2 energy input tier for the Maturation Glass Reactor.");
+
+        synthesizerTankCapacity = c.getInt("tankCapacity", "weed_ex_synthesizer", 16000, 1000, 1000000, "Tank capacity (mB) in the Weed-EX Synthesizer.");
+        synthesizerDuration = c.getInt("durationTicks", "weed_ex_synthesizer", 100, 1, 72000, "Ticks required per synthesis batch.");
+        synthesizerEuPerTick = c.getInt("euPerTick", "weed_ex_synthesizer", 16, 1, 10000, "EU/t consumed while synthesizing Weed-EX.");
+        synthesizerInputPerRecipe = c.getInt("inputPerRecipe", "weed_ex_synthesizer", 500, 1, synthesizerTankCapacity, "Stabilized Weed Solution (mB) consumed per batch.");
+        synthesizerOutputPerRecipe = c.getInt("outputPerRecipe", "weed_ex_synthesizer", 500, 1, synthesizerTankCapacity, "Weed-EX (mB) produced per batch.");
+        synthesizerEnergyCapacity = c.getInt("energyCapacity", "weed_ex_synthesizer", 40000, 1000, 10000000, "Internal EU buffer capacity for the Weed-EX Synthesizer.");
+        synthesizerSinkTier = c.getInt("sinkTier", "weed_ex_synthesizer", 2, 1, 8, "IC2 energy input tier for the Weed-EX Synthesizer.");
+
+        pressurizerTankCapacity = c.getInt("tankCapacity", "weed_ex_pressurizer", 32000, 1000, 1000000, "Pressurized Weed-EX buffer tank capacity (mB).");
+        pressurizerDuration = c.getInt("durationTicks", "weed_ex_pressurizer", 20, 1, 72000, "Ticks per active pressurization transfer pulse.");
+        pressurizerEuPerTick = c.getInt("euPerTick", "weed_ex_pressurizer", 4, 1, 10000, "EU/t consumed while actively pumping Weed-EX.");
+        pressurizerTransferPerCycle = c.getInt("transferPerCycle", "weed_ex_pressurizer", 500, 1, pressurizerTankCapacity, "Maximum Weed-EX (mB) pumped per completed pulse.");
+        pressurizerEnergyCapacity = c.getInt("energyCapacity", "weed_ex_pressurizer", 32000, 1000, 10000000, "Internal EU buffer capacity for the Output Pressurizer.");
+        pressurizerSinkTier = c.getInt("sinkTier", "weed_ex_pressurizer", 2, 1, 8, "IC2 energy input tier for the Output Pressurizer.");
+
+        projectorAllowInstantBuild = c.getBoolean("allowInstantBuild", "projector", true, "Allows the Multiblock Projector to assemble multiblocks instantly from player inventory.");
+        projectorMaxRange = c.getInt("maxProjectionRange", "projector", 32, 8, 64, "Maximum distance in blocks for anchored Multiblock Projector interaction and instant build.");
 
         if (c.hasChanged()) c.save();
     }

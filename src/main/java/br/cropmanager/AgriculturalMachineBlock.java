@@ -4,12 +4,14 @@ import javax.annotation.Nullable;
 import net.minecraft.block.BlockHorizontal;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
+import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.Mirror;
 import net.minecraft.util.NonNullList;
@@ -17,8 +19,11 @@ import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 
 public final class AgriculturalMachineBlock extends BlockHorizontal {
+    public static final PropertyBool FORMED = PropertyBool.create("formed");
     private final java.util.function.Supplier<TileEntity> tileFactory;
 
     AgriculturalMachineBlock(String id, java.util.function.Supplier<TileEntity> tileFactory) {
@@ -29,10 +34,33 @@ public final class AgriculturalMachineBlock extends BlockHorizontal {
         setCreativeTab(CropManager.TAB);
         setHardness(3.0F);
         setSoundType(SoundType.METAL);
-        setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));
+        setDefaultState(blockState.getBaseState()
+                .withProperty(FACING, EnumFacing.NORTH)
+                .withProperty(FORMED, Boolean.FALSE));
     }
 
-    @Override protected BlockStateContainer createBlockState() { return new BlockStateContainer(this, FACING); }
+    @Override protected BlockStateContainer createBlockState() { return new BlockStateContainer(this, FACING, FORMED); }
+    @Override public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
+        if (this != CropManager.BIOGAS_GENERATOR) return state.withProperty(FORMED, Boolean.FALSE);
+        TileEntity tile = world.getTileEntity(pos);
+        boolean formed = tile instanceof BiogasGeneratorTile && ((BiogasGeneratorTile) tile).isFormed();
+        return state.withProperty(FORMED, Boolean.valueOf(formed));
+    }
+    @Override public boolean isOpaqueCube(IBlockState state) { return this != CropManager.BIOGAS_GENERATOR; }
+    @SideOnly(Side.CLIENT)
+    @Override public BlockRenderLayer getRenderLayer() {
+        return this == CropManager.BIOGAS_GENERATOR ? BlockRenderLayer.CUTOUT_MIPPED : super.getRenderLayer();
+    }
+    @SideOnly(Side.CLIENT)
+    @Override public boolean shouldSideBeRendered(IBlockState blockState, IBlockAccess blockAccess, BlockPos pos, EnumFacing side) {
+        if (this == CropManager.BIOGAS_GENERATOR) {
+            TileEntity tile = blockAccess.getTileEntity(pos);
+            if (tile instanceof BiogasGeneratorTile && ((BiogasGeneratorTile) tile).isFormed()) {
+                return false;
+            }
+        }
+        return super.shouldSideBeRendered(blockState, blockAccess, pos, side);
+    }
     @Override public boolean hasTileEntity(IBlockState state) { return true; }
     @Override public TileEntity createTileEntity(World world, IBlockState state) { return tileFactory.get(); }
     @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)

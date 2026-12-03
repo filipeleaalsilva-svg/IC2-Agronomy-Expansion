@@ -1,12 +1,20 @@
-# IC2: Agronomy Expansion - Agricultural Silo Material Library
-newmtl silo_mat
-Ka 1.000 1.000 1.000
-Kd 1.000 1.000 1.000
-d 1.0
-map_Kd cropmanager:blocks/agricultural_silo_atlas
+newmtl water_tower_iron_plate
+map_Kd cropmanager:blocks/water_tower_iron_plate
+
+newmtl silo_body_sheet
+map_Kd cropmanager:blocks/silo_body_sheet
+
+newmtl silo_copper_sheet
+map_Kd cropmanager:blocks/silo_copper_sheet
 
 newmtl glass
-Ka 1.000 1.000 1.000
-Kd 1.000 1.000 1.000
-d 1.0
 map_Kd cropmanager:blocks/water_tower_glass
+
+newmtl silo_controller
+map_Kd cropmanager:blocks/silo_controller
+
+newmtl silo_roof_sheet
+map_Kd cropmanager:blocks/silo_roof_sheet
+
+newmtl silo_hopper_sheet
+map_Kd cropmanager:blocks/silo_hopper_sheet

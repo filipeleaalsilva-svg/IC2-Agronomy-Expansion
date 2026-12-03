@@ -16,13 +16,17 @@ import net.minecraftforge.items.SlotItemHandler;
  */
 public final class ManagerContainer extends Container {
     public final ManagerTile machine;
+    private final int upgradeCount;
+    private final int machineSlotCount;
     private NBTTagCompound lastState;
 
     public ManagerContainer(InventoryPlayer player, ManagerTile tile) {
         machine = tile;
+        upgradeCount = tile.upgradeSlotCount();
+        machineSlotCount = 18 + upgradeCount + 4;
         for (int i = 0; i < 3; i++) addMachineSlot(i, 10 + i * 18, 85, false);
         for (int i = 0; i < 15; i++) addMachineSlot(3 + i, 98 + (i % 5) * 18, 22 + (i / 5) * 18, true);
-        for (int i = 0; i < 4; i++) addMachineSlot(18 + i, 98 + i * 18, 85, false);
+        for (int i = 0; i < upgradeCount; i++) addMachineSlot(18 + i, 98 + i * 18, 85, false);
         addMachineSlot(22, 33, 24, false); addMachineSlot(23, 51, 24, false);
         addMachineSlot(24, 33, 42, true); addMachineSlot(25, 51, 42, true);
         for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++)
@@ -65,13 +69,14 @@ public final class ManagerContainer extends Container {
         if (!slot.getHasStack()) return ItemStack.EMPTY;
         ItemStack source = slot.getStack(), original = source.copy();
         boolean moved;
-        if (index < 26) moved = mergeItemStack(source, 26, inventorySlots.size(), true);
+        if (index < machineSlotCount) moved = mergeItemStack(source, machineSlotCount, inventorySlots.size(), true);
         else {
             moved = false;
-            // Container order: fertilizer, products, upgrades, two inputs, two outputs.
+            // Container order: fertilizer, products, upgrades (2 basic / 4 advanced), two inputs, two outputs.
+            int fluidInStart = 18 + upgradeCount;
             if (ManagerTile.isFertilizer(source)) moved = mergeItemStack(source, 0, 3, false);
-            else if (ManagerTile.isUpgrade(source)) moved = mergeItemStack(source, 18, 22, false);
-            else moved = mergeItemStack(source, 22, 24, false);
+            else if (ManagerTile.isUpgrade(source)) moved = mergeItemStack(source, 18, fluidInStart, false);
+            else moved = mergeItemStack(source, fluidInStart, fluidInStart + 2, false);
         }
         if (!moved) return ItemStack.EMPTY;
         if (source.isEmpty()) slot.putStack(ItemStack.EMPTY); else slot.onSlotChanged();

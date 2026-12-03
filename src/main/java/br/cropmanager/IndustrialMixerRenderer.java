@@ -26,7 +26,6 @@ public final class IndustrialMixerRenderer extends TileEntitySpecialRenderer<Wee
         if (state.getBlock() != CropManager.WEED_EX_FABRICATOR) return;
 
         EnumFacing front = state.getValue(ManagerBlock.FACING);
-        boolean active = state.getValue(ManagerBlock.ACTIVE);
         BlockPos p00 = IndustrialMixerStructure.cell(tile.getPos(), front, 0, 0, 0);
         BlockPos p12 = IndustrialMixerStructure.cell(tile.getPos(), front, 1, 2, 0);
         double cx = (p00.getX() + p12.getX()) * 0.5 + 0.5;
@@ -39,13 +38,13 @@ public final class IndustrialMixerRenderer extends TileEntitySpecialRenderer<Wee
         GlStateManager.enableTexture2D();
         try {
             GlStateManager.translate(x + (cx - tile.getPos().getX()), y, z + (cz - tile.getPos().getZ()));
-            GlStateManager.rotate(-front.getHorizontalAngle() + 180.0F, 0, 1, 0);
+            GlStateManager.rotate(-front.getHorizontalAngle(), 0, 1, 0);
 
             body.render(0, 0);
 
-            double time = tile.getWorld().getTotalWorldTime() + partialTicks;
+            double time = tile.mixingTime(partialTicks);
 
-            float bowlAngle = active ? (float) ((time % 40.0) / 40.0 * 360.0) : 0F;
+            float bowlAngle = (float) (time * 9.0);
             GlStateManager.pushMatrix();
             GlStateManager.translate(0.0, 11.0 / 16.0, -8.0 / 16.0);
             if (bowlAngle != 0F) GlStateManager.rotate(bowlAngle, 0, 1, 0);
@@ -53,12 +52,12 @@ public final class IndustrialMixerRenderer extends TileEntitySpecialRenderer<Wee
             bowl.render(0, 0);
             GlStateManager.popMatrix();
 
-            double headOffsetY = active ? (0.15 / 16.0) * (0.5 - 0.5 * Math.cos(time * Math.PI / 5.0)) : 0.0;
+            double headOffsetY = (0.15 / 16.0) * (0.5 - 0.5 * Math.cos(time * Math.PI / 5.0));
             GlStateManager.pushMatrix();
             if (headOffsetY != 0.0) GlStateManager.translate(0.0, headOffsetY, 0.0);
             headHousing.render(0, 0);
 
-            float lidAngle = active ? 0F : 14.0F;
+            float lidAngle = tile.lidAngle(partialTicks);
             GlStateManager.pushMatrix();
             GlStateManager.translate(0.0, 31.0 / 16.0, 4.0 / 16.0);
             if (lidAngle != 0F) GlStateManager.rotate(lidAngle, 1, 0, 0);
@@ -66,7 +65,7 @@ public final class IndustrialMixerRenderer extends TileEntitySpecialRenderer<Wee
             lidGuard.render(0, 0);
             GlStateManager.popMatrix();
 
-            float hookAngle = active ? (float) ((time % 40.0) / 40.0 * -720.0) : 0F;
+            float hookAngle = (float) (time * -18.0);
             GlStateManager.pushMatrix();
             GlStateManager.translate(0.0, 33.0 / 16.0, -8.0 / 16.0);
             if (hookAngle != 0F) GlStateManager.rotate(hookAngle, 0, 1, 0);

@@ -130,8 +130,8 @@ public final class ManagerGui extends GuiContainer {
             else for (int i = 0; i < PROBLEMS.length; i++) if ((tile.status & 1 << i) != 0) tooltip.add("\u00a7c• " + tr(PROBLEMS[i]));
         }
         Slot slot = getSlotUnderMouse();
-        if (slot != null && slot.slotNumber < 26 && !slot.getHasStack()) {
-            int n = slot.slotNumber;
+        if (slot != null && slot.slotNumber < inventorySlots.inventorySlots.size() - 36 && !slot.getHasStack()) {
+            int n = slot.getSlotIndex();
             tooltip.add(n < 3 ? tr("fertilizer") : n < 18 ? tr("products") : n < 22 ? tr("upgrades") : (n == 22 || n == 24 ? tr("water") : "Weed-Ex") + " · " + tr(n < 24 ? "input" : "output"));
         }
         if (!tooltip.isEmpty()) drawHoveringText(tooltip, mouseX, mouseY);

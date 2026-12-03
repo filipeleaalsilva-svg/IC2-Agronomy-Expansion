@@ -14,7 +14,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 
-/** Clean single-tab GUI for the EU-free 3x8x3 Agricultural Grain Silo. */
+/** Clean single-tab GUI for the EU-free 3x7x3 Agricultural Grain Silo. */
 public final class AgriculturalSiloGui extends GuiContainer {
     // EnumFacing order: DOWN(0), UP(1), NORTH(2=back), SOUTH(3=front), WEST(4=left), EAST(5=right)
     private static final int[] PORT_X = {131, 131, 148, 131, 114, 148};
