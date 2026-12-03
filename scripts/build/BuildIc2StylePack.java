@@ -29,7 +29,7 @@ import javax.imageio.ImageIO;
  * to match IC2's native look 1:1.
  */
 public final class BuildIc2StylePack {
-    private static final String VERSION = "0.5.0-alpha11";
+    private static final String VERSION = "0.5.0-alpha12";
 
     public static void main(String[] args) throws IOException {
         Path root = Paths.get("").toAbsolutePath();

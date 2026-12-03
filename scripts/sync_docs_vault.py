@@ -116,13 +116,22 @@ STRUCTURES_SPEC = [
         "render_model": "Modelo 3D OBJ/MTL (`biogas_generator.obj`).",
     },
     {
+        "id": "weed_ex_fabricator",
+        "controller": "weed_ex_fabricator",
+        "casing": "industrial_mixer_casing",
+        "dimensions": "2×3×3 (18 blocos)",
+        "blocks": "`1× weed_ex_fabricator` (controlador) + `17× industrial_mixer_casing`",
+        "specs": "Misturador industrial Tier 3 EU que combina Extrato de Grin, água e Redstone Diluída para produzir Weed-EX em lote, com delegação de capabilities pelas carcaças.",
+        "render_model": "Modelo 3D multiparte OBJ/MTL (`industrial_mixer_*.obj`).",
+    },
+    {
         "id": "hydroponic_chamber",
         "controller": "hydroponic_chamber",
-        "casing": "greenhouse_glass",
-        "dimensions": "1×2×1 (Câmara + Cúpula superior)",
-        "blocks": "`1× hydroponic_chamber` + `1×` Vidro/Painel/Escada de Estufa diretamente acima (e `IHeatSource` adjacente opcional para aceleração)",
-        "specs": "Estrutura compacta estilo *Garden Cloche* para cultivo fechado acelerado de sementes IC2 usando EU, água, fertilizante e calor opcional; renderiza o cultivo crescendo em 3D dentro da cúpula.",
-        "render_model": "Renderizador 3D `HydroponicChamberRenderer` na cúpula superior.",
+        "casing": "hydroponic_chamber_part",
+        "dimensions": "1×2×1 (Base + Cúpula integrada)",
+        "blocks": "`1× hydroponic_chamber` (base Y+0) + `1× hydroponic_chamber_part` (cúpula integrada Y+1) + bloco de solo no slot interno (`SLOT_SOIL`)",
+        "specs": "Estrutura compacta estilo *Garden Cloche* para cultivo fechado acelerado de sementes IC2 usando EU, água, fertilizante, solo interno e calor opcional; renderiza o solo e o cultivo crescendo em 3D dentro da cúpula.",
+        "render_model": "Renderizador 3D `HydroponicChamberRenderer` na cúpula integrada.",
     },
 ]
 
@@ -328,7 +337,8 @@ def categorize_item(item_id: str) -> str:
 
 
 def categorize_block(block_id: str) -> str:
-    if block_id in ("crop_manager", "advanced_crop_manager", "agricultural_monitor", "crop_database_chest"):
+    if block_id in ("crop_manager", "advanced_crop_manager", "agricultural_monitor", "crop_database_chest",
+                    "machine_manager", "hybrid_fiber_cable", "surface_redstone_wire"):
         return "Automação, Monitoramento e Banco de Sementes"
     if block_id in (
         "electric_composter",
@@ -337,10 +347,17 @@ def categorize_block(block_id: str) -> str:
         "weed_ex_fabricator",
         "seed_analyzer",
         "hydroponic_chamber",
+        "hydroponic_chamber_part",
         "gene_transposer",
+        "weed_ex_crusher",
+        "weed_ex_primary_reactor",
+        "weed_ex_maturation_reactor",
+        "weed_ex_synthesizer",
+        "weed_ex_pressurizer",
+        "weed_ex_factory_top",
     ):
         return "Máquinas Elétricas (EU), Química e Genética"
-    if block_id in ("biogas_weeder", "biogas_sprayer", "biogas_heat_burner", "thermal_pipe"):
+    if block_id in ("biogas_weeder", "biogas_sprayer", "biogas_heat_burner", "thermal_pipe", "greenhouse_heater"):
         return "Biogás e Transporte Térmico (HU)"
     if block_id in (
         "agricultural_reservoir",
@@ -353,11 +370,13 @@ def categorize_block(block_id: str) -> str:
         "silo_casing",
         "biogas_generator",
         "biogas_generator_casing",
+        "industrial_mixer_casing",
     ):
         return "Multiblocos e Cascas Estruturais"
     if "fluid_pipe" in block_id:
         return "Tubulação e Roteamento de Fluidos"
-    if block_id in ("manual_composter", "sprinkler_mk1", "sprinkler_mk2", "sprinkler_mk3", "pollinator_hive", "radioactive_soil"):
+    if block_id in ("manual_composter", "sprinkler_mk1", "sprinkler_mk2", "sprinkler_mk3",
+                    "overhead_irrigation_pipe", "hanging_sprinkler", "pollinator_hive", "radioactive_soil"):
         return "Irrigação, Polinização, Compostagem Manual e Solo"
     if "greenhouse_glass" in block_id:
         return "Estufas — Vidros, Painéis e Escadas"
@@ -480,6 +499,10 @@ def extract_first_javadoc(java_file: Path) -> str:
 
 
 def classify_java_module(rel_path: str) -> str:
+    if rel_path.startswith("projector/") or Path(rel_path).stem.startswith(("MultiblockProjector", "MultiblockBlueprint")):
+        return "Projetor de Multiblocos"
+    if rel_path.startswith("decoration/"):
+        return "Blocos Decorativos da Estufa"
     if rel_path.startswith("chest/"):
         return "Baú de Dados de Cultivos e Terminal Portátil (`br.cropmanager.chest.*`)"
     if rel_path.startswith("crop/"):
@@ -494,11 +517,11 @@ def classify_java_module(rel_path: str) -> str:
         return "Núcleo, Configuração, Rede, Proxies e Migração"
     if any(k in stem for k in ("Manager", "Monitor", "ScanLogic", "AutomationRules", "AlarmLogic", "EnergyWarning", "CropSurvey", "AreaPreview", "AreaWidgets")):
         return "Automação de Lavoura, Varredura 3D e Monitoramento"
-    if any(k in stem for k in ("Reservoir", "Storage", "Tank", "Silo", "MultiblockObj", "FluidPipe")):
+    if any(k in stem for k in ("Reservoir", "Storage", "Tank", "Silo", "MultiblockObj", "FluidPipe", "PressurizedPipe", "FluidRenderColors")):
         return "Multiblocos 3D e Logística de Fluidos/Armazenamento"
-    if any(k in stem for k in ("Weeder", "Composter", "Grin", "WeedEx", "SeedAnalyzer", "Hydroponic", "VirtualCrop", "GeneTransposer", "Biogas", "ThermalPipe", "Equipment", "AgriculturalMachine")):
+    if any(k in stem for k in ("Weeder", "Composter", "Grin", "WeedEx", "IndustrialMixer", "SeedAnalyzer", "Hydroponic", "VirtualCrop", "GeneTransposer", "Biogas", "ThermalPipe", "Equipment", "AgriculturalMachine")):
         return "Máquinas Elétricas (EU), Química, Biogás e Transporte Térmico"
-    if any(k in stem for k in ("Greenhouse", "Decorative", "AgronomyFence", "Lantern", "Sprinkler", "Pollinator", "RadioactiveSoil", "WeedPlanting")):
+    if any(k in stem for k in ("Greenhouse", "Decorative", "AgronomyFence", "Lantern", "Sprinkler", "OverheadIrrigation", "Pollinator", "RadioactiveSoil", "WeedPlanting")):
         return "Estufas, Irrigação, Polinização, Solo e Arquitetura"
     return "Itens, Ferramentas, Genética e Motor Visual de GUI"
 
@@ -894,6 +917,8 @@ Este índice reúne todos os elementos jogáveis do **{mod_name}** (`{mod_versio
         "Máquinas Elétricas (EU), Química, Biogás e Transporte Térmico",
         "Multiblocos 3D e Logística de Fluidos/Armazenamento",
         "Estufas, Irrigação, Polinização, Solo e Arquitetura",
+        "Blocos Decorativos da Estufa",
+        "Projetor de Multiblocos",
         "Itens, Ferramentas, Genética e Motor Visual de GUI",
         "Baú de Dados de Cultivos e Terminal Portátil (`br.cropmanager.chest.*`)",
         "Cultivos Customizados IC2 (`br.cropmanager.crop.*`)",

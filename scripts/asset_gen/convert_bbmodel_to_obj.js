@@ -27,6 +27,40 @@ const texIndexToMtl = {
 const elByUuid = {};
 model.elements.forEach(el => elByUuid[el.uuid] = el);
 
+// Clip the tank shell in plan view. The glass and its frames bypass this
+// treatment so their level surfaces retain their original alignment.
+function tankCornerPlanes(element) {
+  const name = element.name;
+  if (name.startsWith('tank_post_') || name.startsWith('hoop_')) {
+    const hoop = name.startsWith('hoop_');
+    return { min: hoop ? -14 : -15, max: hoop ? 30 : 31, cut: 2 };
+  }
+  if (name === 'tank_wood_core' || name === 'tank_top_rim') {
+    return { min: element.from[0], max: element.to[0], cut: 2 };
+  }
+  return null;
+}
+
+function clipTankOutline(outline, { min, max, cut }) {
+  const planes = [[1, 1, 2 * max - cut], [-1, -1, -2 * min - cut],
+    [1, -1, max - min - cut], [-1, 1, max - min - cut]];
+  for (const [a, b, limit] of planes) {
+    const next = [];
+    outline.forEach((point, i) => {
+      const previous = outline[(i + outline.length - 1) % outline.length];
+      const d1 = a * previous[0] + b * previous[1] - limit;
+      const d2 = a * point[0] + b * point[1] - limit;
+      if (d1 * d2 < 0) {
+        const fraction = d1 / (d1 - d2);
+        next.push(previous.map((v, axis) => v + fraction * (point[axis] - v)));
+      }
+      if (d2 <= 0) next.push(point);
+    });
+    outline = next;
+  }
+  return outline;
+}
+
 function rotate(p, origin, rot) {
   let x = p[0] - origin[0];
   let y = p[1] - origin[1];
@@ -84,6 +118,49 @@ function getVtIndex(u, v) {
   return vtIndex;
 }
 
+function emitTankFace(element, side, corners, coordinates) {
+  const face = element.faces[side];
+  if (!face || face.texture == null) return;
+  const material = texIndexToMtl[face.texture] || 'steel';
+  if (material !== currentMtl) {
+    currentMtl = material;
+    objLines.push(`usemtl ${currentMtl}`);
+  }
+  const [u, v, U, V] = face.uv;
+  const indices = corners.map((point, i) => {
+    objLines.push('v ' + point.map(n => (n / 16).toFixed(4)).join(' '));
+    const [s, t] = coordinates[i];
+    return `${++vIndex}/${getVtIndex(u + s * (U - u), v + t * (V - v))}`;
+  });
+  // The legacy renderer consumes quads. Duplicate the last vertex for caps.
+  if (indices.length === 3) indices.push(indices[2]);
+  objLines.push('f ' + indices.join(' '));
+}
+
+function emitBevelledTankElement(element, planes) {
+  const [x, y, z] = element.from, [X, Y, Z] = element.to;
+  const outline = clipTankOutline([[x, z], [X, z], [X, Z], [x, Z]], planes);
+  const at = ([px, pz], h) => [px, h, pz];
+  const flatUV = ([px, pz]) => [(px - x) / (X - x), (pz - z) / (Z - z)];
+  const center = outline.reduce(([px, pz], [qx, qz]) =>
+    [px + qx / outline.length, pz + qz / outline.length], [0, 0]);
+  outline.forEach((a, i) => {
+    const b = outline[(i + 1) % outline.length];
+    const dx = b[0] - a[0], dz = b[1] - a[1];
+    const side = dx !== 0 ? (dx > 0 ? 'north' : 'south') : (dz > 0 ? 'east' : 'west');
+    const sideUV = point => dx > 0 ? (point[0] - x) / (X - x)
+      : dx < 0 ? (X - point[0]) / (X - x)
+      : dz > 0 ? (point[1] - z) / (Z - z) : (Z - point[1]) / (Z - z);
+    emitTankFace(element, side, [at(a, Y), at(b, Y), at(b, y), at(a, y)],
+      [[sideUV(a), 0], [sideUV(b), 0], [sideUV(b), 1], [sideUV(a), 1]]);
+    for (const top of [false, true]) {
+      const points = top ? [center, b, a] : [center, a, b];
+      emitTankFace(element, top ? 'up' : 'down', points.map(p => at(p, top ? Y : y)),
+        points.map(flatUV));
+    }
+  });
+}
+
 model.outliner.forEach((group, gIdx) => {
   const gName = groupNames[gIdx];
   objLines.push('');
@@ -92,6 +169,11 @@ model.outliner.forEach((group, gIdx) => {
   for (const childId of group.children) {
     const el = elByUuid[childId];
     if (!el || el.export === false) continue;
+    const cornerPlanes = gName === 'tank_body' && tankCornerPlanes(el);
+    if (cornerPlanes) {
+      emitBevelledTankElement(el, cornerPlanes);
+      continue;
+    }
 
     const from = el.from;
     const to = el.to;
@@ -185,6 +267,6 @@ model.outliner.forEach((group, gIdx) => {
   }
 });
 
-const outPath = 'src/main/resources/assets/cropmanager/models/block/agricultural_reservoir.obj';
+const outPath = process.argv[3] || 'src/main/resources/assets/cropmanager/models/block/agricultural_reservoir.obj';
 fs.writeFileSync(outPath, objLines.join('\n') + '\n', 'utf8');
 console.log('Successfully wrote:', outPath, 'Total lines:', objLines.length, 'Vertices:', vIndex, 'TexCoords:', vtIndex);

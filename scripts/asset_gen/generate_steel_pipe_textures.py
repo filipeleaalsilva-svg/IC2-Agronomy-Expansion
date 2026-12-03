@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-Generate 16x16 8-bit RGBA minimalist brushed industrial steel textures
-for Crop Manager fluid pipes.
+Generate 16x16 8-bit RGBA industrial steel textures for Crop Manager fluid pipes,
+using a neutral iron palette
+with subtle, minimalist variant markings.
 """
 
 import os
@@ -25,19 +26,82 @@ def hex_rgba(h, a=255):
     return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), a)
 
 
-# Industrial brushed steel palette (no pale bluish tint)
-C_BORDER_OUTER = hex_rgba("#14171A")
-C_BORDER_INNER = hex_rgba("#1D2124")
-C_SHADE = hex_rgba("#494E54")
-C_BASE = hex_rgba("#686E74")
-C_HIGHLIGHT = hex_rgba("#8A9198")
+def shift_rgb(rgba, delta):
+    r, g, b, a = rgba
+    return (
+        max(0, min(255, r + delta)),
+        max(0, min(255, g + delta)),
+        max(0, min(255, b + delta)),
+        a,
+    )
 
-# Minimalist variant accents
-C_CYAN = hex_rgba("#3AA6B9")
-C_LIGHT_STEEL = hex_rgba("#D0D6DC")
-C_GREEN = hex_rgba("#3CA352")
-C_RED = hex_rgba("#B83A3A")
-C_AMBER = hex_rgba("#C98A2C")
+
+# Neutral iron tones for the cylindrical body and beveled edges.
+C_EDGE_OUTER = hex_rgba("#5A5D60")   # Soft cylindrical edge
+C_EDGE_INNER = hex_rgba("#707376")   # Outer bevel
+C_MID_LOW    = hex_rgba("#898C8F")   # Mid-low steel
+C_MID_HIGH   = hex_rgba("#A2A5A8")   # Mid-high steel
+C_HIGHLIGHT  = hex_rgba("#BDBFC2")   # Smooth central specular ridge
+
+# Subtle seam / flange tones derived from the IE steel border
+C_COLLAR_RIM   = hex_rgba("#424549")
+C_COLLAR_DARK  = hex_rgba("#55585B")
+C_COLLAR_MID   = hex_rgba("#696C70")
+C_COLLAR_LIGHT = hex_rgba("#83868A")
+C_COLLAR_HI    = hex_rgba("#A0A3A7")
+
+# Subtle core frame / recessed engraving tones
+C_CORE_EDGE   = hex_rgba("#505356")
+C_CORE_RECESS = hex_rgba("#4C4F52")
+C_CORE_DARK   = hex_rgba("#393C40")
+
+# Soft, desaturated minimalist accents harmonized with neutral iron
+C_ACCENT_CYAN  = hex_rgba("#6B8F96")  # Subtle muted teal-steel (Advanced / Router / Check tip)
+C_ACCENT_CYAN2 = hex_rgba("#788B8E")  # Softer corner/blend teal-steel
+C_ACCENT_GREEN = hex_rgba("#678F6B")  # Muted sage green (Valve ON)
+C_ACCENT_RED   = hex_rgba("#9E5E57")  # Muted terracotta red (Valve OFF)
+C_ACCENT_AMBER = hex_rgba("#A88654")  # Muted industrial ochre/amber (Overflow)
+C_ACCENT_LIGHT = hex_rgba("#D1D3D5")  # Soft iron highlight for subtle engraved ticks
+
+# Cylindrical horizontal profile across x = 0..15 matching IE's smooth pipe shading
+BODY_PROFILE = [
+    C_EDGE_OUTER,  # 0
+    C_EDGE_INNER,  # 1
+    C_MID_LOW,     # 2
+    C_MID_LOW,     # 3
+    C_MID_HIGH,    # 4
+    C_MID_HIGH,    # 5
+    C_HIGHLIGHT,   # 6
+    C_HIGHLIGHT,   # 7
+    C_HIGHLIGHT,   # 8
+    C_HIGHLIGHT,   # 9
+    C_MID_HIGH,    # 10
+    C_MID_HIGH,    # 11
+    C_MID_LOW,     # 12
+    C_MID_LOW,     # 13
+    C_EDGE_INNER,  # 14
+    C_EDGE_OUTER,  # 15
+]
+
+# Deterministic subtle brushed-metal micro-grain (-3..+3) so surfaces feel organic like IE
+MICRO_GRAIN = (
+    ( 0, -2,  1,  0,  2, -1,  1,  0, -1,  2,  0, -1,  1, -2,  0, -1),
+    ( 1,  0, -1,  2,  0,  1, -1,  2,  0, -1,  1,  0, -1,  1, -2,  0),
+    (-1,  1,  0, -1,  1,  0,  2, -1,  1,  0, -2,  1,  0, -1,  1,  0),
+    ( 0, -1,  2,  0, -1,  1,  0,  1, -1,  1,  0, -1,  2,  0, -1,  1),
+    ( 1,  0, -1,  1,  0, -2,  1,  0,  2, -1,  1,  0, -1,  1,  0, -1),
+    (-1,  2,  0, -1,  1,  0, -1,  1,  0,  1, -1,  2,  0, -1,  1,  0),
+    ( 0, -1,  1,  0, -1,  2,  0, -1,  1,  0, -1,  0,  1, -2,  0,  1),
+    ( 1,  0, -2,  1,  0,  1, -1,  2,  0, -1,  1, -1,  0,  1, -1,  0),
+    ( 0,  1, -1,  0,  2, -1,  1,  0, -1,  2,  0,  1, -1,  0,  1, -1),
+    (-1,  0,  1, -1,  0,  1,  0, -1,  2,  0, -1,  1,  0, -1,  0,  1),
+    ( 1, -1,  0,  2, -1,  0,  1,  0, -1,  1,  0, -2,  1,  0, -1,  0),
+    ( 0,  1, -1,  0,  1, -1,  2, -1,  0, -1,  1,  0, -1,  2,  0, -1),
+    (-1,  0,  2, -1,  0,  1, -1,  1,  0,  1, -1,  0,  1, -1,  1,  0),
+    ( 1, -2,  0,  1, -1,  0,  1,  0,  2, -1,  0,  1, -1,  0, -1,  1),
+    ( 0,  1, -1,  0,  1,  0, -2,  1,  0, -1,  2,  0, -1,  1,  0, -1),
+    (-1,  0,  1, -1,  0,  2, -1,  0,  1,  0, -1,  1,  0, -1,  1,  0),
+)
 
 
 def write_png_rgba(path, width, height, pixels):
@@ -70,100 +134,90 @@ def write_png_rgba(path, width, height, pixels):
         f.write(png_bytes)
 
 
-def new_canvas(fill=C_BASE):
+def new_canvas(fill=C_MID_HIGH):
     return [[fill for _ in range(16)] for _ in range(16)]
 
 
 def make_pipe_body():
-    """Base fluid_pipe.png: brushed steel along Y, dark borders on X and ends."""
-    img = new_canvas(C_BASE)
+    """Base fluid_pipe.png: seamless IE-style warm galvanized steel cylinder (+8% contrast)."""
+    img = new_canvas(C_MID_HIGH)
     for y in range(16):
         for x in range(16):
-            if x in (0, 15) or y in (0, 15):
-                img[y][x] = C_BORDER_OUTER
-            elif x in (1, 14):
-                img[y][x] = C_BORDER_INNER
-            elif x in (2, 13):
-                img[y][x] = C_SHADE
-            elif x in (5, 6):
-                # Subtle longitudinal brushed highlight
-                img[y][x] = C_HIGHLIGHT if (y % 3 != 0) else C_BASE
-            elif x == 9:
-                img[y][x] = C_HIGHLIGHT if (y % 4 == 1) else C_BASE
-            elif x in (3, 12):
-                img[y][x] = C_SHADE if (y % 2 == 0) else C_BASE
-            else:
-                img[y][x] = C_BASE
+            base = BODY_PROFILE[x]
+            img[y][x] = shift_rgb(base, MICRO_GRAIN[y][x])
     return img
 
 
-def make_collar():
-    """fluid_pipe_collar.png: crisp dark-rimmed steel flange."""
-    img = new_canvas(C_BASE)
+def make_collar(accent=None):
+    """fluid_pipe_collar.png: subtle IE-style steel flange/coupling."""
+    img = new_canvas(C_COLLAR_MID)
     for y in range(16):
         for x in range(16):
+            grain = MICRO_GRAIN[y][x]
             if x in (0, 15) or y in (0, 15):
-                img[y][x] = C_BORDER_OUTER
+                img[y][x] = shift_rgb(C_COLLAR_RIM, grain // 2)
             elif x in (1, 14) or y in (1, 14):
-                img[y][x] = C_BORDER_INNER
-            elif x in (2, 13) or y in (2, 13):
-                img[y][x] = C_SHADE
+                img[y][x] = shift_rgb(C_COLLAR_DARK, grain)
             elif 4 <= x <= 11 and 4 <= y <= 11:
                 if x in (4, 11) or y in (4, 11):
-                    img[y][x] = C_BORDER_INNER
+                    img[y][x] = shift_rgb(C_COLLAR_RIM, grain // 2)
                 else:
-                    img[y][x] = C_SHADE
-            elif y in (3, 12) and 3 <= x <= 12:
-                img[y][x] = C_HIGHLIGHT if (x % 2 == 1) else C_BASE
-            elif x in (3, 12) and 3 <= y <= 12:
-                img[y][x] = C_HIGHLIGHT if (y % 2 == 1) else C_BASE
+                    img[y][x] = shift_rgb(C_COLLAR_DARK, grain)
+            elif x in (2, 13) or y in (2, 13):
+                img[y][x] = shift_rgb(C_COLLAR_HI, grain)
             else:
-                img[y][x] = C_BASE
+                img[y][x] = shift_rgb(C_COLLAR_LIGHT, grain)
+    if accent is not None:
+        # Ultra-subtle 1px corner pips on advanced collar
+        for (px, py) in ((3, 3), (12, 3), (3, 12), (12, 12)):
+            img[py][px] = accent
     return img
 
 
 def make_core_base():
-    """Framed 16x16 brushed industrial steel base for variant pipe cores."""
-    img = new_canvas(C_BASE)
+    """Softly beveled 16x16 IE-style warm steel junction cube for variant pipe cores."""
+    img = new_canvas(C_MID_HIGH)
     for y in range(16):
         for x in range(16):
-            if x in (0, 15) or y in (0, 15):
-                img[y][x] = C_BORDER_OUTER
-            elif x in (1, 14) or y in (1, 14):
-                img[y][x] = C_BORDER_INNER
-            elif x in (2, 13) or y in (2, 13):
-                img[y][x] = C_SHADE
-            elif x in (5, 6) and 3 <= y <= 12:
-                img[y][x] = C_HIGHLIGHT if (y % 3 != 0) else C_BASE
-            elif x == 10 and 3 <= y <= 12:
-                img[y][x] = C_HIGHLIGHT if (y % 4 == 2) else C_BASE
+            grain = MICRO_GRAIN[y][x]
+            dist = min(x, 15 - x, y, 15 - y)
+            if dist == 0:
+                c = C_CORE_EDGE
+            elif dist == 1:
+                c = C_EDGE_INNER
+            elif dist == 2:
+                c = C_MID_LOW
+            elif dist == 3:
+                c = C_MID_HIGH
             else:
-                img[y][x] = C_BASE
+                # Slight smooth dome highlight toward center
+                c = C_HIGHLIGHT if (4 <= x <= 11 and 4 <= y <= 11) else C_MID_HIGH
+            img[y][x] = shift_rgb(c, grain)
     return img
 
 
 def make_advanced():
-    """advanced_fluid_pipe.png: 1px #3AA6B9 cyan ring/ticks."""
+    """advanced_fluid_pipe.png: subtle, minimalist muted-teal 1px hairline inlay."""
     img = make_core_base()
-    for i in range(2, 14):
-        img[2][i] = C_CYAN
-        img[13][i] = C_CYAN
-        img[i][2] = C_CYAN
-        img[i][13] = C_CYAN
-    # Crisp 1px inner ticks on cardinal midpoints
-    img[3][7] = C_CYAN
-    img[3][8] = C_CYAN
-    img[12][7] = C_CYAN
-    img[12][8] = C_CYAN
+    # Delicate 1px hairline border inset at 2px with softened corners
+    for i in range(3, 13):
+        img[2][i] = C_ACCENT_CYAN
+        img[13][i] = C_ACCENT_CYAN
+        img[i][2] = C_ACCENT_CYAN
+        img[i][13] = C_ACCENT_CYAN
+    for (cx, cy) in ((2, 2), (13, 2), (2, 13), (13, 13)):
+        img[cy][cx] = C_ACCENT_CYAN2
     return img
 
 
 def make_valve(slit_color):
-    """fluid_pipe_valve_on/off.png: crisp 2x4 px indicator slit."""
+    """fluid_pipe_valve_on/off.png: clean, minimal recessed 2x4 indicator slit."""
     img = make_core_base()
+    # Soft 1px metallic recess frame (no heavy black box)
     for y in range(5, 11):
         for x in range(6, 10):
-            img[y][x] = C_BORDER_OUTER
+            img[y][x] = C_CORE_RECESS
+    # Minimalist muted status bar
     for y in range(6, 10):
         for x in (7, 8):
             img[y][x] = slit_color
@@ -171,54 +225,55 @@ def make_valve(slit_color):
 
 
 def make_check():
-    """fluid_pipe_check.png: minimal 3x3 directional chevron (#D0D6DC / #3AA6B9)."""
+    """fluid_pipe_check.png: subtle compact directional chevron without dark box."""
     img = make_core_base()
-    for y in range(5, 11):
-        for x in range(5, 11):
-            if (x in (5, 10)) or (y in (5, 10)):
-                img[y][x] = C_BORDER_INNER
-            else:
-                img[y][x] = C_SHADE
-    # 3x3 chevron centered at (7, 7)
-    img[6][7] = C_CYAN
-    img[7][6] = C_LIGHT_STEEL
-    img[7][7] = C_CYAN
-    img[7][8] = C_LIGHT_STEEL
-    img[8][6] = C_LIGHT_STEEL
-    img[8][8] = C_LIGHT_STEEL
+    # Compact engraved chevron pointing up (north), rotated by blockstate/model
+    img[6][7] = C_ACCENT_CYAN
+    img[6][8] = C_ACCENT_CYAN
+    img[7][6] = C_CORE_DARK
+    img[7][7] = C_ACCENT_CYAN
+    img[7][8] = C_ACCENT_CYAN
+    img[7][9] = C_CORE_DARK
+    img[8][6] = C_CORE_RECESS
+    img[8][9] = C_CORE_RECESS
+    # Subtle highlight beneath chevron for clean engraved depth
+    img[8][7] = C_ACCENT_LIGHT
+    img[8][8] = C_ACCENT_LIGHT
     return img
 
 
 def make_router():
-    """fluid_pipe_router.png: clean 2x2 center node with 1px cardinal ticks."""
+    """fluid_pipe_router.png: minimalist 2x2 soft-teal center node with 1px engraved ticks."""
     img = make_core_base()
+    # Soft 1px recessed halo around center node
     for y in range(6, 10):
         for x in range(6, 10):
-            img[y][x] = C_BORDER_INNER
-    # 2x2 center node
+            img[y][x] = C_CORE_RECESS
+    # Muted 2x2 center node
     for y in (7, 8):
         for x in (7, 8):
-            img[y][x] = C_CYAN
-    # 1px cardinal ticks (#D0D6DC)
-    img[4][7] = C_LIGHT_STEEL
-    img[4][8] = C_LIGHT_STEEL
-    img[11][7] = C_LIGHT_STEEL
-    img[11][8] = C_LIGHT_STEEL
-    img[7][4] = C_LIGHT_STEEL
-    img[8][4] = C_LIGHT_STEEL
-    img[7][11] = C_LIGHT_STEEL
-    img[8][11] = C_LIGHT_STEEL
+            img[y][x] = C_ACCENT_CYAN
+    # Subtle 1px cardinal ticks (single-pixel engraved marks)
+    img[4][7] = C_CORE_DARK
+    img[4][8] = C_CORE_DARK
+    img[11][7] = C_CORE_DARK
+    img[11][8] = C_CORE_DARK
+    img[7][4] = C_CORE_DARK
+    img[8][4] = C_CORE_DARK
+    img[7][11] = C_CORE_DARK
+    img[8][11] = C_CORE_DARK
     return img
 
 
 def make_overflow():
-    """fluid_pipe_overflow.png: minimal 1x4 px #C98A2C amber pressure slit."""
+    """fluid_pipe_overflow.png: minimalist 2x4 soft-amber pressure indicator slit."""
     img = make_core_base()
     for y in range(5, 11):
-        for x in range(6, 9):
-            img[y][x] = C_BORDER_OUTER
+        for x in range(6, 10):
+            img[y][x] = C_CORE_RECESS
     for y in range(6, 10):
-        img[y][7] = C_AMBER
+        for x in (7, 8):
+            img[y][x] = C_ACCENT_AMBER
     return img
 
 
@@ -227,8 +282,9 @@ def main():
         "fluid_pipe.png": make_pipe_body(),
         "fluid_pipe_collar.png": make_collar(),
         "advanced_fluid_pipe.png": make_advanced(),
-        "fluid_pipe_valve_on.png": make_valve(C_GREEN),
-        "fluid_pipe_valve_off.png": make_valve(C_RED),
+        "advanced_fluid_pipe_collar.png": make_collar(accent=C_ACCENT_CYAN2),
+        "fluid_pipe_valve_on.png": make_valve(C_ACCENT_GREEN),
+        "fluid_pipe_valve_off.png": make_valve(C_ACCENT_RED),
         "fluid_pipe_check.png": make_check(),
         "fluid_pipe_router.png": make_router(),
         "fluid_pipe_overflow.png": make_overflow(),

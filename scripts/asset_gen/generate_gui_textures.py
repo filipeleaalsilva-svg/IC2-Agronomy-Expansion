@@ -779,11 +779,11 @@ def build_screen(
         draw_gauge(im, draw, sprites, 50, 28, 20, 50, p, kind="fluid")
         draw_gauge(im, draw, sprites, 112, 28, 20, 50, p, kind="fluid")
         draw_gauge(im, draw, sprites, 72, 59, 38, 5, p, kind="progress")
-        # Subtle vertical conduit from Redstone slot (80,32) to progress bar (64,59,48,5)
+        # Subtle vertical conduit from the Diluted Redstone container slot.
         fill_rect(draw, 79, 50, 2, 8, p["engrave_dark"])
         fill_rect(draw, 81, 50, 1, 8, p["engrave_light"])
         # Clean symmetric 4-slot layout (no overlapping arrow behind progress text)
-        draw_slot(im, draw, sprites, 72, 32, p, icon="redstone")
+        draw_slot(im, draw, sprites, 72, 32, p, icon="cell")
         draw_slot(im, draw, sprites, 28, 84, p, icon="cell")
         draw_slot(im, draw, sprites, 84, 84, p, icon="cell")
         draw_slot(im, draw, sprites, 116, 84, p)

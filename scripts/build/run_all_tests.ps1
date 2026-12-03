@@ -33,7 +33,9 @@ foreach ($f in $xmlFiles) {
     $totalSkipped += [int]$x.testsuite.skipped
 }
 Write-Host ("Unitarios: {0} suites, {1} testes (failures={2}, errors={3}, skipped={4})" -f $xmlFiles.Count, $totalTests, $totalFailures, $totalErrors, $totalSkipped) -ForegroundColor Green
-if ($totalFailures -gt 0 -or $totalErrors -gt 0) { throw "Testes unitarios falharam" }
+if ($totalTests -eq 0 -or $totalFailures -gt 0 -or $totalErrors -gt 0 -or $totalSkipped -gt 0) {
+    throw "Gate G5 exige testes executados, sem falhas, erros ou testes ignorados."
+}
 
 # Montar classpath do Cleanroom 0.6.11-alpha
 $cleanroomJar = Join-Path $CleanroomRoot "libraries\com\cleanroommc\cleanroom\0.6.11-alpha\cleanroom-0.6.11-alpha.jar"

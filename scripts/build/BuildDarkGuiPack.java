@@ -26,9 +26,11 @@ public final class BuildDarkGuiPack {
         "equipment_mixer.png",
         "equipment_monitor.png",
         "equipment_monitor_compact.png",
+        "equipment_transposer.png",
         "equipment_weeder_compact.png",
         "equipment_weeder_expanded.png",
         "fluid_tank.png",
+        "fuel_tank.png",
         "guide_book.png",
         "manager_advanced.png",
         "manager_advanced_compact.png",
@@ -38,7 +40,7 @@ public final class BuildDarkGuiPack {
     public static void main(String[] args) throws IOException {
         Path root = Paths.get("").toAbsolutePath();
         Path lightDir = root.resolve("src/main/resources/assets/cropmanager/textures/gui");
-        Path packDir = root.resolve("dist/CropManager-GUI-Dark-0.5.0-alpha11");
+        Path packDir = root.resolve("dist/CropManager-GUI-Dark-0.5.0-alpha12");
         Path darkGuiDir = packDir.resolve("assets/cropmanager/textures/gui");
         Files.createDirectories(darkGuiDir);
 
@@ -70,9 +72,9 @@ public final class BuildDarkGuiPack {
 
         // Build ZIP archives
         Path[] targets = {
-            root.resolve("dist/IC2-Agronomy-Expansion-GUI-Dark-0.5.0-alpha11.zip"),
-            root.resolve("dist/CropManager-GUI-Dark-0.5.0-alpha11.zip"),
-            root.resolve("build/libs/IC2-Agronomy-Expansion-GUI-Dark-0.5.0-alpha11.zip")
+            root.resolve("dist/IC2-Agronomy-Expansion-GUI-Dark-0.5.0-alpha12.zip"),
+            root.resolve("dist/CropManager-GUI-Dark-0.5.0-alpha12.zip"),
+            root.resolve("build/libs/IC2-Agronomy-Expansion-GUI-Dark-0.5.0-alpha12.zip")
         };
 
         for (Path zipPath : targets) {
