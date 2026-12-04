@@ -191,8 +191,11 @@ public final class ClientProxy extends CommonProxy {
         net.minecraft.client.renderer.block.statemap.StateMap pipeMap =
                 new net.minecraft.client.renderer.block.statemap.StateMap.Builder()
                         .ignore(ManagerBlock.FACING, ManagerBlock.ACTIVE).build();
+        net.minecraft.client.renderer.block.statemap.StateMap mixerMap =
+                new net.minecraft.client.renderer.block.statemap.StateMap.Builder()
+                        .ignore(ManagerBlock.EAST, ManagerBlock.SOUTH, ManagerBlock.WEST, ManagerBlock.UP, ManagerBlock.DOWN).build();
         for (ManagerBlock block : CropManager.BLOCKS) {
-            ModelLoader.setCustomStateMapper(block, block == CropManager.THERMAL_PIPE ? pipeMap : machineMap);
+            ModelLoader.setCustomStateMapper(block, block == CropManager.THERMAL_PIPE ? pipeMap : block == CropManager.WEED_EX_FABRICATOR ? mixerMap : machineMap);
             ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(block), 0, new ModelResourceLocation(block.getRegistryName(), "inventory"));
         }
         ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(CropManager.MANUAL_COMPOSTER), 0, new ModelResourceLocation(CropManager.MANUAL_COMPOSTER.getRegistryName(), "inventory"));
@@ -276,7 +279,7 @@ public final class ClientProxy extends CommonProxy {
             ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(lamp), 0,
                     new ModelResourceLocation(lamp.getRegistryName(), "inventory"));
         }
-        for (Item item : new Item[] {CropManager.PROBE, CropManager.WEED_KILLER, CropManager.WIRELESS_RANGE, CropManager.HARVEST_TRANSFER, CropManager.WIRELESS_EU, CropManager.GRINDING_BLADE, CropManager.RESERVOIR_CAPACITY, CropManager.RESERVOIR_PUMP, CropManager.RESERVOIR_RESERVE, CropManager.ORGANIC_COMPOST, CropManager.CATALYTIC_FERTILIZER, CropManager.MUTAGENIC_POWDER, CropManager.NITRO_ESSENCE, CropManager.BIO_FIBER, CropManager.OSMIUM_FRAGMENT, CropManager.STARMETAL_FRAGMENT, CropManager.WEED_SEED, CropManager.PORTABLE_DATABASE, CropManager.CROSSING_TOOL, CropManager.UPGRADE_LINKER, CropManager.AGRICULTURAL_MANUAL, CropManager.MULTIBLOCK_PROJECTOR}) ModelLoader.setCustomModelResourceLocation(item, 0, new ModelResourceLocation(item.getRegistryName(), "inventory"));
+        for (Item item : new Item[] {CropManager.PROBE, CropManager.WEED_KILLER, CropManager.WIRELESS_RANGE, CropManager.HARVEST_TRANSFER, CropManager.WIRELESS_EU, CropManager.GRINDING_BLADE, CropManager.RESERVOIR_CAPACITY, CropManager.RESERVOIR_PUMP, CropManager.RESERVOIR_RESERVE, CropManager.ORGANIC_COMPOST, CropManager.CATALYTIC_FERTILIZER, CropManager.MUTAGENIC_POWDER, CropManager.NITRO_ESSENCE, CropManager.BIO_FIBER, CropManager.OSMIUM_FRAGMENT, CropManager.STARMETAL_FRAGMENT, CropManager.WEED_SEED, CropManager.PORTABLE_DATABASE, CropManager.CROSSING_TOOL, CropManager.UPGRADE_LINKER, CropManager.AGRICULTURAL_MANUAL, CropManager.MULTIBLOCK_PROJECTOR, CropManager.ITEM_FILTER, CropManager.ADVANCED_ITEM_FILTER, CropManager.LIMIT_ITEM_FILTER, CropManager.FLUID_FILTER, CropManager.ADVANCED_FLUID_FILTER, CropManager.EXTRACT_UPGRADE, CropManager.EXTRACT_LIMITER_UPGRADE}) ModelLoader.setCustomModelResourceLocation(item, 0, new ModelResourceLocation(item.getRegistryName(), "inventory"));
         ClientRegistry.bindTileEntitySpecialRenderer(FluidPipeTile.class, new PressurizedPipeRenderer());
         ClientRegistry.bindTileEntitySpecialRenderer(MonitorTile.class, new MonitorRenderer());
         ClientRegistry.bindTileEntitySpecialRenderer(HydroponicChamberTile.class, new HydroponicChamberRenderer());
@@ -316,6 +319,14 @@ public final class ClientProxy extends CommonProxy {
         if (id == BiogasSprayerTile.GUI && tile instanceof BiogasSprayerTile) return new AgriculturalMachineGui(player.inventory, (FarmTile) tile);
         if (id == BiogasGeneratorTile.GUI && tile instanceof BiogasGeneratorTile) return new AgriculturalMachineGui(player.inventory, (BiogasGeneratorTile) tile);
         if (id == FluidPipeTile.ROUTER_GUI && tile instanceof FluidPipeTile) return new FluidPipeRouterGui(player.inventory, (FluidPipeTile) tile);
+        if (id >= HybridFiberCableTile.GUI_BASE && id < HybridFiberCableTile.GUI_BASE + 6
+                && tile instanceof HybridFiberCableTile) {
+            return new HybridFiberCableGui(player.inventory, (HybridFiberCableTile) tile,
+                    net.minecraft.util.EnumFacing.byIndex(id - HybridFiberCableTile.GUI_BASE));
+        }
+        if (id == CableFilterItem.GUI) {
+            return new CableFilterGui(player.inventory, x);
+        }
         if (id == 15 && tile instanceof AgriculturalReservoirTile)
             return new ReservoirGui(player.inventory, (AgriculturalReservoirTile) tile);
         if (id == 16 && tile instanceof IndustrialTankTile)
@@ -345,6 +356,19 @@ public final class ClientProxy extends CommonProxy {
             if (tile != null && mc.player.openContainer.windowId == message.window && tile.getPos().equals(message.pos)) {
                 tile.acceptGuiState(message.tag);
                 if (tile instanceof ManagerTile || tile instanceof WeederTile) AreaPreview.refresh(tile);
+            }
+        });
+    }
+    @Override public void receiveCableState(ManagerNetwork.CableState message) {
+        Minecraft mc = Minecraft.getMinecraft();
+        mc.addScheduledTask(() -> {
+            if (mc.player == null || message.tag == null) return;
+            if (mc.player.openContainer instanceof HybridFiberCableContainer
+                    && mc.player.openContainer.windowId == message.window) {
+                HybridFiberCableContainer cont = (HybridFiberCableContainer) mc.player.openContainer;
+                if (cont.cable.getPos().equals(message.pos)) {
+                    cont.cable.readFromNBT(message.tag);
+                }
             }
         });
     }

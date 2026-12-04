@@ -221,9 +221,9 @@ public class PersistenceTest {
         NBTTagCompound snap = MonitorTile.readTarget(manager);
         assertEquals(256.0, snap.getDouble("EU"), 0);
         assertEquals("manager", snap.getString("Target"));
-        // Verify Weed-Ex mixer slot layout invariants (9 slots: redstone at 0, output at 3, upgrades at 4..7, battery at 8)
+        // Verify Industrial Mixer slot layout invariants (17 slots: fluid containers 0..2, output 3, upgrades 4..7, battery 8, solid inputs 9..16)
         WeedExFabricatorTile mixer = new WeedExFabricatorTile();
-        assertEquals(9, mixer.inventory.getSlots());
+        assertEquals(17, mixer.inventory.getSlots());
         assertFalse(mixer.inventory.isItemValid(WeedExFabricatorTile.REDSTONE, new ItemStack(Items.REDSTONE)));
         assertFalse(mixer.inventory.isItemValid(WeedExFabricatorTile.REDSTONE, new ItemStack(Items.SPIDER_EYE)));
         assertFalse(mixer.inventory.isItemValid(WeedExFabricatorTile.CONTAINER_OUT, new ItemStack(Items.BUCKET)));

@@ -252,9 +252,9 @@ public final class ManualRegistry {
         eExtractor.withRecipes("grin_extractor");
         catChem.addEntry(eExtractor);
 
-        ManualEntry eMixer = entry("weed_ex_fabricator", "chemistry", new ItemStack(CropManager.WEED_EX_FABRICATOR),
+        ManualEntry eMixer = entry("industrial_mixer", "chemistry", new ItemStack(CropManager.WEED_EX_FABRICATOR),
                 "cropmanager.guide.weed_ex_fabricator.title", "cropmanager.guide.weed_ex_fabricator.desc", "cropmanager.guide.weed_ex_fabricator.info");
-        eMixer.withRecipes("weed_ex_fabricator");
+        eMixer.withRecipes("industrial_mixer");
         catChem.addEntry(eMixer);
 
         ManualEntry eNitro = entry("nitro_essence", "chemistry", new ItemStack(CropManager.NITRO_ESSENCE),
@@ -352,6 +352,14 @@ public final class ManualRegistry {
         // 5. UPGRADES & FERRAMENTAS (upgrades)
         // ==========================================
         ManualCategory catUpgrades = new ManualCategory("upgrades", "cropmanager.guide.cat.upgrades", new ItemStack(CropManager.WIRELESS_EU));
+        for (net.minecraft.item.Item item : new net.minecraft.item.Item[]{CropManager.ITEM_FILTER,
+                CropManager.ADVANCED_ITEM_FILTER, CropManager.LIMIT_ITEM_FILTER, CropManager.FLUID_FILTER,
+                CropManager.ADVANCED_FLUID_FILTER, CropManager.EXTRACT_UPGRADE, CropManager.EXTRACT_LIMITER_UPGRADE}) {
+            String id = item.getRegistryName().getPath();
+            catUpgrades.addEntry(entry(id, catUpgrades.getId(), new ItemStack(item),
+                    "item.cropmanager." + id + ".name", "cropmanager." + id + "_help",
+                    "cropmanager.guide.hybrid_fiber_cable.info").withRecipes(id));
+        }
 
         ManualEntry eWeedKill = entry("weed_killer_upgrade", "upgrades", new ItemStack(CropManager.WEED_KILLER),
                 "cropmanager.guide.weed_killer_upgrade.title", "cropmanager.guide.weed_killer_upgrade.desc", "cropmanager.guide.weed_killer_upgrade.info");

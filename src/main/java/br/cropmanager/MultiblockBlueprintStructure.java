@@ -29,7 +29,7 @@ public final class MultiblockBlueprintStructure {
         FUEL_TANK("fuel_tank", 3, 3, 5),
         AGRICULTURAL_SILO("agricultural_silo", 3, 7, 3),
         BIOGAS_GENERATOR("biogas_generator", BiogasGeneratorStructure.WIDTH, BiogasGeneratorStructure.HEIGHT, BiogasGeneratorStructure.DEPTH),
-        WEED_EX_FABRICATOR("weed_ex_fabricator", 2, 3, 3);
+        WEED_EX_FABRICATOR("industrial_mixer", 2, 3, 3);
 
         public final String id;
         public final int width;
@@ -92,6 +92,7 @@ public final class MultiblockBlueprintStructure {
         public static Blueprint byId(@Nullable String id) {
             if (id != null) {
                 String norm = id.trim().toLowerCase(Locale.ROOT);
+                if ("weed_ex_fabricator".equals(norm)) return WEED_EX_FABRICATOR;
                 for (Blueprint bp : values()) {
                     if (bp.id.equals(norm)) return bp;
                 }

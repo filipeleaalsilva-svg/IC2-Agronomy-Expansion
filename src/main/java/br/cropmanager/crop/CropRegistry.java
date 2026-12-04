@@ -150,21 +150,23 @@ public final class CropRegistry {
     public static final OsmiumCrop OSMIUM = new OsmiumCrop();
     public static final StarmetalCrop STARMETAL = new StarmetalCrop();
 
+    public static final NetherMetalCrop ARDITE = new NetherMetalCrop("ardite", "Ardite");
+    public static final NetherMetalCrop COBALT = new NetherMetalCrop("cobalt", "Cobalt");
+
     public static final List<BaseCropCard> ALL = Collections.unmodifiableList(
             Arrays.asList(GRINBLOOM, BIOREED, NITROBULB, LAZULI_BLOOM, IRID_MOSS, RADBLOOM,
                     GLOWBLOOM, QUARTZREED, LITHIVINE, SULFURBUD,
-                    RESINCANE, CRYOLOTUS, CUPRIC_MOSS, STANNUM_HERB, VOLTREED, WEED_CROP, OSMIUM, STARMETAL)
+                    RESINCANE, CRYOLOTUS, CUPRIC_MOSS, STANNUM_HERB, VOLTREED, WEED_CROP, OSMIUM, STARMETAL, ARDITE, COBALT)
     );
 
     private CropRegistry() {}
 
     public static List<BaseCropCard> available() {
-        boolean osmium = OsmiumCrop.available();
-        boolean starmetal = StarmetalCrop.available();
-        if (osmium && starmetal) return ALL;
-        if (!starmetal) return ALL.subList(0, ALL.size() - (osmium ? 1 : 2));
-        List<BaseCropCard> crops = new java.util.ArrayList<>(ALL.subList(0, ALL.size() - 2));
-        crops.add(STARMETAL);
+        List<BaseCropCard> crops = new java.util.ArrayList<>(ALL);
+        if (!OsmiumCrop.available()) crops.remove(OSMIUM);
+        if (!StarmetalCrop.available()) crops.remove(STARMETAL);
+        if (!ARDITE.available()) crops.remove(ARDITE);
+        if (!COBALT.available()) crops.remove(COBALT);
         return Collections.unmodifiableList(crops);
     }
 
@@ -177,6 +179,9 @@ public final class CropRegistry {
             for (ItemStack stack : net.minecraftforge.oredict.OreDictionary.getOres("ingotOsmium")) {
                 Crops.instance.registerBaseSeed(stack, OSMIUM, 1, 1, 1, 1);
             }
+        }
+        for (NetherMetalCrop card : Arrays.asList(ARDITE, COBALT)) {
+            if (card.available()) Crops.instance.registerBaseSeed(card.ingot(), card, 1, 1, 1, 1);
         }
         ItemStack starmetal = StarmetalCrop.ingot();
         if (!starmetal.isEmpty()) Crops.instance.registerBaseSeed(starmetal, STARMETAL, 1, 1, 1, 1);

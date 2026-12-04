@@ -43,7 +43,7 @@ import org.apache.logging.log4j.Logger;
 public final class CropManager {
     public static final String ID = "cropmanager";
     public static final String NAME = "IC2: Agronomy Expansion";
-    public static final String VERSION = "0.5.0-alpha12";
+    public static final String VERSION = "0.5.0-alpha13";
     public static final net.minecraft.creativetab.CreativeTabs TAB = new net.minecraft.creativetab.CreativeTabs(ID) {
         @Override
         @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
@@ -61,7 +61,7 @@ public final class CropManager {
     public static final ManagerBlock ADVANCED = new ManagerBlock("advanced_crop_manager", 1);
     public static final ManagerBlock MONITOR = new ManagerBlock("agricultural_monitor", 3);
     public static final ManagerBlock COMPOSTER = new ManagerBlock("electric_composter", 4);
-    public static final ManagerBlock WEED_EX_FABRICATOR = new ManagerBlock("weed_ex_fabricator", 9);
+    public static final ManagerBlock WEED_EX_FABRICATOR = new ManagerBlock("industrial_mixer", 9);
     public static final WeedExFactoryTopBlock WEED_EX_FACTORY_TOP = new WeedExFactoryTopBlock();
     public static final WeedExFactoryBlock WEED_EX_CRUSHER = new WeedExFactoryBlock(
             "weed_ex_crusher", WeedExFactoryTopBlock.Kind.CRUSHER, WeedExCrusherTile::new);
@@ -253,6 +253,13 @@ public final class CropManager {
     public static final Item RESERVOIR_RESERVE = new TooltipItem("reservoir_reserve", TAB, 1, "cropmanager.reservoir_reserve_help");
     public static final Item AGRICULTURAL_MANUAL = new br.cropmanager.guide.ItemAgriculturalManual();
     public static final MultiblockProjectorItem MULTIBLOCK_PROJECTOR = new MultiblockProjectorItem();
+    public static final CableFilterItem ITEM_FILTER = new CableFilterItem("item_filter", CableFilterData.FilterKind.ITEM_BASIC);
+    public static final CableFilterItem ADVANCED_ITEM_FILTER = new CableFilterItem("advanced_item_filter", CableFilterData.FilterKind.ITEM_ADVANCED);
+    public static final CableFilterItem LIMIT_ITEM_FILTER = new CableFilterItem("limit_item_filter", CableFilterData.FilterKind.ITEM_LIMIT);
+    public static final CableFilterItem FLUID_FILTER = new CableFilterItem("fluid_filter", CableFilterData.FilterKind.FLUID_BASIC);
+    public static final CableFilterItem ADVANCED_FLUID_FILTER = new CableFilterItem("advanced_fluid_filter", CableFilterData.FilterKind.FLUID_ADVANCED);
+    public static final CableUpgradeItem EXTRACT_UPGRADE = new CableUpgradeItem("extract_upgrade", false);
+    public static final CableUpgradeItem EXTRACT_LIMITER_UPGRADE = new CableUpgradeItem("extract_limiter_upgrade", true);
     public static final ManagerBlock[] BLOCKS = {BASIC, ADVANCED, MONITOR, COMPOSTER, WEEDER, WEED_EX_FABRICATOR, GRIN_GRINDER, GRIN_EXTRACTOR, THERMAL_PIPE, SEED_ANALYZER, HYDROPONIC_CHAMBER, GENE_TRANSPOSER};
     @SidedProxy(clientSide = "br.cropmanager.ClientProxy", serverSide = "br.cropmanager.CommonProxy")
     public static CommonProxy proxy;
@@ -317,7 +324,16 @@ public final class CropManager {
 
     @Mod.EventHandler
     public void postInit(net.minecraftforge.fml.common.event.FMLPostInitializationEvent event) {
+        if (IndustrialMixerRecipe.resolveCrudeOilFluid() == null) {
+            FluidRegistry.registerFluid(new Fluid("crude_oil", new ResourceLocation("minecraft", "blocks/water_still"),
+                    new ResourceLocation("minecraft", "blocks/water_flow")).setColor(0xff302820));
+        }
         br.cropmanager.crop.CropPluginCompat.register();
+    }
+
+    @Mod.EventHandler
+    public void loadComplete(net.minecraftforge.fml.common.event.FMLLoadCompleteEvent event) {
+        if (net.minecraftforge.fml.common.Loader.isModLoaded("immersiveengineering")) ImmersiveMixerCompat.load();
     }
 
     @SubscribeEvent public static void blocks(RegistryEvent.Register<Block> event) {
@@ -449,6 +465,13 @@ public final class CropManager {
         event.getRegistry().register(UPGRADE_LINKER);
         event.getRegistry().register(AGRICULTURAL_MANUAL);
         event.getRegistry().register(MULTIBLOCK_PROJECTOR);
+        event.getRegistry().register(ITEM_FILTER);
+        event.getRegistry().register(ADVANCED_ITEM_FILTER);
+        event.getRegistry().register(LIMIT_ITEM_FILTER);
+        event.getRegistry().register(FLUID_FILTER);
+        event.getRegistry().register(ADVANCED_FLUID_FILTER);
+        event.getRegistry().register(EXTRACT_UPGRADE);
+        event.getRegistry().register(EXTRACT_LIMITER_UPGRADE);
     }
     @SubscribeEvent public static void crops(ic2.api.crops.Crops.CropRegisterEvent event) {
         br.cropmanager.crop.CropRegistry.registerAll();
@@ -464,6 +487,7 @@ public final class CropManager {
             String name=m.key.getPath();
             if(name.equals("agricultural_collector") || name.equals("seed_classifier") || name.equals("seed_workbench"))m.remap(COMPOSTER);
             else if(name.equals("greenhouse_vent"))m.remap(GREENHOUSE_FRAME);
+            else if(name.equals("weed_ex_fabricator"))m.remap(WEED_EX_FABRICATOR);
         }
     }
     @SubscribeEvent public static void missingItems(RegistryEvent.MissingMappings<Item> event) {
@@ -481,6 +505,7 @@ public final class CropManager {
             else if(name.equals("compost"))m.remap(Item.getItemFromBlock(net.minecraft.init.Blocks.DIRT));
             else if(name.equals("agricultural_collector") || name.equals("seed_classifier") || name.equals("seed_workbench"))m.remap(Item.getItemFromBlock(COMPOSTER));
             else if(name.equals("greenhouse_vent"))m.remap(Item.getItemFromBlock(GREENHOUSE_FRAME));
+            else if(name.equals("weed_ex_fabricator"))m.remap(Item.getItemFromBlock(WEED_EX_FABRICATOR));
         }
     }
     @SubscribeEvent public static void recipes(RegistryEvent.Register<IRecipe> event) {
@@ -542,7 +567,7 @@ public final class CropManager {
         recipe(event, "electric_composter", new ItemStack(COMPOSTER), "IFI", "CMC", "III",
                 'I', net.minecraft.init.Items.IRON_INGOT, 'F', net.minecraft.init.Blocks.FURNACE,
                 'C', basicCircuit, 'M', MANUAL_COMPOSTER);
-        recipe(event, "weed_ex_fabricator", new ItemStack(WEED_EX_FABRICATOR), "MGM", "GCG", "MRM",
+        recipe(event, "industrial_mixer", new ItemStack(WEED_EX_FABRICATOR), "MGM", "GCG", "MRM",
                 'M', INDUSTRIAL_MIXER_CASING, 'G', net.minecraft.init.Blocks.GLASS, 'C', circuit, 'R', net.minecraft.init.Items.REDSTONE);
         recipe(event, "industrial_mixer_casing", new ItemStack(INDUSTRIAL_MIXER_CASING, 4), "PIP", "IGI", "PIP",
                 'P', ironPlate, 'I', net.minecraft.init.Blocks.IRON_BARS, 'G', net.minecraft.init.Blocks.GLASS_PANE);
@@ -578,6 +603,13 @@ public final class CropManager {
         recipe(event, "advanced_fluid_pipe", new ItemStack(ADVANCED_FLUID_PIPE, 4), "GPG", "PCP", "GPG", 'G', net.minecraft.init.Items.GOLD_INGOT, 'P', FLUID_PIPE, 'C', basicCircuit);
         recipe(event, "fluid_pipe_overflow", new ItemStack(FLUID_PIPE_OVERFLOW, 2), " P ", "PBP", " H ", 'P', FLUID_PIPE, 'B', net.minecraft.init.Blocks.IRON_BARS, 'H', net.minecraft.init.Blocks.HOPPER);
         recipe(event, "fluid_pipe_check", new ItemStack(FLUID_PIPE_CHECK, 4), " I ", "PBP", " I ", 'I', net.minecraft.init.Items.IRON_INGOT, 'P', FLUID_PIPE, 'B', net.minecraft.init.Blocks.PISTON);
+        recipe(event, "item_filter", new ItemStack(ITEM_FILTER), " P ", "PHP", " P ", 'P', net.minecraft.init.Items.PAPER, 'H', net.minecraft.init.Blocks.HOPPER);
+        recipe(event, "advanced_item_filter", new ItemStack(ADVANCED_ITEM_FILTER), "RCR", "PFP", "R R", 'R', net.minecraft.init.Items.REDSTONE, 'C', basicCircuit, 'P', ironPlate, 'F', ITEM_FILTER);
+        recipe(event, "limit_item_filter", new ItemStack(LIMIT_ITEM_FILTER), "QCQ", "PFP", "R R", 'Q', net.minecraft.init.Items.QUARTZ, 'C', basicCircuit, 'P', ironPlate, 'F', ADVANCED_ITEM_FILTER, 'R', net.minecraft.init.Items.REDSTONE);
+        recipe(event, "fluid_filter", new ItemStack(FLUID_FILTER), " P ", "PBP", " P ", 'P', net.minecraft.init.Items.PAPER, 'B', net.minecraft.init.Items.BUCKET);
+        recipe(event, "advanced_fluid_filter", new ItemStack(ADVANCED_FLUID_FILTER), "RCR", "PFP", "R R", 'R', net.minecraft.init.Items.REDSTONE, 'C', basicCircuit, 'P', ironPlate, 'F', FLUID_FILTER);
+        recipe(event, "extract_upgrade", new ItemStack(EXTRACT_UPGRADE), " P ", "RCR", " I ", 'P', net.minecraft.init.Blocks.PISTON, 'R', net.minecraft.init.Items.REDSTONE, 'C', basicCircuit, 'I', ironPlate);
+        recipe(event, "extract_limiter_upgrade", new ItemStack(EXTRACT_LIMITER_UPGRADE), " C ", "RUR", " Q ", 'C', net.minecraft.init.Items.COMPARATOR, 'R', net.minecraft.init.Items.REDSTONE, 'U', EXTRACT_UPGRADE, 'Q', net.minecraft.init.Items.QUARTZ);
         recipe(event, "harvest_transfer_upgrade", new ItemStack(HARVEST_TRANSFER), "IDI", "CEC", "IDI", 'I', iridium, 'D', net.minecraft.init.Items.DIAMOND, 'C', circuit, 'E', net.minecraft.init.Items.ENDER_PEARL);
         recipe(event, "wireless_eu_upgrade", new ItemStack(WIRELESS_EU), "ERE", "ASA", "ETE", 'E', net.minecraft.init.Items.ENDER_PEARL, 'R', net.minecraft.init.Items.REDSTONE, 'A', circuit, 'S', required("upgrade", "energy_storage"), 'T', required("upgrade", "transformer"));
         recipe(event, "upgrade_linker", new ItemStack(UPGRADE_LINKER), " E ", "ICI", " R ", 'E', net.minecraft.init.Items.ENDER_PEARL, 'I', net.minecraft.init.Items.IRON_INGOT, 'C', circuit, 'R', net.minecraft.init.Items.REDSTONE);

@@ -7,6 +7,20 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não publicado]
 
+## [0.5.0-alpha13] - 2026-12-03
+
+### Transporte, processamento e cultivo
+
+- O Cabo de Fibra Híbrido agora transporta itens e fluidos em 16 canais. Clique com o botão direito em uma face para configurar a extração, a inserção, a prioridade e o sinal de redstone. O manual mostra as receitas dos cinco filtros e das duas melhorias de extração.
+- O roteador de fluidos aceita filtros por face. Com o HEI instalado, arraste um fluido da lista de ingredientes para o filtro desejado.
+- O cabo retoma a entrega automaticamente quando o chunk de destino volta a carregar e conserva os itens enquanto o destino está indisponível.
+- O Misturador Industrial aceita lúpulo e água para produzir biogás, processa Oil Berries em petróleo bruto e incorpora receitas do Mixer quando o Immersive Engineering está instalado.
+- O controlador do misturador passa a usar `industrial_mixer`. Blocos e itens antigos são remapeados. O Manual Agrícola exibe a receita atual e o projetor reconhece a seleção de misturador gravada em mundos anteriores.
+- Com os metais do Tinkers’ Construct disponíveis, ardite e cobalto podem ser cultivados em estacas do IC2 sobre terra arada com netherrack por baixo. A partir do segundo estágio, as plantas precisam de pelo menos 50% de calor na estufa.
+- Modelos e texturas atualizados para o reservatório agrícola, o silo, o tanque industrial e as máquinas da linha Weed-EX.
+
+## [0.5.0-alpha12]
+
 ### Processamento
 
 - O Diluente de Redstone substitui o Moedor de Grin, preserva o identificador do bloco e usa energia IC2 Tier 2. Cada lote transforma duas redstones e 250 mB de água em 250 mB de Redstone Diluída.

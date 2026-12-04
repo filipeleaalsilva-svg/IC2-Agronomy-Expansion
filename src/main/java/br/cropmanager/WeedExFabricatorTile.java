@@ -14,6 +14,8 @@ import net.minecraft.network.play.server.SPacketUpdateTileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 import net.minecraftforge.fluids.capability.IFluidHandler;
@@ -34,7 +36,6 @@ public final class WeedExFabricatorTile extends PoweredMachineTile implements St
     public static final int EXTRACT_CAPACITY = 16000, WEED_CAPACITY = 16000, EXTRACT_PER_RECIPE = 1000;
     public static final int WEED_PER_RECIPE = 500, DURATION = 100, EU_PER_TICK = 5;
     public int clientDuration = ManagerConfig.fabricatorDuration;
-    private static final IndustrialMixerRecipe RECIPE = IndustrialMixerRecipe.WEED_EX;
     private boolean formed;
     @Nullable
     private EnumFacing formedFront;
@@ -208,34 +209,39 @@ public final class WeedExFabricatorTile extends PoweredMachineTile implements St
 
     public WeedExFabricatorTile() {
         super(ManagerConfig.fabricatorEnergyCapacity, ManagerConfig.fabricatorSinkTier,
-                RECIPE.duration(), RECIPE.euPerTick(), "weedex_ready");
+                ManagerConfig.fabricatorDuration, ManagerConfig.fabricatorEuPerTick, "weedex_ready");
     }
     @Override protected ItemStackHandler machineInventory() { return inventory; }
     @Override protected int upgradeStartSlot() { return 4; }
     @Override protected int upgradeEndSlot() { return 8; }
     @Override protected int batterySlot() { return 8; }
-    @Override protected int baseDuration() { return RECIPE.duration(); }
-    @Override protected double baseEuPerTick() { return RECIPE.euPerTick(); }
+    @Override protected int baseDuration() { return recipeDuration > 0 ? recipeDuration : ManagerConfig.fabricatorDuration; }
+    @Override protected double baseEuPerTick() { return ManagerConfig.fabricatorEuPerTick; }
     @Override protected int baseEnergyCapacity() { return ManagerConfig.fabricatorEnergyCapacity; }
     @Override protected int baseSinkTier() { return ManagerConfig.fabricatorSinkTier; }
     public final FluidTank diluted = new FluidTank(16000) {
         @Override public boolean canFillFluidType(FluidStack fluid) {
-            return fluid != null && fluid.getFluid() == CropManager.DILUTED_REDSTONE;
+            return IndustrialMixerRecipe.isAcceptedPrimaryFluid(fluid);
         }
         @Override protected void onContentsChanged() { markDirty(); }
     };
     public final FluidTank extract = new FluidTank(ManagerConfig.fabricatorExtractCapacity) {
-        @Override public boolean canFillFluidType(FluidStack fluid) { return fluid != null && fluid.getFluid() == CropManager.GRIN_EXTRACT; }
+        @Override public boolean canFillFluidType(FluidStack fluid) {
+            return IndustrialMixerRecipe.isAcceptedSecondaryFluid(fluid);
+        }
         @Override protected void onContentsChanged() { markDirty(); }
     };
     public final FluidTank weed = new FluidTank(ManagerConfig.fabricatorWeedCapacity) {
-        @Override public boolean canFillFluidType(FluidStack fluid) { return fluid != null && fluid.getFluid() == FluidName.weed_ex.getInstance(); }
+        @Override public boolean canFillFluidType(FluidStack fluid) {
+            return IndustrialMixerRecipe.isAcceptedOutputFluid(fluid);
+        }
         @Override protected void onContentsChanged() { markDirty(); }
     };
-    /** Slots: redstone, full Grin Extract container, empty container for Weed-Ex, processed containers, 4 IC2 upgrades. */
+    /** Slots: primary fluid container, secondary fluid container, empty output container, processed containers, 4 IC2 upgrades, battery, 8 solid item inputs. */
     public static final int REDSTONE = 0, EXTRACT_IN = 1, BOTTLE_IN = 2, CONTAINER_OUT = 3;
+    public static final int ITEM_IN_START = 9, ITEM_IN_END = 17;
     private final java.util.List<ItemStack> legacyDrops = new java.util.ArrayList<>();
-    public final ItemStackHandler inventory = new ItemStackHandler(9) {
+    public final ItemStackHandler inventory = new ItemStackHandler(ITEM_IN_END) {
         @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
             if (!stack.isEmpty() && slot != CONTAINER_OUT && !isItemValid(slot, stack)) return stack;
             return super.insertItem(slot, stack, simulate);
@@ -244,11 +250,12 @@ public final class WeedExFabricatorTile extends PoweredMachineTile implements St
             if (stack.isEmpty()) return false;
             if (slot == REDSTONE) {
                 FluidStack fluid = fluidInSingleItem(stack);
-                return fluid != null && fluid.getFluid() == CropManager.DILUTED_REDSTONE;
+                return fluid != null && IndustrialMixerRecipe.isAcceptedPrimaryFluid(fluid);
             }
             if (slot == EXTRACT_IN) return isExtractContainer(stack);
-            if (slot == BOTTLE_IN) return isWeedExContainer(stack);
+            if (slot == BOTTLE_IN) return isOutputContainer(stack);
             if (slot == 8) return isBattery(stack);
+            if (slot >= ITEM_IN_START && slot < ITEM_IN_END) return IndustrialMixerRecipe.isAcceptedItem(stack);
             return slot >= 4 && slot < 8 && ManagerTile.isIc2Upgrade(stack);
         }
         @Override protected void onContentsChanged(int slot) { if (slot >= 4 && slot < 8) upgradesDirty = true; markDirty(); }
@@ -259,26 +266,30 @@ public final class WeedExFabricatorTile extends PoweredMachineTile implements St
         }
         @Override public int fill(FluidStack resource, boolean execute) {
             if (resource == null) return 0;
-            if (resource.getFluid() == CropManager.DILUTED_REDSTONE) return diluted.fill(resource, execute);
-            return resource.getFluid() == CropManager.GRIN_EXTRACT ? extract.fill(resource, execute) : 0;
+            if (IndustrialMixerRecipe.isAcceptedPrimaryFluid(resource)) return diluted.fill(resource, execute);
+            return IndustrialMixerRecipe.isAcceptedSecondaryFluid(resource) ? extract.fill(resource, execute) : 0;
         }
         @Override public FluidStack drain(FluidStack resource, boolean execute) {
-            return resource != null && resource.getFluid() == FluidName.weed_ex.getInstance() ? weed.drain(resource, execute) : null;
+            FluidStack current = weed.getFluid();
+            return resource != null && current != null && resource.getFluid() == current.getFluid()
+                    ? weed.drain(resource, execute) : null;
         }
         @Override public FluidStack drain(int amount, boolean execute) { return weed.drain(amount, execute); }
     };
 
-    private static boolean isWeedExContainer(ItemStack stack) {
+    private boolean isOutputContainer(ItemStack stack) {
         if (stack.isEmpty()) return false;
+        FluidStack current = weed.getFluid();
+        Fluid sampleFluid = current != null && current.getFluid() != null ? current.getFluid() : FluidName.weed_ex.getInstance();
         FluidTank sample = new FluidTank(1000);
-        sample.setFluid(new FluidStack(FluidName.weed_ex.getInstance(), 1000));
+        sample.setFluid(new FluidStack(sampleFluid, 1000));
         return FluidUtil.tryFillContainer(stack, sample, 1000, null, false).isSuccess();
     }
-    /** A container that holds Grin Extract and can be emptied into the input tank. */
+    /** A container that holds a secondary fluid and can be emptied into the secondary tank. */
     private static boolean isExtractContainer(ItemStack stack) {
         if (stack.isEmpty()) return false;
         FluidStack fluid = fluidInSingleItem(stack);
-        return fluid != null && fluid.getFluid() == CropManager.GRIN_EXTRACT;
+        return fluid != null && IndustrialMixerRecipe.isAcceptedSecondaryFluid(fluid);
     }
 
     @Override protected boolean processMachineTick() {
@@ -293,17 +304,38 @@ public final class WeedExFabricatorTile extends PoweredMachineTile implements St
         return processRecipe();
     }
 
+    private int recipeDuration;
+    private String activeRecipe = "weed_ex";
+
     private boolean processRecipe() {
-        int dilutedCost = RECIPE.dilutedAmount(), extractCost = RECIPE.extractAmount();
-        if (diluted.getFluidAmount() < dilutedCost) { resetRecipe("weedex_ingredients"); return false; }
-        if (extract.getFluidAmount() < extractCost) { resetRecipe("weedex_extract"); return false; }
-        FluidStack output = RECIPE.output();
+        IndustrialMixerRecipe.Recipe match = IndustrialMixerRecipe.findMatch(
+                diluted, extract, inventory, ITEM_IN_START, ITEM_IN_END);
+        if (match == null) {
+            if (extract.getFluidAmount() > 0 && diluted.getFluidAmount() < 250) {
+                resetRecipe("weedex_ingredients");
+            } else if (diluted.getFluid() != null
+                    && diluted.getFluid().getFluid() == CropManager.DILUTED_REDSTONE
+                    && diluted.getFluidAmount() >= 250
+                    && extract.getFluidAmount() < ManagerConfig.fabricatorExtractPerRecipe) {
+                resetRecipe("weedex_extract");
+            } else {
+                resetRecipe("weedex_ready");
+            }
+            return false;
+        }
+        if (progress > 0 && !activeRecipe.equals(match.id)) progress = 0;
+        activeRecipe = match.id;
+        if (recipeDuration != match.duration) {
+            recipeDuration = match.duration;
+            recalculateUpgrades();
+        }
+        FluidStack output = match.output.copy();
         if (weed.fill(output, false) < output.amount) { condition = "weedex_output"; return false; }
-        if (!energy.useEnergy(euPerTick)) { condition = "weedex_energy"; return false; }
+        double stepEu = match.euPerTick * (euPerTick / Math.max(0.1, baseEuPerTick()));
+        if (!energy.useEnergy(stepEu)) { condition = "weedex_energy"; return false; }
         condition = "weedex_working"; progress++; markDirty();
         if (progress >= workTicks) {
-            diluted.drain(dilutedCost, true);
-            extract.drain(extractCost, true);
+            match.consume(diluted, extract, inventory, ITEM_IN_START, ITEM_IN_END);
             weed.fill(output, true);
             progress = 0; condition = "weedex_ready"; markDirty();
         }
@@ -319,14 +351,29 @@ public final class WeedExFabricatorTile extends PoweredMachineTile implements St
     }
 
     private IItemHandler itemsForFace(@Nullable EnumFacing face) {
-        return exposedItems(inventory, 3, CONTAINER_OUT);
+        return new IItemHandler() {
+            @Override public int getSlots() { return inventory.getSlots(); }
+            @Override public ItemStack getStackInSlot(int slot) { return inventory.getStackInSlot(slot); }
+            @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+                boolean inputSlot = (slot >= 0 && slot < 3) || (slot >= ITEM_IN_START && slot < ITEM_IN_END);
+                if (!inputSlot || !inventory.isItemValid(slot, stack)) return stack;
+                return inventory.insertItem(slot, stack, simulate);
+            }
+            @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
+                return slot == CONTAINER_OUT ? inventory.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
+            }
+            @Override public int getSlotLimit(int slot) { return inventory.getSlotLimit(slot); }
+        };
     }
     @Override EquipmentLayout equipmentLayout() {
         return new EquipmentLayout(inventory, 126,
-                new int[]{72, 28, 84, 116, 148, 148, 148, 148, 8},
-                new int[]{32, 84, 84, 84, 22, 40, 58, 76, 62},
+                new int[]{72, 28, 84, 116, 148, 148, 148, 148, 8, 92, 48, 66, 8, 182, 200, 182, 200},
+                new int[]{32, 84, 84, 84, 22, 40, 58, 76, 62, 32, 84, 84, 84, 28, 28, 46, 46},
                 CONTAINER_OUT, false,
-                s -> isBattery(s) ? new int[]{8, 9} : ManagerTile.isIc2Upgrade(s) ? new int[]{4, 8} : new int[]{0, 3});
+                s -> isBattery(s) ? new int[]{8, 9}
+                        : ManagerTile.isIc2Upgrade(s) ? new int[]{4, 8}
+                        : fluidInSingleItem(s) != null || isOutputContainer(s) ? new int[]{0, 3}
+                        : new int[]{ITEM_IN_START, ITEM_IN_END});
     }
 
     @Override public boolean hasCapability(Capability<?> capability, @Nullable EnumFacing face) {
@@ -338,39 +385,75 @@ public final class WeedExFabricatorTile extends PoweredMachineTile implements St
         return super.getCapability(capability, face);
     }
     @Override public NBTTagCompound guiState() {
-        NBTTagCompound tag = new NBTTagCompound(); tag.setInteger("Extract", extract.getFluidAmount()); tag.setInteger("Weed", weed.getFluidAmount());
-        tag.setInteger("Diluted", diluted.getFluidAmount()); tag.setInteger("DilutedCapacity", diluted.getCapacity());
-        tag.setInteger("ExtractCapacity", extract.getCapacity()); tag.setInteger("WeedCapacity", weed.getCapacity());
-        tag.setDouble("EU", energy.getEnergyStored()); tag.setDouble("Capacity", energy.getCapacity()); tag.setInteger("Tier", energy.getSinkTier());
-        tag.setInteger("Work", progress); tag.setInteger("Duration", workTicks); tag.setString("Condition", condition); return tag;
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setInteger("Extract", extract.getFluidAmount());
+        tag.setInteger("Weed", weed.getFluidAmount());
+        tag.setInteger("Diluted", diluted.getFluidAmount());
+        if (diluted.getFluid() != null && diluted.getFluid().getFluid() != null) {
+            tag.setString("DilutedFluid", diluted.getFluid().getFluid().getName());
+        }
+        if (extract.getFluid() != null && extract.getFluid().getFluid() != null) {
+            tag.setString("ExtractFluid", extract.getFluid().getFluid().getName());
+        }
+        if (weed.getFluid() != null && weed.getFluid().getFluid() != null) {
+            tag.setString("WeedFluid", weed.getFluid().getFluid().getName());
+        }
+        if (diluted.getFluid() != null) tag.setTag("PrimaryStack", diluted.getFluid().writeToNBT(new NBTTagCompound()));
+        if (weed.getFluid() != null) tag.setTag("OutputStack", weed.getFluid().writeToNBT(new NBTTagCompound()));
+        tag.setInteger("DilutedCapacity", diluted.getCapacity());
+        tag.setInteger("ExtractCapacity", extract.getCapacity());
+        tag.setInteger("WeedCapacity", weed.getCapacity());
+        tag.setDouble("EU", energy.getEnergyStored());
+        tag.setDouble("Capacity", energy.getCapacity());
+        tag.setInteger("Tier", energy.getSinkTier());
+        tag.setInteger("Work", progress);
+        tag.setInteger("Duration", workTicks);
+        tag.setString("Condition", condition);
+        return tag;
     }
     @Override public void acceptGuiState(NBTTagCompound tag) {
         if (tag.getInteger("DilutedCapacity") > 0) diluted.setCapacity(tag.getInteger("DilutedCapacity"));
-        setDilutedAmount(tag.getInteger("Diluted"));
+        setTankFluid(diluted, tag.getString("DilutedFluid"), CropManager.DILUTED_REDSTONE, tag.getInteger("Diluted"));
         if (tag.getInteger("ExtractCapacity") > 0) extract.setCapacity(tag.getInteger("ExtractCapacity"));
+        setTankFluid(extract, tag.getString("ExtractFluid"), CropManager.GRIN_EXTRACT, tag.getInteger("Extract"));
         if (tag.getInteger("WeedCapacity") > 0) weed.setCapacity(tag.getInteger("WeedCapacity"));
-        extract.setFluid(tag.getInteger("Extract") > 0 ? new FluidStack(CropManager.GRIN_EXTRACT, tag.getInteger("Extract")) : null);
-        weed.setFluid(tag.getInteger("Weed") > 0 ? new FluidStack(FluidName.weed_ex.getInstance(), tag.getInteger("Weed")) : null);
+        Fluid weedFallback = FluidName.weed_ex.hasInstance() ? FluidName.weed_ex.getInstance() : null;
+        setTankFluid(weed, tag.getString("WeedFluid"), weedFallback, tag.getInteger("Weed"));
+        if (tag.hasKey("PrimaryStack")) diluted.setFluid(FluidStack.loadFluidStackFromNBT(tag.getCompoundTag("PrimaryStack")));
+        if (tag.hasKey("OutputStack")) weed.setFluid(FluidStack.loadFluidStackFromNBT(tag.getCompoundTag("OutputStack")));
         energy.setCapacity(tag.getDouble("Capacity")); energy.setEnergyStored(tag.getDouble("EU")); energy.setSinkTier(Math.max(1, tag.getInteger("Tier")));
         progress = tag.getInteger("Work"); if (tag.getInteger("Duration") > 0) { clientDuration = tag.getInteger("Duration"); workTicks = clientDuration; } condition = tag.getString("Condition");
+    }
+    private static void setTankFluid(FluidTank tank, String fluidName, Fluid fallback, int amount) {
+        if (amount <= 0) { tank.setFluid(null); return; }
+        Fluid resolved = !fluidName.isEmpty() ? FluidRegistry.getFluid(fluidName) : null;
+        if (resolved == null) resolved = fallback;
+        tank.setFluid(resolved != null ? new FluidStack(resolved, Math.min(tank.getCapacity(), amount)) : null);
     }
     @Override public NBTTagCompound writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag); energy.writeToNBT(tag); tag.setTag("Inventory", inventory.serializeNBT());
         tag.setTag("DilutedTank", diluted.writeToNBT(new NBTTagCompound()));
         tag.setTag("Extract", extract.writeToNBT(new NBTTagCompound())); tag.setTag("Weed", weed.writeToNBT(new NBTTagCompound())); tag.setInteger("Work", progress); tag.setInteger("Duration", workTicks);
+        tag.setInteger("RecipeDuration", baseDuration());
+        tag.setString("ActiveRecipe", activeRecipe);
         NBTTagList drops = new NBTTagList();
         for (ItemStack stack : legacyDrops) drops.appendTag(stack.writeToNBT(new NBTTagCompound()));
         if (drops.tagCount() > 0) tag.setTag("LegacyDrops", drops);
         return tag;
     }
     @Override public void readFromNBT(NBTTagCompound tag) {
+        recipeDuration = Math.max(0, tag.getInteger("RecipeDuration"));
+        activeRecipe = tag.hasKey("ActiveRecipe") ? tag.getString("ActiveRecipe") : "weed_ex";
         super.readFromNBT(tag); energy.readFromNBT(tag); double eu = energy.getEnergyStored();
         NBTTagCompound items = tag.getCompoundTag("Inventory").copy();
         legacyDrops.clear();
         NBTTagList savedDrops = tag.getTagList("LegacyDrops", 10);
         for (int i = 0; i < savedDrops.tagCount(); i++) { ItemStack stack = new ItemStack(savedDrops.getCompoundTagAt(i)); if (!stack.isEmpty()) legacyDrops.add(stack); }
         if (items.getInteger("Size") == 5) migrateFiveSlotInventory(items);
-        else { items.setInteger("Size", 9); inventory.deserializeNBT(items); }
+        else {
+            items.setInteger("Size", ITEM_IN_END);
+            inventory.deserializeNBT(items);
+        }
         for (int slot = 0; slot <= 2; slot++) {
             ItemStack stack = inventory.getStackInSlot(slot);
             if (!stack.isEmpty() && !inventory.isItemValid(slot, stack)) {
@@ -380,17 +463,14 @@ public final class WeedExFabricatorTile extends PoweredMachineTile implements St
         }
         extract.readFromNBT(tag.getCompoundTag("Extract")); weed.readFromNBT(tag.getCompoundTag("Weed"));
         FluidStack savedDiluted = FluidStack.loadFluidStackFromNBT(tag.getCompoundTag("DilutedTank"));
-        setDilutedAmount(savedDiluted != null && savedDiluted.getFluid() == CropManager.DILUTED_REDSTONE ? savedDiluted.amount : 0);
+        diluted.setFluid(savedDiluted != null && IndustrialMixerRecipe.isAcceptedPrimaryFluid(savedDiluted)
+                ? new FluidStack(savedDiluted, Math.min(diluted.getCapacity(), savedDiluted.amount)) : null);
         resizeTank(extract, ManagerConfig.fabricatorExtractCapacity); resizeTank(weed, ManagerConfig.fabricatorWeedCapacity);
         workTicks = Math.max(1, tag.hasKey("Duration") ? tag.getInteger("Duration") : ManagerConfig.fabricatorDuration);
         progress = tag.hasKey("DilutedTank") ? Math.max(0, Math.min(workTicks - 1, tag.getInteger("Work"))) : 0;
         upgradesDirty = true; recalculateUpgrades();
         energy.setEnergyStored(Double.isFinite(eu) ? Math.max(0, Math.min(energy.getCapacity(), eu)) : 0);
-        if (extract.getFluid() != null && extract.getFluid().getFluid() != CropManager.GRIN_EXTRACT) extract.setFluid(null);
-    }
-    private void setDilutedAmount(int amount) {
-        diluted.setFluid(amount > 0 ? new FluidStack(CropManager.DILUTED_REDSTONE,
-                Math.min(diluted.getCapacity(), amount)) : null);
+        if (extract.getFluid() != null && !IndustrialMixerRecipe.isAcceptedSecondaryFluid(extract.getFluid())) extract.setFluid(null);
     }
     /** Alpha3-6 layout: 0 unused, 1 redstone, 2 extract container, 3 Weed-Ex container, 4 output. */
     private void migrateFiveSlotInventory(NBTTagCompound items) {

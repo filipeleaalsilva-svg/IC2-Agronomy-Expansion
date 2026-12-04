@@ -702,6 +702,64 @@ public final class FluidPipeTest {
         assertEquals(FluidRegistry.WATER, restored.routerFilter(EnumFacing.EAST).getFluid());
     }
 
+    @Test
+    public void routerControlAcceptsFluidContainerAndSyncsGuiState() throws Exception {
+        Map<BlockPos, TileEntity> tiles = new HashMap<>();
+        World world = mockWorld(tiles, false);
+        BlockPos rPos = new BlockPos(50, 64, 0);
+        FluidPipeTile router = attach(new FluidPipeTile(FluidPipeBlock.Kind.ROUTER), world, rPos,
+                CropManager.FLUID_PIPE_ROUTER.getDefaultState());
+        tiles.put(rPos, router);
+
+        net.minecraft.entity.player.EntityPlayer player = Mockito.mock(net.minecraft.entity.player.EntityPlayer.class);
+        net.minecraft.entity.player.InventoryPlayer inv = new net.minecraft.entity.player.InventoryPlayer(player);
+        player.inventory = inv;
+        player.world = world;
+        Mockito.when(player.isSpectator()).thenReturn(false);
+        Mockito.when(player.isEntityAlive()).thenReturn(true);
+        Mockito.when(player.getDistanceSq(Mockito.any(BlockPos.class))).thenReturn(1.0);
+        Mockito.when(player.getHeldItemMainhand()).thenReturn(new net.minecraft.item.ItemStack(net.minecraft.init.Items.WATER_BUCKET));
+        Mockito.when(player.getHeldItemOffhand()).thenReturn(net.minecraft.item.ItemStack.EMPTY);
+
+        // Left-click (action = face index) sets filter from held fluid container
+        assertTrue(router.control(EnumFacing.NORTH.getIndex(), player));
+        assertNotNull(router.routerFilter(EnumFacing.NORTH));
+        assertEquals(FluidRegistry.WATER, router.routerFilter(EnumFacing.NORTH).getFluid());
+
+        // Left-click with empty container does not clear existing filter
+        Mockito.when(player.getHeldItemMainhand()).thenReturn(net.minecraft.item.ItemStack.EMPTY);
+        assertTrue(router.control(EnumFacing.NORTH.getIndex(), player));
+        assertNotNull(router.routerFilter(EnumFacing.NORTH));
+
+        // GUI state round-trip preserves cardinal filters
+        FluidPipeTile clientRouter = new FluidPipeTile(FluidPipeBlock.Kind.ROUTER);
+        clientRouter.acceptGuiState(router.guiState());
+        assertNotNull(clientRouter.routerFilter(EnumFacing.NORTH));
+        assertEquals(FluidRegistry.WATER, clientRouter.routerFilter(EnumFacing.NORTH).getFluid());
+
+        // Right-click (action = 10 + face index) clears filter
+        assertTrue(router.control(10 + EnumFacing.NORTH.getIndex(), player));
+        assertNull(router.routerFilter(EnumFacing.NORTH));
+    }
+
+    @Test
+    public void wrenchTargetFaceAndToolDetection() {
+        // Clicking the bottom arm of a pipe targets DOWN even if raytrace hit the SOUTH side
+        assertEquals(EnumFacing.DOWN, FluidPipeBlock.targetFaceForWrench(EnumFacing.SOUTH, 0.5F, 0.1F, 0.5F));
+        assertEquals(EnumFacing.UP, FluidPipeBlock.targetFaceForWrench(EnumFacing.SOUTH, 0.5F, 0.9F, 0.5F));
+        assertEquals(EnumFacing.NORTH, FluidPipeBlock.targetFaceForWrench(EnumFacing.UP, 0.5F, 0.5F, 0.1F));
+        assertEquals(EnumFacing.SOUTH, FluidPipeBlock.targetFaceForWrench(EnumFacing.UP, 0.5F, 0.5F, 0.9F));
+        assertEquals(EnumFacing.WEST, FluidPipeBlock.targetFaceForWrench(EnumFacing.UP, 0.1F, 0.5F, 0.5F));
+        assertEquals(EnumFacing.EAST, FluidPipeBlock.targetFaceForWrench(EnumFacing.UP, 0.9F, 0.5F, 0.5F));
+        // Clicking the center hub uses the hit block face
+        assertEquals(EnumFacing.SOUTH, FluidPipeBlock.targetFaceForWrench(EnumFacing.SOUTH, 0.5F, 0.5F, 0.5F));
+
+        net.minecraft.item.Item wrenchItem = new net.minecraft.item.Item().setRegistryName("test", "omniwand");
+        assertTrue(FluidPipeBlock.isWrench(new net.minecraft.item.ItemStack(wrenchItem)));
+        net.minecraft.item.Item nonWrench = new net.minecraft.item.Item().setRegistryName("test", "stick");
+        assertFalse(FluidPipeBlock.isWrench(new net.minecraft.item.ItemStack(nonWrench)));
+    }
+
     static World mockWorld(Map<BlockPos, TileEntity> tiles, boolean remote) throws Exception {
         World world = Mockito.mock(World.class);
         Field rf = World.class.getDeclaredField("isRemote");

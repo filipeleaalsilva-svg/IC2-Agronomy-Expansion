@@ -14,6 +14,16 @@ import static org.junit.Assert.*;
 public class MultiblockProjectorTest {
     @BeforeClass public static void bootstrap() { Bootstrap.register(); }
 
+    @Test public void savedMixerSelectionResolvesCurrentBlockName() {
+        ItemStack stack = new ItemStack(Items.STICK);
+        stack.setTagInfo("Blueprint", new net.minecraft.nbt.NBTTagString("weed_ex_fabricator"));
+        Blueprint mixer = MultiblockProjectorData.getBlueprint(stack);
+        assertEquals(Blueprint.WEED_EX_FABRICATOR, mixer);
+        assertEquals("tile.cropmanager.industrial_mixer.name", mixer.translationKey());
+        MultiblockProjectorData.setBlueprint(stack, mixer);
+        assertEquals("industrial_mixer", stack.getTagCompound().getString("Blueprint"));
+    }
+
     @Test public void anchorAndLayerSurviveSerialization() {
         ItemStack stack = new ItemStack(Items.STICK);
         MultiblockProjectorData.setBlueprint(stack, Blueprint.WEED_EX_FABRICATOR);

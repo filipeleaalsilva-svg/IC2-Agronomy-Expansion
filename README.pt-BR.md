@@ -1,6 +1,6 @@
 [English](README.md) | **Português (PT-BR)** | [Wiki Oficial](https://github.com/filipeleaalsilva-svg/IC2-Agronomy-Expansion/wiki)
 
-# IC2: Agronomy Expansion 0.5.0-alpha12
+# IC2: Agronomy Expansion 0.5.0-alpha13
 
 Addon para **Minecraft 1.12.2** e **IndustrialCraft 2 Experimental (`2.8.222-ex112`)**. Reúne automação agrícola avançada, monitoramento remoto, processamento de Weed-Ex e compostagem, análise e armazenamento indexado de sementes IC2, logística de fluidos/grãos em multibloco, polinização e uma linha própria de cultivos e fertilizantes.
 
@@ -11,6 +11,8 @@ Addon para **Minecraft 1.12.2** e **IndustrialCraft 2 Experimental (`2.8.222-ex1
 O código e os recursos ficam em `src/`, as ferramentas de build em `scripts/build/`, a arte-fonte em `art_src/`, os pacotes de recursos em `resourcepack/` e a documentação em `docs/`. As dependências locais ficam em `libs/`. O Gradle gera `build/` e os pacotes de entrega ficam em `dist/`.
 
 O projeto usa **Gradle 9.7.0** com **RetroFuturaGradle 2.0.3** (alvo de bytecode Java 8). O Gradle 9.7 exige **Java 17 ou superior** para executar o daemon, enquanto o código do mod é compilado para Java 8.
+
+O build também usa `libs/ImmersiveEngineering-0.12-98.jar` para compilar e testar a integração do Industrial Mix. Instalar o IE no jogo habilita as receitas do Mixer.
 
 Coloque o JAR auditado do IC2 em `libs/industrialcraft-2-2.8.222-ex112.jar` (o checksum SHA-256 é verificado pela task `verifyIc2`) e execute no PowerShell:
 
@@ -30,8 +32,8 @@ py scripts\build\verify_artifact.py
 
 ## Instalação e Atualização
 
-1. Copie **somente** `IC2-Agronomy-Expansion-0.5.0-alpha12.jar` para a pasta `mods/` (não instale o JAR de `runtime-tests`).
-2. Cliente e servidor devem usar exatamente a mesma versão (`acceptableRemoteVersions = [0.5.0-alpha12]`).
+1. Copie **somente** `IC2-Agronomy-Expansion-0.5.0-alpha13.jar` para a pasta `mods/` (não instale o JAR de `runtime-tests`).
+2. Cliente e servidor devem usar exatamente a mesma versão (`acceptableRemoteVersions = [0.5.0-alpha13]`).
 3. **IndustrialCraft 2 Experimental (`2.8.222-ex112`)** é obrigatório (integração opcional com **HEI/JEI**).
 4. Tanto a interface clara clássica do IC2 quanto o tema escuro industrial (`#1C1C1D`) vêm embutidos diretamente no JAR do mod, com botão de alternância em um clique nas GUIs das máquinas e armazenamentos.
 

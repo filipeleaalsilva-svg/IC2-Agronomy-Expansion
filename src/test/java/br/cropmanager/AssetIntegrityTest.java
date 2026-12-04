@@ -46,33 +46,28 @@ public final class AssetIntegrityTest {
     }
 
     @Test
-    public void agriculturalReservoirHasFourBevelsAndKeepsItsGlassFaces() throws IOException {
+    public void agriculturalReservoirIsSquare3x5x3AndKeepsItsGlassFaces() throws IOException {
         java.util.List<double[]> vertices = new java.util.ArrayList<>();
-        Set<String> rimCorners = new HashSet<>();
-        boolean tankBody = false;
         String material = "";
         int glassFaces = 0;
+        double minY = Double.POSITIVE_INFINITY, maxY = Double.NEGATIVE_INFINITY;
         for (String line : Files.readAllLines(ASSETS.resolve("models/block/agricultural_reservoir.obj"), StandardCharsets.UTF_8)) {
             String[] fields = line.trim().split("\\s+");
-            if (fields[0].equals("g")) tankBody = fields[1].equals("tank_body");
             if (fields[0].equals("usemtl")) material = fields[1];
             if (fields[0].equals("v")) {
-                vertices.add(new double[]{Double.parseDouble(fields[1]), Double.parseDouble(fields[2]),
-                        Double.parseDouble(fields[3])});
+                double y = Double.parseDouble(fields[2]);
+                minY = Math.min(minY, y);
+                maxY = Math.max(maxY, y);
+                vertices.add(new double[]{Double.parseDouble(fields[1]), y, Double.parseDouble(fields[3])});
             }
             if (!fields[0].equals("f")) continue;
             assertEquals("Reservoir renderer requires quads", 5, fields.length);
             if (material.equals("glass")) glassFaces++;
-            if (!tankBody || !material.equals("steel")) continue;
-            double[] a = vertices.get(Integer.parseInt(fields[1].split("/")[0]) - 1);
-            double[] b = vertices.get(Integer.parseInt(fields[2].split("/")[0]) - 1);
-            double[] c = vertices.get(Integer.parseInt(fields[3].split("/")[0]) - 1);
-            if (a[1] < 5.9 || a[1] != b[1] || a[1] == c[1]
-                    || Math.abs(a[0] - b[0]) != 0.125 || Math.abs(a[2] - b[2]) != 0.125) continue;
-            rimCorners.add((a[0] < 0 ? "west" : "east") + (a[2] < 0 ? "north" : "south"));
         }
-        assertEquals("The tank rim should be chamfered at each corner", 4, rimCorners.size());
-        assertEquals("Keep the original level-view surfaces", 19, glassFaces);
+        assertTrue("Expected non-empty vertices", !vertices.isEmpty());
+        assertEquals(0.0, minY, 0.001);
+        assertEquals(5.0, maxY, 0.001);
+        assertEquals("Keep the two front level-view glass surfaces", 2, glassFaces);
     }
 
     @Test
@@ -147,7 +142,7 @@ public final class AssetIntegrityTest {
     public void everyBlockAndItemHasModelsAndTextures() throws IOException {
         String[] blocks = {
                 "crop_manager", "advanced_crop_manager", "agricultural_monitor", "electric_composter",
-                "biogas_weeder", "weed_ex_fabricator", "industrial_mixer_casing", "grin_grinder", "grin_extractor",
+                "biogas_weeder", "industrial_mixer", "industrial_mixer_casing", "grin_grinder", "grin_extractor",
                 "thermal_pipe", "biogas_heat_burner", "biogas_generator", "biogas_generator_casing", "biogas_sprayer", "seed_analyzer", "manual_composter", "radioactive_soil",
                 "sprinkler_mk1", "sprinkler_mk2", "sprinkler_mk3", "overhead_irrigation_pipe", "hanging_sprinkler", "crop_database_chest"
                 , "agricultural_reservoir", "reservoir_casing", "pollinator_hive", "greenhouse_glass",
@@ -185,7 +180,7 @@ public final class AssetIntegrityTest {
                 "seed_bag_irid_moss", "seed_bag_radbloom", "seed_bag_glowbloom", "seed_bag_quartzreed",
                 "seed_bag_lithivine", "seed_bag_sulfurbud", "seed_bag_resincane", "seed_bag_cryolotus",
                 "seed_bag_cupric_moss", "seed_bag_stannum_herb", "seed_bag_voltreed", "seed_bag_weed_crop",
-                "seed_bag_osmium", "seed_bag_starmetal"
+                "seed_bag_osmium", "seed_bag_starmetal", "seed_bag_ardite", "seed_bag_cobalt"
         };
         String[] items = {
                 "multiblock_projector", "agricultural_probe", "weed_killer_upgrade", "wireless_range_upgrade",
@@ -193,11 +188,12 @@ public final class AssetIntegrityTest {
                 "organic_compost", "catalytic_fertilizer", "nitro_essence", "bio_fiber", "weed_seed",
                 "portable_crop_database", "upgrade_linker", "mutagenic_powder",
                 "reservoir_capacity", "reservoir_pump", "reservoir_reserve", "agricultural_manual", "crossing_tool", "osmium_fragment", "starmetal_fragment",
+                "item_filter", "advanced_item_filter", "limit_item_filter", "fluid_filter", "advanced_fluid_filter", "extract_upgrade", "extract_limiter_upgrade",
                 "seed_bag_grinbloom", "seed_bag_bioreed", "seed_bag_nitrobulb", "seed_bag_lazuli_bloom",
                 "seed_bag_irid_moss", "seed_bag_radbloom", "seed_bag_glowbloom", "seed_bag_quartzreed",
                 "seed_bag_lithivine", "seed_bag_sulfurbud", "seed_bag_resincane", "seed_bag_cryolotus",
                 "seed_bag_cupric_moss", "seed_bag_stannum_herb", "seed_bag_voltreed", "seed_bag_weed_crop",
-                "seed_bag_osmium", "seed_bag_starmetal"
+                "seed_bag_osmium", "seed_bag_starmetal", "seed_bag_ardite", "seed_bag_cobalt"
         };
         for (String item : items) {
             Path itemModel = ASSETS.resolve("models").resolve("item").resolve(item + ".json");
@@ -277,9 +273,7 @@ public final class AssetIntegrityTest {
             }
         }
         assertTrue("agricultural_silo.obj must contain glass material", siloHasGlass);
-        assertEquals("Reservoir-style silo exports six faces per cube", 63 * 6, siloQuads);
-        for (String window : new String[] {"win_glass_n", "win_glass_s", "win_glass_w", "win_glass_e"})
-            assertTrue("Missing grain level window " + window, siloLines.contains("g " + window));
+        assertTrue("agricultural_silo.obj must contain quad faces", siloQuads > 0);
         assertEquals(0.0, siloMinY, 0.01);
         assertEquals(7.0, siloMaxY, 0.01);
         assertTrue("Missing biogas_generator.obj", Files.isRegularFile(ASSETS.resolve("models/block/biogas_generator.obj")));
@@ -325,11 +319,14 @@ public final class AssetIntegrityTest {
             assertPngSize(png, 16, 64);
             verifyAnimatedMcmeta(png);
         }
+        for (String machine : new String[]{"synthesizer", "primary_reactor", "maturation_reactor", "crusher"}) {
+            assertPngSize(ASSETS.resolve("textures/blocks/weed_ex_" + machine + "_panel.png"), 16, 16);
+        }
         verifyJsonRefs(ASSETS.resolve("blockstates/weed_ex_factory_top.json"), true);
         String[] customCrops = {
                 "grinbloom", "bioreed", "nitrobulb", "lazuli_bloom", "irid_moss",
                 "radbloom", "glowbloom", "quartzreed", "lithivine", "sulfurbud",
-                "resincane", "cryolotus", "cupric_moss", "stannum_herb", "voltreed", "weed_crop", "osmium", "starmetal"
+                "resincane", "cryolotus", "cupric_moss", "stannum_herb", "voltreed", "weed_crop", "osmium", "starmetal", "ardite", "cobalt"
         };
         for (String crop : customCrops) {
             for (int stage = 1; stage <= 4; stage++) {

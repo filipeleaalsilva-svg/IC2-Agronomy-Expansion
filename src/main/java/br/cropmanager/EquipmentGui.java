@@ -22,7 +22,7 @@ public final class EquipmentGui extends GuiContainer {
     private boolean monitor() { return machine instanceof MonitorTile; }
     public EquipmentGui(InventoryPlayer player, FarmTile tile) { super(new EquipmentContainer(player, tile)); machine = tile; xSize = 176; ySize = tile instanceof MonitorTile ? 256 : 208; }
     @Override public void initGui() {
-        xSize = side() && sidebarExpanded ? 322 : 176; buttonList.clear(); super.initGui();
+        xSize = side() && sidebarExpanded ? 322 : machine instanceof WeedExFabricatorTile ? 224 : 176; buttonList.clear(); super.initGui();
         guiLeft = (width - xSize) / 2;
         button(12, xSize - 18, 5, 10, 10, "i");
         themeButton = new ThemeToggleButton(guiLeft + xSize - 30, guiTop + 5);
@@ -159,11 +159,14 @@ public final class EquipmentGui extends GuiContainer {
         if (machine instanceof WeedExFabricatorTile) {
             WeedExFabricatorTile f=(WeedExFabricatorTile)machine;
             if (isPointInRegion(11,42,12,17,x,y)) drawHoveringText(UiNumbers.exactResource(f.energy.getEnergyStored(),f.energy.getCapacity(),"EU")+" | T"+f.energy.getSinkTier(),x,y);
-            if (isPointInRegion(28,28,20,50,x,y)) drawHoveringText(net.minecraft.client.resources.I18n.format("fluid.diluted_redstone")+": "+UiNumbers.exactResource(f.diluted.getFluidAmount(),f.diluted.getCapacity(),"mB"),x,y);
-            if (isPointInRegion(50,28,20,50,x,y)) drawHoveringText(ManagerGui.tr("grin_extract")+": "+UiNumbers.exactResource(f.extract.getFluidAmount(),f.extract.getCapacity(),"mB"),x,y);
-            if (isPointInRegion(112,28,20,50,x,y)) drawHoveringText("Weed-Ex: "+UiNumbers.exactResource(f.weed.getFluidAmount(),f.weed.getCapacity(),"mB"),x,y);
+            if (isPointInRegion(28,28,20,50,x,y)) drawHoveringText(tankTooltip(f.diluted, net.minecraft.client.resources.I18n.format("fluid.diluted_redstone")),x,y);
+            if (isPointInRegion(50,28,20,50,x,y)) drawHoveringText(tankTooltip(f.extract, ManagerGui.tr("grin_extract")),x,y);
+            if (isPointInRegion(112,28,20,50,x,y)) drawHoveringText(tankTooltip(f.weed, "Weed-Ex"),x,y);
             Slot s=getSlotUnderMouse();
-            if(s!=null && s.slotNumber<4 && !s.getHasStack())drawHoveringText(ManagerGui.tr(s.slotNumber==0?"slot_diluted_container":s.slotNumber==1?"slot_extract_container":s.slotNumber==2?"slot_empty_container":"slot_output"),x,y);
+            if(s!=null && !s.getHasStack()) {
+                if (s.slotNumber < 4) drawHoveringText(ManagerGui.tr(s.slotNumber==0?"slot_diluted_container":s.slotNumber==1?"slot_extract_container":s.slotNumber==2?"slot_empty_container":"slot_output"),x,y);
+                else if (s.slotNumber >= WeedExFabricatorTile.ITEM_IN_START && s.slotNumber < WeedExFabricatorTile.ITEM_IN_END) drawHoveringText(ManagerGui.tr("slot_mixer_item"),x,y);
+            }
         }
         if (machine instanceof SeedAnalyzerTile) {
             SeedAnalyzerTile a=(SeedAnalyzerTile)machine;
@@ -206,9 +209,32 @@ public final class EquipmentGui extends GuiContainer {
         else texture="equipment_mixer";
         net.minecraft.client.renderer.GlStateManager.disableDepth();
         FarmGuiStyle.background(texture,guiLeft,guiTop,xSize,ySize);
+        if (machine instanceof WeedExFabricatorTile) {
+            FarmGuiStyle.panel(guiLeft + 176, guiTop, 48, 70);
+            for (int i = 13; i < WeedExFabricatorTile.ITEM_IN_END; i++) {
+                Slot slot = inventorySlots.getSlot(i);
+                FarmGuiStyle.slot(guiLeft + slot.xPos, guiTop + slot.yPos);
+            }
+            FarmGuiStyle.slot(guiLeft + 91, guiTop + 31);
+            FarmGuiStyle.slot(guiLeft + 47, guiTop + 83);
+            FarmGuiStyle.slot(guiLeft + 65, guiTop + 83);
+            FarmGuiStyle.slot(guiLeft + 7, guiTop + 83);
+        }
         net.minecraft.client.renderer.GlStateManager.enableDepth();
     }
     private void text(String line,int x,int y,int width) { fontRenderer.drawString(fontRenderer.trimStringToWidth(line,width),x,y,ManagerGui.ink()); }
+    private static String tankTooltip(net.minecraftforge.fluids.FluidTank tank, String fallbackLabel) {
+        net.minecraftforge.fluids.FluidStack fluid = tank.getFluid();
+        String label = fluid != null ? fluid.getLocalizedName() : fallbackLabel;
+        return label + ": " + UiNumbers.exactResource(tank.getFluidAmount(), tank.getCapacity(), "mB");
+    }
+    private static int tankColor(net.minecraftforge.fluids.FluidTank tank, int fallback) {
+        net.minecraftforge.fluids.FluidStack fluid = tank.getFluid();
+        if (fluid == null || fluid.getFluid() == null) return fallback;
+        if (fluid.getFluid() == net.minecraftforge.fluids.FluidRegistry.WATER) return 0xff438cbd;
+        int color = fluid.getFluid().getColor(fluid);
+        return (color & 0xffffff) == 0xffffff ? fallback : (0xff000000 | (color & 0xffffff));
+    }
     private void centeredText(String line,int centerX,int y,int maxWidth) {
         String trimmed=fontRenderer.trimStringToWidth(line,maxWidth);
         fontRenderer.drawString(trimmed,centerX-fontRenderer.getStringWidth(trimmed)/2,y,ManagerGui.ink());
@@ -232,13 +258,14 @@ public final class EquipmentGui extends GuiContainer {
             WeedExFabricatorTile f=(WeedExFabricatorTile)machine;
             double euRatio=f.energy.getEnergyStored()/Math.max(1,f.energy.getCapacity());
             FarmGuiStyle.bolt(13,44,euRatio);
-            vertical(28,28,20,50,f.diluted.getFluidAmount()/(double)Math.max(1,f.diluted.getCapacity()),0xffc83838);
-            vertical(50,28,20,50,f.extract.getFluidAmount()/(double)Math.max(1,f.extract.getCapacity()),0xff83aa55);
-            vertical(112,28,20,50,f.weed.getFluidAmount()/(double)Math.max(1,f.weed.getCapacity()),0xffb9a247);
+            vertical(28,28,20,50,f.diluted.getFluidAmount()/(double)Math.max(1,f.diluted.getCapacity()),tankColor(f.diluted,0xffc83838));
+            vertical(50,28,20,50,f.extract.getFluidAmount()/(double)Math.max(1,f.extract.getCapacity()),tankColor(f.extract,0xff83aa55));
+            vertical(112,28,20,50,f.weed.getFluidAmount()/(double)Math.max(1,f.weed.getCapacity()),tankColor(f.weed,0xffb9a247));
             FarmGuiStyle.tankScale(28,28,20,50);
             FarmGuiStyle.tankScale(50,28,20,50);
             FarmGuiStyle.tankScale(112,28,20,50);
-            centeredText("Weed-Ex",122,18,52);
+            String outLabel = f.weed.getFluid() != null ? f.weed.getFluid().getLocalizedName() : ManagerGui.tr("output_short");
+            centeredText(outLabel,122,18,52);
             text(ManagerGui.tr(f.condition),8,106,160);
             bar(72,59,38,f.progress/(double)Math.max(1,f.clientDuration),0xff76a74b);
             centeredText(f.progress+" / "+f.clientDuration+" t",91,69,44);

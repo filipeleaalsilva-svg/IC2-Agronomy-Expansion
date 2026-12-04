@@ -81,7 +81,7 @@ final class ReservoirTowerModel {
     private static void drawLevel(BufferBuilder buffer, Vertex[] face, FluidTank tank, boolean left) {
         FluidStack fluid = tank.getFluid();
         if (fluid == null || fluid.amount <= 0 || tank.getCapacity() <= 0) return;
-        double top = 2.5 + (3.5625 - 2.5) * Math.min(1, (double) fluid.amount / tank.getCapacity());
+        double top = 1.5 + (4.375 - 1.5) * Math.min(1, (double) fluid.amount / tank.getCapacity());
         List<Vertex> polygon = new ArrayList<>(java.util.Arrays.asList(face));
         polygon = clip(polygon, top, false, true);
         polygon = clip(polygon, .5, true, left);

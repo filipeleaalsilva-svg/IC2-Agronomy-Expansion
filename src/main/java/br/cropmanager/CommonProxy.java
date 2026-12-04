@@ -37,6 +37,15 @@ public class CommonProxy implements IGuiHandler {
         if (id == BiogasSprayerTile.GUI && tile instanceof BiogasSprayerTile && ((FarmTile) tile).usable(player)) return new EuWifiContainer(player.inventory, (FarmTile) tile);
         if (id == BiogasGeneratorTile.GUI && tile instanceof BiogasGeneratorTile && ((FarmTile) tile).usable(player)) return new EuWifiContainer(player.inventory, (FarmTile) tile);
         if (id == FluidPipeTile.ROUTER_GUI && tile instanceof FluidPipeTile && ((FarmTile) tile).usable(player)) return new EuWifiContainer(player.inventory, (FarmTile) tile);
+        if (id >= HybridFiberCableTile.GUI_BASE && id < HybridFiberCableTile.GUI_BASE + 6
+                && tile instanceof HybridFiberCableTile && ((HybridFiberCableTile) tile).usable(player)) {
+            return new HybridFiberCableContainer(player.inventory, (HybridFiberCableTile) tile,
+                    net.minecraft.util.EnumFacing.byIndex(id - HybridFiberCableTile.GUI_BASE));
+        }
+        if (id == CableFilterItem.GUI) {
+            CableFilterContainer cont = new CableFilterContainer(player.inventory, x);
+            return cont.canInteractWith(player) ? cont : null;
+        }
         if (id == 15 && tile instanceof AgriculturalReservoirTile
                 && ((AgriculturalReservoirTile) tile).formed && ((AgriculturalReservoirTile) tile).usable(player))
             return new ReservoirContainer(player.inventory, (AgriculturalReservoirTile) tile);
@@ -60,6 +69,7 @@ public class CommonProxy implements IGuiHandler {
     @Override public Object getClientGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) { return null; }
     public void registerClientResources() {}
     public void receiveState(ManagerNetwork.State message) {}
+    public void receiveCableState(ManagerNetwork.CableState message) {}
     public void showReadout(net.minecraft.nbt.NBTTagCompound tag) {}
     public void receiveChestSettings(int window, net.minecraft.nbt.NBTTagCompound tag) {}
     public void receiveChestView(br.cropmanager.chest.network.ChestViewMessage message) {}

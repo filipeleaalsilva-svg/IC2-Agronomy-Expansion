@@ -161,7 +161,7 @@ public final class ManagerBlock extends Block {
         TileEntity tile = world.getTileEntity(pos);
         return kind == 3 && tile instanceof MonitorTile && ((MonitorTile)tile).signal > 0 ? ((MonitorTile)tile).signal : 0;
     }
-    @Override public boolean isFullCube(IBlockState state) { return kind != 8 && kind != 12 && kind != 14; }
+    @Override public boolean isFullCube(IBlockState state) { return kind != 8 && kind != 9 && kind != 12 && kind != 14; }
     @Override public boolean isOpaqueCube(IBlockState state) { return kind != 8 && kind != 9 && kind != 12 && kind != 14; }
     @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
     @Override public net.minecraft.util.BlockRenderLayer getRenderLayer() {

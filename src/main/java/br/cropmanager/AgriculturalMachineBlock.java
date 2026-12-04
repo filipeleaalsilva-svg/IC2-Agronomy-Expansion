@@ -47,6 +47,7 @@ public final class AgriculturalMachineBlock extends BlockHorizontal {
         return state.withProperty(FORMED, Boolean.valueOf(formed));
     }
     @Override public boolean isOpaqueCube(IBlockState state) { return this != CropManager.BIOGAS_GENERATOR; }
+    @Override public boolean isFullCube(IBlockState state) { return this != CropManager.BIOGAS_GENERATOR; }
     @SideOnly(Side.CLIENT)
     @Override public BlockRenderLayer getRenderLayer() {
         return this == CropManager.BIOGAS_GENERATOR ? BlockRenderLayer.CUTOUT_MIPPED : super.getRenderLayer();

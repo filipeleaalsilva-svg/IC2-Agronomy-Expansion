@@ -29,10 +29,13 @@ public final class BiogasGeneratorRenderer extends TileEntitySpecialRenderer<Bio
                 : BiogasGeneratorStructure.center(tile.getPos(), facing);
         float lightX = OpenGlHelper.lastBrightnessX;
         float lightY = OpenGlHelper.lastBrightnessY;
+        int light = StorageMultiblockSupport.exteriorLight(tile.getWorld(), tile.getPos(), facing, BiogasGeneratorStructure.HEIGHT);
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, light & 65535, light >>> 16);
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y, z);
         GlStateManager.disableCull();
         GlStateManager.enableTexture2D();
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         try {
             GlStateManager.translate(
                     center.getX() - tile.getPos().getX() + 0.5,

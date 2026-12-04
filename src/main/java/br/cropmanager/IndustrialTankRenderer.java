@@ -13,7 +13,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 /** Renders the 3x5x3 Industrial Fluid Reservoir OBJ mesh and single-column sight-glass fluid level. */
 @SideOnly(Side.CLIENT)
 public final class IndustrialTankRenderer extends TileEntitySpecialRenderer<IndustrialTankTile> {
-    private final MultiblockObjModel model = new MultiblockObjModel("models/block/fluid_tank", 1.1875, 4.000);
+    private final MultiblockObjModel model = new MultiblockObjModel("models/block/fluid_tank", 1.5, 4.375);
 
     @Override
     public void render(IndustrialTankTile tile, double x, double y, double z,

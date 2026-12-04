@@ -2,6 +2,7 @@ package br.cropmanager;
 
 import ic2.api.item.IC2Items;
 import ic2.core.block.wiring.TileEntityElectricBatBox;
+import ic2.core.block.storage.tank.TileEntityIronTank;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -11,6 +12,9 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLServerStartedEvent;
@@ -27,17 +31,27 @@ public final class HybridFiberCableWorldChecks {
     private static final BlockPos DESTINATION = LAST.east();
     private static final BlockPos BATBOX = FIRST.down();
     private static final BlockPos SINK = LAST.down();
+    private static final BlockPos WATER_SOURCE = FIRST.up();
+    private static final BlockPos WATER_SINK = LAST.up();
     private WorldServer world;
     private int elapsed;
     private int stage;
     private int destinationCountBeforeCut;
+    private Runnable finished;
 
     @Mod.EventHandler public void started(FMLServerStartedEvent event) {
         if (!Boolean.getBoolean("cropmanager.testHybridFiberOnly")) return;
         MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+        begin(server, server::initiateShutdown);
+    }
+
+    void begin(MinecraftServer server, Runnable finished) {
         if (!"cropmanager-test-world".equals(server.getFolderName()))
             throw new IllegalStateException("Hybrid fiber checks require the disposable test world");
         this.world = server.getWorld(0);
+        // Keep tile entities ticking on the playerless server for the full six-stage check.
+        this.world.resetUpdateEntityTick();
+        this.finished = finished;
         try {
             build();
             MinecraftForge.EVENT_BUS.register(this);
@@ -71,6 +85,19 @@ public final class HybridFiberCableWorldChecks {
         source.setFacing(EnumFacing.UP);
         source.energy.addEnergy(20000);
         world.setBlockState(SINK, CropManager.COMPOSTER.getDefaultState(), 2);
+        world.setBlockState(WATER_SOURCE, IC2Items.getItemAPI().getBlockState("te", "iron_tank"), 2);
+        world.setTileEntity(WATER_SOURCE, new TileEntityIronTank());
+        world.setBlockState(WATER_SINK, CropManager.SPRINKLER_MK1.getDefaultState(), 2);
+        ((SprinklerTile) world.getTileEntity(WATER_SINK)).redstoneMode = 1;
+        IFluidHandler tank = CableEndpointAccess.resolveFluidHandler(world.getTileEntity(WATER_SOURCE), EnumFacing.DOWN);
+        check(tank != null && tank.fill(new FluidStack(FluidRegistry.WATER, 1000), true) == 1000,
+                "The IC2 tank exposes 1000 mB to the cable");
+        HybridFiberConfig.DomainConfig fluidOut = cable(FIRST).config.domain(EnumFacing.UP, true);
+        fluidOut.outputEnabled = true;
+        fluidOut.setOutputChannel(15);
+        HybridFiberConfig.DomainConfig fluidIn = cable(LAST).config.domain(EnumFacing.UP, true);
+        fluidIn.inputEnabled = true;
+        fluidIn.setInputChannel(15);
 
         chest(SOURCE).setInventorySlotContents(0, new ItemStack(Items.IRON_INGOT, 64));
         chest(SOURCE).setInventorySlotContents(1, new ItemStack(Items.GOLD_INGOT, 8));
@@ -109,6 +136,10 @@ public final class HybridFiberCableWorldChecks {
             check(destination.getStackInSlot(0).getItem() == Items.IRON_INGOT && source.getStackInSlot(1).getCount() == 8,
                     "The filter delivers iron and leaves gold untouched");
             int delivered = destination.getStackInSlot(0).getCount();
+            check(((SprinklerTile) world.getTileEntity(WATER_SINK)).water.getFluidAmount() == 1000
+                            && CableEndpointAccess.resolveFluidHandler(world.getTileEntity(WATER_SOURCE), EnumFacing.DOWN)
+                                    .drain(1000, false) == null,
+                    "The separate fluid channel moves exactly 1000 mB while items and EU flow");
             check(delivered > 0 && delivered + source.getStackInSlot(0).getCount() == 64
                             && ((ComposterTile) world.getTileEntity(SINK)).getEnergy() > 0,
                     "EU and items moved together with no item gain or loss");
@@ -140,9 +171,12 @@ public final class HybridFiberCableWorldChecks {
             check(cable(LAST).mode() == HybridFiberCableTile.DELIVER && cable(LAST).face() == EnumFacing.EAST,
                     "The delivery mode and face survive real chunk serialization");
             MinecraftForge.EVENT_BUS.unregister(this);
-            for (BlockPos pos : new BlockPos[]{MIDDLE, FIRST, LAST, BATBOX, SINK, SOURCE, DESTINATION}) world.setBlockToAir(pos);
+            check(cable(LAST).config.domain(EnumFacing.UP, true).inputEnabled
+                            && cable(LAST).config.domain(EnumFacing.UP, true).inputChannel == 15,
+                    "The independent fluid input channel survives chunk reload");
+            for (BlockPos pos : new BlockPos[]{MIDDLE, FIRST, LAST, BATBOX, SINK, SOURCE, DESTINATION, WATER_SOURCE, WATER_SINK}) world.setBlockToAir(pos);
             CropManager.log.info("HYBRID_FIBER_RUNTIME_PASSED");
-            FMLCommonHandler.instance().getMinecraftServerInstance().initiateShutdown();
+            finished.run();
         }
         stage++;
     }

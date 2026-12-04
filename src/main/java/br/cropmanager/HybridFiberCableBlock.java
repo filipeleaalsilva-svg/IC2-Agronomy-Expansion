@@ -1,6 +1,7 @@
 package br.cropmanager;
 
 import ic2.api.energy.tile.IEnergyTile;
+import ic2.core.block.TileEntityInventory;
 import java.util.List;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
@@ -16,12 +17,16 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentString;
-import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.CapabilityItemHandler;
 
+/**
+ * Universal Fiber Cable block (IC2 Glass Fibre EU + 16-channel Items & Fluids).
+ */
 public final class HybridFiberCableBlock extends Block {
     private static final PropertyBool[] CONNECTIONS = {
             PropertyBool.create("down"), PropertyBool.create("up"), PropertyBool.create("north"),
@@ -41,6 +46,7 @@ public final class HybridFiberCableBlock extends Block {
         for (PropertyBool property : CONNECTIONS) state = state.withProperty(property, false);
         setDefaultState(state);
     }
+
     @Override protected BlockStateContainer createBlockState() { return new BlockStateContainer(this, CONNECTIONS); }
     @Override public int getMetaFromState(IBlockState state) { return 0; }
     @Override public boolean hasTileEntity(IBlockState state) { return true; }
@@ -51,71 +57,89 @@ public final class HybridFiberCableBlock extends Block {
         return BlockFaceShape.UNDEFINED;
     }
 
-    @Override public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
-        TileEntity own = world.getTileEntity(pos);
-        HybridFiberCableTile cable = own instanceof HybridFiberCableTile ? (HybridFiberCableTile) own : null;
+    @Override
+    public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
         for (EnumFacing side : EnumFacing.values()) {
             BlockPos neighborPos = pos.offset(side);
             boolean connected = false;
             if (!(world instanceof World) || ((World) world).isBlockLoaded(neighborPos, false)) {
                 TileEntity neighbor = world.getTileEntity(neighborPos);
-                connected = neighbor instanceof IEnergyTile || neighbor instanceof FarmTile && ((FarmTile) neighbor).energySink() != null
-                        || cable != null && neighbor != null && cable.mode() != HybridFiberCableTile.OFF && cable.face() == side
-                        && neighbor.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, side.getOpposite());
+                if (neighbor != null && !neighbor.isInvalid()) {
+                    EnumFacing opp = side.getOpposite();
+                    connected = neighbor instanceof HybridFiberCableTile
+                            || neighbor instanceof IEnergyTile
+                            || (neighbor instanceof FarmTile && ((FarmTile) neighbor).energySink() != null)
+                            || neighbor instanceof TileEntityInventory
+                            || neighbor.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, opp)
+                            || neighbor.hasCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, opp);
+                }
             }
             state = state.withProperty(CONNECTIONS[side.getIndex()], connected);
         }
         return state;
     }
 
-    @Override public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+    @Override
+    public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
         IBlockState actual = getActualState(state, world, pos);
-        return new AxisAlignedBB(actual.getValue(CONNECTIONS[4]) ? 0 : MIN, actual.getValue(CONNECTIONS[0]) ? 0 : MIN,
-                actual.getValue(CONNECTIONS[2]) ? 0 : MIN, actual.getValue(CONNECTIONS[5]) ? 1 : MAX,
-                actual.getValue(CONNECTIONS[1]) ? 1 : MAX, actual.getValue(CONNECTIONS[3]) ? 1 : MAX);
+        return new AxisAlignedBB(
+                actual.getValue(CONNECTIONS[4]) ? 0 : MIN,
+                actual.getValue(CONNECTIONS[0]) ? 0 : MIN,
+                actual.getValue(CONNECTIONS[2]) ? 0 : MIN,
+                actual.getValue(CONNECTIONS[5]) ? 1 : MAX,
+                actual.getValue(CONNECTIONS[1]) ? 1 : MAX,
+                actual.getValue(CONNECTIONS[3]) ? 1 : MAX);
     }
 
-    @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
-    @Override public void addInformation(ItemStack stack, World world, List<String> tooltip,
+    @SideOnly(Side.CLIENT)
+    @Override
+    public void addInformation(ItemStack stack, World world, List<String> tooltip,
             net.minecraft.client.util.ITooltipFlag flag) {
         tooltip.add(net.minecraft.client.resources.I18n.format("cropmanager.hybrid_fiber_cable_help"));
     }
 
-    @Override public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
+    @Override
+    public void neighborChanged(IBlockState state, World world, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (!world.isRemote) {
+            TileEntity tile = world.getTileEntity(pos);
+            if (tile instanceof HybridFiberCableTile) ((HybridFiberCableTile) tile).invalidateNetwork();
+        }
+    }
+
+    @Override
+    public void breakBlock(World world, BlockPos pos, IBlockState state) {
+        if (!world.isRemote) {
+            TileEntity tile = world.getTileEntity(pos);
+            if (tile instanceof HybridFiberCableTile) {
+                ((HybridFiberCableTile) tile).dropContents();
+                ((HybridFiberCableTile) tile).invalidateNetwork();
+            }
+        }
+        super.breakBlock(world, pos, state);
+    }
+
+    @Override
+    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
             EnumHand hand, EnumFacing face, float hitX, float hitY, float hitZ) {
         TileEntity tile = world.getTileEntity(pos);
         if (!(tile instanceof HybridFiberCableTile)) return false;
-        HybridFiberCableTile cable = (HybridFiberCableTile) tile;
-        ItemStack held = player.getHeldItem(hand);
-        boolean wrench = FluidPipeBlock.isWrench(held);
-        boolean deliveryFace = cable.mode() == HybridFiberCableTile.DELIVER && face == cable.face();
-        if (!wrench && !held.isEmpty() && !deliveryFace) return false;
         if (world.isRemote) return true;
-        if (!world.isBlockModifiable(player, pos) || !player.canPlayerEdit(pos, face, held)) return false;
-        if (wrench) {
-            boolean electric = FluidPipeBlock.isElectricWrench(held);
-            if (!player.capabilities.isCreativeMode && electric && !ic2.api.item.ElectricItem.manager.use(held, 25, player)) return true;
-            if (cable.configure((cable.mode() + 1) % 3, face) && !electric) held.damageItem(1, player);
-        } else if (deliveryFace && (!held.isEmpty() || player.isSneaking())) {
-            cable.setFilter(held);
+        if (!world.isBlockModifiable(player, pos) || !player.canPlayerEdit(pos, face, player.getHeldItem(hand))) {
+            return false;
         }
-        showSettings(player, cable);
+        EnumFacing targetFace = hitEndpointFace(face, hitX, hitY, hitZ);
+        player.openGui(CropManager.instance, HybridFiberCableTile.GUI_BASE + targetFace.getIndex(),
+                world, pos.getX(), pos.getY(), pos.getZ());
         return true;
     }
 
-    private static void showSettings(EntityPlayer player, HybridFiberCableTile cable) {
-        TextComponentTranslation side = new TextComponentTranslation("cropmanager.hybrid_fiber_face_" + cable.face().getName());
-        ItemStack filter = cable.filter();
-        TextComponentTranslation text;
-        if (cable.mode() == HybridFiberCableTile.EXTRACT) {
-            text = new TextComponentTranslation("cropmanager.hybrid_fiber_cable_extract", side);
-        } else if (cable.mode() == HybridFiberCableTile.DELIVER) {
-            text = new TextComponentTranslation("cropmanager.hybrid_fiber_cable_deliver", side, filter.isEmpty()
-                    ? new TextComponentTranslation("cropmanager.hybrid_fiber_cable_no_filter")
-                    : new TextComponentString(filter.getDisplayName()));
-        } else {
-            text = new TextComponentTranslation("cropmanager.hybrid_fiber_cable_off");
-        }
-        player.sendStatusMessage(text, true);
+    static EnumFacing hitEndpointFace(EnumFacing fallback, float hitX, float hitY, float hitZ) {
+        if (hitX < (float) MIN) return EnumFacing.WEST;
+        if (hitX > (float) MAX) return EnumFacing.EAST;
+        if (hitY < (float) MIN) return EnumFacing.DOWN;
+        if (hitY > (float) MAX) return EnumFacing.UP;
+        if (hitZ < (float) MIN) return EnumFacing.NORTH;
+        if (hitZ > (float) MAX) return EnumFacing.SOUTH;
+        return fallback != null ? fallback : EnumFacing.NORTH;
     }
 }

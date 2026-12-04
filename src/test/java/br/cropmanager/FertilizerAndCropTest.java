@@ -135,7 +135,7 @@ public final class FertilizerAndCropTest {
 
     @Test
     public void allCustomCropsExposeExpectedMetadataAndFourTextures() {
-        assertEquals(18, CropRegistry.ALL.size());
+        assertEquals(20, CropRegistry.ALL.size());
         for (BaseCropCard card : CropRegistry.ALL) {
             assertEquals(CropManager.ID, card.getOwner());
             assertEquals(4, card.getMaxSize());

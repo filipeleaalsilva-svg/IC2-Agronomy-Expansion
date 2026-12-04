@@ -83,9 +83,12 @@ public final class WeedExFactoryTopBlock extends Block {
     @Override
     public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
         if (world != null && pos != null && pos.getY() > 0) {
-            Block below = world.getBlockState(pos.down()).getBlock();
+            IBlockState base = world.getBlockState(pos.down());
+            Block below = base.getBlock();
             if (below instanceof WeedExFactoryBlock) {
-                return state.withProperty(KIND, ((WeedExFactoryBlock) below).kind);
+                return state.withProperty(KIND, ((WeedExFactoryBlock) below).kind)
+                        .withProperty(FACING, base.getValue(WeedExFactoryBlock.FACING))
+                        .withProperty(ACTIVE, base.getValue(WeedExFactoryBlock.ACTIVE));
             }
         }
         return state.withProperty(KIND, Kind.CRUSHER);

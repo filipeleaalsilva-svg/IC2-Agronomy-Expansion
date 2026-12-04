@@ -6,7 +6,8 @@
     "blue": "cropmanager:blocks/weed_ex_synthesizer_blue",
     "console": "cropmanager:blocks/weed_ex_synthesizer_console",
     "console_active": "cropmanager:blocks/weed_ex_synthesizer_console_active",
-    "particle": "cropmanager:blocks/weed_ex_factory_metal"
+    "particle": "cropmanager:blocks/weed_ex_factory_metal",
+    "panel": "cropmanager:blocks/weed_ex_synthesizer_panel"
   },
   "elements": [
     {
@@ -54,16 +55,40 @@
       ],
       "faces": {
         "north": {
-          "texture": "#console"
+          "texture": "#panel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         },
         "south": {
-          "texture": "#metal"
+          "texture": "#panel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         },
         "west": {
-          "texture": "#blue"
+          "texture": "#panel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         },
         "east": {
-          "texture": "#blue"
+          "texture": "#panel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         },
         "up": {
           "texture": "#metal"

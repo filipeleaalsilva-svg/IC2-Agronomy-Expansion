@@ -29,7 +29,7 @@ public final class GreenhouseHeatWorldChecks {
     @Mod.EventHandler
     public void started(FMLServerStartedEvent event) {
         boolean osmium = Boolean.getBoolean("cropmanager.testOsmiumOnly");
-        if (!osmium && !Boolean.getBoolean("cropmanager.testGreenhouseHeatOnly")) return;
+        if (!osmium && !Boolean.getBoolean("cropmanager.testNetherMetalsOnly") && !Boolean.getBoolean("cropmanager.testGreenhouseHeatOnly")) return;
         MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
         if (!"cropmanager-test-world".equals(server.getFolderName()))
             throw new IllegalStateException("Greenhouse heat checks require the disposable test world");
@@ -62,24 +62,30 @@ public final class GreenhouseHeatWorldChecks {
         check(net.minecraftforge.fml.common.registry.ForgeRegistries.RECIPES
                 .getValue(new net.minecraft.util.ResourceLocation(CropManager.ID, "osmium_ingot")) != null,
                 "The provider enables the fragment conversion recipe");
+        checkMetal(world, heater, pos, roof, glass, burnerPos, card, Blocks.GOLD_BLOCK,
+                new net.minecraft.item.ItemStack(CropManager.OSMIUM_FRAGMENT), "CropManagerOsmium");
+    }
+
+    private static void checkMetal(WorldServer world, GreenhouseHeaterTile heater, BlockPos pos,
+            BlockPos roof, IBlockState glass, BlockPos burnerPos, br.cropmanager.crop.HeatedMetalCrop card,
+            net.minecraft.block.Block substrate, net.minecraft.item.ItemStack drop, String prefix) {
         world.setBlockState(pos, ic2.api.item.IC2Items.getItemAPI().getBlockState("te", "crop"));
-        ic2.core.crop.TileEntityCrop crop = new ic2.core.crop.TileEntityCrop() {
-            @Override public int getLightLevel() { return 15; }
-        };
+        ic2.core.crop.TileEntityCrop crop = new ic2.core.crop.TileEntityCrop();
         world.setTileEntity(pos, crop);
+        world.setBlockState(pos.east(), Blocks.GLOWSTONE.getDefaultState());
         crop.setCrop(card);
         crop.setCurrentSize(3);
-        world.setBlockState(pos.down(2), Blocks.GOLD_BLOCK.getDefaultState());
+        world.setBlockState(pos.down(2), substrate.getDefaultState());
         world.setBlockState(burnerPos, CropManager.BIOGAS_HEAT_BURNER.getDefaultState()
                 .withProperty(AgriculturalMachineBlock.FACING, EnumFacing.SOUTH));
         world.setBlockState(burnerPos.south(), CropManager.THERMAL_PIPE.getDefaultState());
         BiogasHeatBurnerTile burner = (BiogasHeatBurnerTile) world.getTileEntity(burnerPos);
         burner.gas.fill(new FluidStack(FluidName.biogas.getInstance(), 250), true);
         advance(world, heater, 70);
-        check(card.canGrow(crop), "Warm sealed greenhouse and osmium substrate permit crop growth");
+        check(card.canGrow(crop), "Warm sealed greenhouse and required substrate permit crop growth");
         world.setBlockState(pos.down(2), Blocks.STONE.getDefaultState());
-        check(!card.canGrow(crop), "Warmth alone cannot replace the osmium substrate");
-        world.setBlockState(pos.down(2), Blocks.GOLD_BLOCK.getDefaultState());
+        check(!card.canGrow(crop), "Warmth alone cannot replace the required substrate");
+        world.setBlockState(pos.down(2), substrate.getDefaultState());
         world.setBlockToAir(roof);
         advance(world, heater, 100);
         check(!card.canGrow(crop), "An open roof prevents maturation after the heat escapes");
@@ -89,23 +95,34 @@ public final class GreenhouseHeatWorldChecks {
             card.tick(crop);
         }
         check(crop.getCurrentSize() == 2, "Prolonged cold regresses the crop by one stage");
+        int cold = crop.getCustomData().getInteger(prefix + "Cold");
+        NBTTagCompound savedCrop = crop.writeToNBT(new NBTTagCompound());
+        world.removeTileEntity(pos);
+        crop = new ic2.core.crop.TileEntityCrop();
+        crop.setWorld(world);
+        crop.readFromNBT(savedCrop);
+        world.setTileEntity(pos, crop);
+        check(crop.getCrop() == card && crop.getCurrentSize() == 2 && cold >= 1200
+                        && crop.getCustomData().getInteger(prefix + "Cold") == cold,
+                card.getId() + " retains species, stage and cold exposure across NBT reload");
         world.setBlockState(roof, glass);
         advance(world, heater, 70);
         card.tick(crop);
         check(card.canGrow(crop), "Repair and heat allow the crop to recover");
         crop.setCurrentSize(4);
-        check(card.canBeHarvested(crop) && card.getGain(crop).getItem() == CropManager.OSMIUM_FRAGMENT,
-                "A mature crop yields an osmium fragment");
+        check(card.canBeHarvested(crop) && net.minecraft.item.ItemStack.areItemStacksEqual(card.getGain(crop), drop),
+                "A mature crop yields the expected metal drop");
         world.setBlockToAir(roof);
         advance(world, heater, 120);
-        crop.getCustomData().setInteger("CropManagerOsmiumCold", 3599);
-        crop.getCustomData().setLong("CropManagerOsmiumSample", world.getTotalWorldTime() - 1);
+        crop.getCustomData().setInteger(prefix + "Cold", 3599);
+        crop.getCustomData().setLong(prefix + "Sample", world.getTotalWorldTime() - 1);
         world.rand.setSeed(0L);
         card.tick(crop);
         check(crop.getCrop() == card, "Crop loss waits until IC2 finishes its callback");
-        br.cropmanager.crop.OsmiumCrop.applyColdLoss(new net.minecraftforge.fml.common.gameevent.TickEvent.WorldTickEvent(
+        br.cropmanager.crop.HeatedMetalCrop.applyColdLoss(new net.minecraftforge.fml.common.gameevent.TickEvent.WorldTickEvent(
                 net.minecraftforge.fml.relauncher.Side.SERVER, net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END, world));
         check(crop.getCrop() == null, "Prolonged cold can remove the plant while leaving the crop tile");
+        world.setBlockState(roof, glass);
         world.setBlockToAir(pos.down(2));
     }
 
@@ -184,6 +201,23 @@ public final class GreenhouseHeatWorldChecks {
             monitor.refresh();
             check("greenhouse_no_heat".equals(monitor.snapshot.getString("State")),
                     "The Monitor distinguishes a sealed room that lost its heat supply");
+            if (Boolean.getBoolean("cropmanager.testNetherMetalsOnly")) {
+                for (br.cropmanager.crop.NetherMetalCrop card : new br.cropmanager.crop.NetherMetalCrop[]{
+                        br.cropmanager.crop.CropRegistry.ARDITE, br.cropmanager.crop.CropRegistry.COBALT}) {
+                    check(ic2.api.crops.Crops.instance.getCropCard(card.getOwner(), card.getId()) == card,
+                            card.getId() + " registered");
+                    check(ic2.api.crops.Crops.instance.getBaseSeed(card.ingot()).crop == card,
+                            card.getId() + " ingot plants the right species");
+                    String metal = card == br.cropmanager.crop.CropRegistry.ARDITE ? "Ardite" : "Cobalt";
+                    net.minecraft.item.ItemStack drop = card.previewGain();
+                    check(!drop.isEmpty() && java.util.Arrays.stream(net.minecraftforge.oredict.OreDictionary.getOreIDs(drop))
+                            .anyMatch(id -> ("nugget" + metal).equals(net.minecraftforge.oredict.OreDictionary.getOreName(id))),
+                            "Harvest matches the native " + metal + " nugget");
+                    checkMetal(world, heater, cropPos, roof, glass, burnerPos, card, Blocks.NETHERRACK,
+                            drop, "CropManager" + metal);
+                }
+                CropManager.log.info("NETHER_METALS_RUNTIME_PASSED");
+            }
             if (osmium) checkOsmium(world, heater, cropPos, roof, glass, burnerPos);
         } finally {
             world.getWorldInfo().setWorldTotalTime(time);

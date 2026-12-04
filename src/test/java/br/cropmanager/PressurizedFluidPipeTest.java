@@ -98,4 +98,43 @@ public class PressurizedFluidPipeTest {
         assertEquals(0, sink.getFluidAmount());
         assertEquals("", pipe.renderedFluidName());
     }
+
+    @Test
+    public void directWrenchClickOnMachineFaceTogglesExtractAndInOut() throws Exception {
+        Map<BlockPos, TileEntity> tiles = new HashMap<>();
+        World world = mockWorld(tiles, false);
+        IBlockState state = CropManager.PRESSURIZED_FLUID_PIPE.getDefaultState();
+        FluidPipeTile pipe = attach(new FluidPipeTile(FluidPipeBlock.Kind.PRESSURIZED), world, POS, state);
+        tiles.put(POS, pipe);
+
+        FluidTank machineTank = new FluidTank(2000);
+        tiles.put(POS.east(), tankTile(machineTank));
+        FluidPipeTile neighborPipe = attach(new FluidPipeTile(FluidPipeBlock.Kind.PRESSURIZED), world, POS.west(), state);
+        tiles.put(POS.west(), neighborPipe);
+
+        net.minecraft.item.Item wrenchItem = new net.minecraft.item.Item().setRegistryName("test", "wrench_tool");
+        net.minecraft.item.ItemStack wrench = new net.minecraft.item.ItemStack(wrenchItem);
+        net.minecraft.entity.player.EntityPlayer player = mock(net.minecraft.entity.player.EntityPlayer.class);
+        when(player.getHeldItem(net.minecraft.util.EnumHand.MAIN_HAND)).thenReturn(wrench);
+        when(player.canPlayerEdit(any(BlockPos.class), any(EnumFacing.class), eq(wrench))).thenReturn(true);
+        when(player.isSneaking()).thenReturn(false);
+
+        assertFalse(pipe.isExtractFace(EnumFacing.EAST));
+        assertTrue(CropManager.PRESSURIZED_FLUID_PIPE.onBlockActivated(
+                world, POS, state, player, net.minecraft.util.EnumHand.MAIN_HAND, EnumFacing.EAST, 0.9F, 0.5F, 0.5F));
+        assertTrue(pipe.isExtractFace(EnumFacing.EAST));
+        assertFalse(pipe.isDisconnected(EnumFacing.EAST));
+        assertEquals(0, pipe.distributeToNetwork(POS.west(), new FluidStack(FluidRegistry.WATER, 500), true, false, null));
+
+        assertTrue(CropManager.PRESSURIZED_FLUID_PIPE.onBlockActivated(
+                world, POS, state, player, net.minecraft.util.EnumHand.MAIN_HAND, EnumFacing.EAST, 0.9F, 0.5F, 0.5F));
+        assertFalse(pipe.isExtractFace(EnumFacing.EAST));
+        assertEquals(500, pipe.distributeToNetwork(POS.west(), new FluidStack(FluidRegistry.WATER, 500), true, false, null));
+
+        // Clicking a pipe-to-pipe face still toggles disconnection symmetrically
+        assertTrue(CropManager.PRESSURIZED_FLUID_PIPE.onBlockActivated(
+                world, POS, state, player, net.minecraft.util.EnumHand.MAIN_HAND, EnumFacing.WEST, 0.1F, 0.5F, 0.5F));
+        assertTrue(pipe.isDisconnected(EnumFacing.WEST));
+        assertTrue(neighborPipe.isDisconnected(EnumFacing.EAST));
+    }
 }

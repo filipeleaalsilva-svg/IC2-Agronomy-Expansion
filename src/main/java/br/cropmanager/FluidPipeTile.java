@@ -51,6 +51,7 @@ public final class FluidPipeTile extends FarmTile implements ITickable {
     public boolean valveInverted;
     public EnumFacing outputSide = EnumFacing.NORTH;
     public int disconnectedMask;
+    private int extractOnlyMask;
     public int cooldown;
     private int rrCursor;
 
@@ -81,6 +82,17 @@ public final class FluidPipeTile extends FarmTile implements ITickable {
         boolean next = !isDisconnected(side);
         setDisconnected(side, next);
         return next;
+    }
+
+    public boolean isExtractFace(@Nullable EnumFacing side) {
+        return side != null && (extractOnlyMask & (1 << side.getIndex())) != 0;
+    }
+
+    boolean toggleExtractFace(EnumFacing side) {
+        int bit = 1 << side.getIndex();
+        extractOnlyMask ^= bit;
+        syncClient();
+        return (extractOnlyMask & bit) != 0;
     }
 
     public void setDisconnected(EnumFacing side, boolean disconnected) {
@@ -412,6 +424,7 @@ public final class FluidPipeTile extends FarmTile implements ITickable {
                         queue.add(new PipeStep(nextPipe, true, step));
                     }
                 } else {
+                    if ((cur.extractOnlyMask & (1 << dir.getIndex())) != 0) continue;
                     IFluidHandler handler = te.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, targetFace);
                     if (handler != null && handler != excludeHandler) {
                         Endpoint[] slots = foundByPos.get(key);
@@ -545,10 +558,11 @@ public final class FluidPipeTile extends FarmTile implements ITickable {
     public boolean control(int action, EntityPlayer player) {
         if (kind != FluidPipeBlock.Kind.ROUTER || !usable(player)) return false;
         if (action >= 0 && action < 6) {
-            // Set filter from held/cursor fluid container, or clear if empty
+            // Set filter from held/cursor fluid container
             FluidStack sample = FluidUtil.getFluidContained(player.inventory.getItemStack());
             if (sample == null) sample = FluidUtil.getFluidContained(player.getHeldItemMainhand());
-            setRouterFilter(EnumFacing.byIndex(action), sample);
+            if (sample == null) sample = FluidUtil.getFluidContained(player.getHeldItemOffhand());
+            if (sample != null) setRouterFilter(EnumFacing.byIndex(action), sample);
             return true;
         }
         if (action >= 10 && action < 16) {
@@ -610,6 +624,7 @@ public final class FluidPipeTile extends FarmTile implements ITickable {
         tag.setBoolean("ValveInverted", valveInverted);
         tag.setInteger("OutputSide", (outputSide != null ? outputSide : EnumFacing.NORTH).getIndex());
         tag.setInteger("DisconnectedMask", disconnectedMask & 0x3F);
+        tag.setInteger("ExtractOnlyMask", extractOnlyMask & 0x3F);
         tag.setInteger("RouterDef", routerDefaultMask & 0x3F);
         for (int i = 0; i < 6; i++) {
             if (routerFilters[i] != null) {
@@ -633,6 +648,7 @@ public final class FluidPipeTile extends FarmTile implements ITickable {
         if (sideIdx < 0 || sideIdx > 5) sideIdx = EnumFacing.NORTH.getIndex();
         outputSide = EnumFacing.byIndex(sideIdx);
         disconnectedMask = tag.getInteger("DisconnectedMask") & 0x3F;
+        extractOnlyMask = tag.getInteger("ExtractOnlyMask") & 0x3F;
         routerDefaultMask = tag.hasKey("RouterDef") ? (tag.getInteger("RouterDef") & 0x3F) : 0x3F;
         for (int i = 0; i < 6; i++) {
             String name = tag.getString("RF" + i);

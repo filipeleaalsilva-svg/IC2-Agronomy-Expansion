@@ -36,6 +36,16 @@ import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
 
 public class BiogasGeneratorTest {
+    @Test
+    public void exteriorLightCombinesSkyAboveAndBlockLightInFront() {
+        World world = mock(World.class);
+        BlockPos pos = new BlockPos(1, 64, 2);
+        when(world.getCombinedLight(pos.up(2), 0)).thenReturn(12 << 20);
+        when(world.getCombinedLight(pos.north(), 0)).thenReturn(9 << 4);
+        assertEquals((12 << 20) | (9 << 4),
+                StorageMultiblockSupport.exteriorLight(world, pos, EnumFacing.NORTH, 2));
+    }
+
     private static Fluid testBiogas;
 
     @BeforeClass

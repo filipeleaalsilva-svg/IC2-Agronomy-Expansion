@@ -1,6 +1,7 @@
 package br.cropmanager;
 
 import br.cropmanager.crop.BaseCropCard;
+import br.cropmanager.crop.NetherMetalCrop;
 import br.cropmanager.crop.RadbloomCropCard;
 import ic2.api.crops.CropCard;
 import ic2.api.crops.Crops;
@@ -280,6 +281,17 @@ public final class HydroponicChamberTile extends PoweredMachineTile {
         if (!hasSubsoil) {
             condition = "hydroponic_no_soil";
             return false;
+        }
+
+        if (card instanceof NetherMetalCrop) {
+            if (!NetherMetalCrop.hasFarmlandBed(world, pos)) {
+                condition = "hydroponic_no_soil";
+                return false;
+            }
+            if (visualCropStage(card) >= 2 && GreenhouseHeaterTile.warmthAt(world, pos) < NetherMetalCrop.MIN_WARMTH) {
+                condition = "greenhouse_no_heat";
+                return false;
+            }
         }
 
         int waterCost = ManagerConfig.hydroponicWaterPerCycle;

@@ -1,36 +1,9 @@
-# IC2: Agronomy Expansion - Industrial Fluid Tank 32x32 Material Library
+# Crop Manager - Unified Industrial Fluid Reservoir 3x5x3
 newmtl steel
-Ka 1.000 1.000 1.000
-Kd 1.000 1.000 1.000
-d 1.0
 map_Kd cropmanager:blocks/fluid_tank_hd_steel
-
 newmtl iron_plate
-Ka 1.000 1.000 1.000
-Kd 1.000 1.000 1.000
-d 1.0
 map_Kd cropmanager:blocks/fluid_tank_hd_shell
-
-newmtl iron_band
-Ka 1.000 1.000 1.000
-Kd 1.000 1.000 1.000
-d 1.0
-map_Kd cropmanager:blocks/fluid_tank_hd_band
-
+newmtl glass
+map_Kd cropmanager:blocks/water_tower_glass
 newmtl copper
-Ka 1.000 1.000 1.000
-Kd 1.000 1.000 1.000
-d 1.0
 map_Kd cropmanager:blocks/fluid_tank_hd_copper
-
-newmtl wood
-Ka 1.000 1.000 1.000
-Kd 1.000 1.000 1.000
-d 1.0
-map_Kd cropmanager:blocks/fluid_tank_hd_deck
-
-newmtl controller
-Ka 1.000 1.000 1.000
-Kd 1.000 1.000 1.000
-d 1.0
-map_Kd cropmanager:blocks/fluid_tank_hd_controller

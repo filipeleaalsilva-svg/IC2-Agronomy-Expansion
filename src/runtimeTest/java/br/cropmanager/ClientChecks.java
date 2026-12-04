@@ -61,7 +61,33 @@ public final class ClientChecks {
     private static final BlockPos RESERVOIR_CONTROLLER = RESERVOIR_CENTER.south().up();
     private static final String[] SHOTS=CONTRAST?new String[]{"monitor-dark-contrast","monitor-light-contrast"}:new String[]{"manager-operation","manager-data","manager-filter","manager-collapsed","composter","monitor-data","monitor-controls","monitor-native","reservoir","collector","probe","world","network-manager","network-monitor","network-collector","scale1-manager","scale1-composter","scale1-monitor","scale1-reservoir","scale1-collector","weeder","weeder-world","monitor-automation","manager-area","weeder-area","network-remote","network-rule","monitor-environment","manager-environment","crop-selected-environment","survey-pagination","scale1-weeder","scale1-monitor-controls","scale1-monitor-automation"};
     private static EntityPlayerMP player(Minecraft mc) { return mc.getIntegratedServer().getPlayerList().getPlayers().get(0); }
+    private static void checkPipeModel(net.minecraft.client.renderer.block.model.IBakedModel model,
+            net.minecraft.block.state.IBlockState state, String description) {
+        java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> faces =
+                new java.util.ArrayList<>(model.getQuads(state, null, 0));
+        for (EnumFacing side : EnumFacing.values()) faces.addAll(model.getQuads(state, side, 0));
+        if (faces.isEmpty()) throw new AssertionError("Empty pipe model: " + description);
+        for (net.minecraft.client.renderer.block.model.BakedQuad face : faces) {
+            if (face.getSprite() == Minecraft.getMinecraft().getTextureMapBlocks().getMissingSprite())
+                throw new AssertionError("Missing pipe sprite: " + description);
+        }
+    }
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e) {
+        if (Boolean.getBoolean("cropmanager.qaPipeModels") && e.phase == TickEvent.Phase.END && !launched
+                && Minecraft.getMinecraft().currentScreen instanceof GuiMainMenu) {
+            launched = true;
+            Minecraft mc = Minecraft.getMinecraft();
+            for (FluidPipeBlock pipe : CropManager.FLUID_PIPES) {
+                checkPipeModel(mc.getRenderItem().getItemModelMesher().getItemModel(new ItemStack(pipe)),
+                        null, pipe.getRegistryName() + " inventory");
+                for (net.minecraft.block.state.IBlockState state : pipe.getBlockState().getValidStates()) {
+                    checkPipeModel(mc.getBlockRendererDispatcher().getModelForState(state), state, state.toString());
+                }
+                CropManager.log.info("PIPE_MODELS_PASSED {}", pipe.getRegistryName());
+            }
+            mc.shutdown();
+            return;
+        }
         if((!Boolean.getBoolean("cropmanager.clientQa") && !SHOWCASE_QA) || e.phase!=TickEvent.Phase.END)return;
         Minecraft mc=Minecraft.getMinecraft();
         try {

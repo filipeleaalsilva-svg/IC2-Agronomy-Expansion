@@ -295,20 +295,34 @@ public abstract class FluidPipeBlock extends Block {
                 if (!isElectricWrench(held)) held.damageItem(1, player);
                 return true;
             }
-            // Normal Wrench right-click toggles face connection lock symmetrically
+            // Direct Wrench right-click on a machine-connected face toggles Extract <-> In/Out;
+            // otherwise toggles face connection lock symmetrically.
             if (te instanceof FluidPipeTile) {
                 if (isElectricWrench(held) && !ic2.api.item.ElectricItem.manager.use(held, 25, player)) return true;
+                EnumFacing targetSide = targetFaceForWrench(facing, hitX, hitY, hitZ);
                 FluidPipeTile pipe = (FluidPipeTile) te;
-                boolean disconnected = pipe.toggleDisconnected(facing);
-                TileEntity adj = world.getTileEntity(pos.offset(facing));
-                if (adj instanceof FluidPipeTile) {
-                    ((FluidPipeTile) adj).setDisconnected(facing.getOpposite(), disconnected);
+                TileEntity adj = world.getTileEntity(pos.offset(targetSide));
+                boolean machineFace = !pipe.isDisconnected(targetSide)
+                        && adj != null && !adj.isInvalid() && !(adj instanceof FluidPipeTile)
+                        && adj.hasCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, targetSide.getOpposite());
+                if (machineFace) {
+                    boolean extractOnly = pipe.toggleExtractFace(targetSide);
+                    if (!isElectricWrench(held) && held.isItemStackDamageable()) held.damageItem(1, player);
+                    world.playSound(null, pos, SoundEvents.BLOCK_LEVER_CLICK, SoundCategory.BLOCKS, 0.5F, extractOnly ? 1.35F : 1.0F);
+                    player.sendStatusMessage(new TextComponentTranslation(
+                            extractOnly ? "cropmanager.fluid_pipe_mode_extract" : "cropmanager.fluid_pipe_mode_inout",
+                            new TextComponentTranslation("cropmanager.face_" + targetSide.getName())), true);
+                } else {
+                    boolean disconnected = pipe.toggleDisconnected(targetSide);
+                    if (adj instanceof FluidPipeTile) {
+                        ((FluidPipeTile) adj).setDisconnected(targetSide.getOpposite(), disconnected);
+                    }
+                    if (!isElectricWrench(held) && held.isItemStackDamageable()) held.damageItem(1, player);
+                    world.playSound(null, pos, SoundEvents.BLOCK_LEVER_CLICK, SoundCategory.BLOCKS, 0.5F, disconnected ? 0.8F : 1.2F);
+                    player.sendStatusMessage(new TextComponentTranslation(
+                            disconnected ? "cropmanager.fluid_pipe_disconnected" : "cropmanager.fluid_pipe_connected",
+                            new TextComponentTranslation("cropmanager.face_" + targetSide.getName())), true);
                 }
-                if (!isElectricWrench(held)) held.damageItem(1, player);
-                world.playSound(null, pos, SoundEvents.BLOCK_LEVER_CLICK, SoundCategory.BLOCKS, 0.5F, disconnected ? 0.8F : 1.2F);
-                player.sendStatusMessage(new TextComponentTranslation(
-                        disconnected ? "cropmanager.fluid_pipe_disconnected" : "cropmanager.fluid_pipe_connected",
-                        new TextComponentTranslation("cropmanager.face_" + facing.getName())), true);
             }
             return true;
         }
@@ -355,11 +369,30 @@ public abstract class FluidPipeBlock extends Block {
         return false;
     }
 
+    static EnumFacing targetFaceForWrench(EnumFacing facing, float hitX, float hitY, float hitZ) {
+        if (hitY < 0.25F) return EnumFacing.DOWN;
+        if (hitY > 0.75F) return EnumFacing.UP;
+        if (hitZ < 0.25F) return EnumFacing.NORTH;
+        if (hitZ > 0.75F) return EnumFacing.SOUTH;
+        if (hitX < 0.25F) return EnumFacing.WEST;
+        if (hitX > 0.75F) return EnumFacing.EAST;
+        return facing;
+    }
+
     static boolean isWrench(ItemStack stack) {
         if (stack.isEmpty()) return false;
         ItemStack wrench = ic2.api.item.IC2Items.getItem("wrench");
         if (wrench == null || wrench.isEmpty()) wrench = ic2.api.item.IC2Items.getItem("tool", "wrench");
-        return (wrench != null && !wrench.isEmpty() && stack.getItem() == wrench.getItem()) || isElectricWrench(stack);
+        if ((wrench != null && !wrench.isEmpty() && stack.getItem() == wrench.getItem()) || isElectricWrench(stack)) {
+            return true;
+        }
+        if (stack.getItem().getToolClasses(stack).contains("wrench")) return true;
+        net.minecraft.util.ResourceLocation reg = stack.getItem().getRegistryName();
+        if (reg != null) {
+            String path = reg.getPath().toLowerCase(Locale.ROOT);
+            return path.contains("wrench") || path.contains("omniwand");
+        }
+        return false;
     }
 
     static boolean isElectricWrench(ItemStack stack) {

@@ -33,9 +33,12 @@ public final class IndustrialMixerRenderer extends TileEntitySpecialRenderer<Wee
 
         float lightX = OpenGlHelper.lastBrightnessX;
         float lightY = OpenGlHelper.lastBrightnessY;
+        int light = StorageMultiblockSupport.exteriorLight(tile.getWorld(), tile.getPos(), front, 3);
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, light & 65535, light >>> 16);
         GlStateManager.pushMatrix();
         GlStateManager.disableCull();
         GlStateManager.enableTexture2D();
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         try {
             GlStateManager.translate(x + (cx - tile.getPos().getX()), y, z + (cz - tile.getPos().getZ()));
             GlStateManager.rotate(-front.getHorizontalAngle(), 0, 1, 0);

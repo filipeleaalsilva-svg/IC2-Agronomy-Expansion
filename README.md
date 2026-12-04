@@ -1,6 +1,6 @@
 **English** | [Português (PT-BR)](README.pt-BR.md) | [Official Wiki](https://github.com/filipeleaalsilva-svg/IC2-Agronomy-Expansion/wiki)
 
-# IC2: Agronomy Expansion 0.5.0-alpha12
+# IC2: Agronomy Expansion 0.5.0-alpha13
 
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.12.2-62B47A)
 ![IC2](https://img.shields.io/badge/IC2%20Experimental-2.8.222--ex112-4B7BEC)
@@ -16,6 +16,8 @@ Addon for **Minecraft 1.12.2** and **IndustrialCraft 2 Experimental (`2.8.222-ex
 Source and resources live in `src/`, build tools in `scripts/build/`, source artwork in `art_src/`, resource packs in `resourcepack/`, and documentation in `docs/`. Local dependencies go in `libs/`; Gradle creates `build/` and packaged deliveries go in `dist/`.
 
 The project uses **Gradle 9.7.0** with **RetroFuturaGradle 2.0.3** (targeting Java 8 bytecode). Gradle 9.7 requires **Java 17 or newer** to run the daemon, while the mod code compiles to Java 8.
+
+The build also uses `libs/ImmersiveEngineering-0.12-98.jar` to compile and test Industrial Mix compatibility. Installing IE in the game enables its Mixer recipes.
 
 Place the audited IC2 JAR at `libs/industrialcraft-2-2.8.222-ex112.jar` (its SHA-256 checksum is verified by the `verifyIc2` task) and run in PowerShell:
 
@@ -35,8 +37,8 @@ py scripts\build\verify_artifact.py
 
 ## Installation & Upgrading
 
-1. Copy **only** `IC2-Agronomy-Expansion-0.5.0-alpha12.jar` into your `mods/` folder (do not install the `runtime-tests` JAR).
-2. Client and server must run the exact same version (`acceptableRemoteVersions = [0.5.0-alpha12]`).
+1. Copy **only** `IC2-Agronomy-Expansion-0.5.0-alpha13.jar` into your `mods/` folder (do not install the `runtime-tests` JAR).
+2. Client and server must run the exact same version (`acceptableRemoteVersions = [0.5.0-alpha13]`).
 3. **IndustrialCraft 2 Experimental (`2.8.222-ex112`)** is required (**HEI/JEI** integration is optional).
 4. Both the classic light IC2 UI and the dark industrial theme (`#1C1C1D`) are built directly into the mod JAR with a one-click toggle button across machine and storage GUIs.
 

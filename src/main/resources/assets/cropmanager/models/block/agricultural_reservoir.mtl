@@ -1,54 +1,11 @@
-# IC2: Agronomy Expansion - Agricultural Reservoir 32x32 Material Library
+# Crop Manager - Unified Agricultural Reservoir 3x5x3
 newmtl steel
-Ka 1.000 1.000 1.000
-Kd 1.000 1.000 1.000
-d 1.0
 map_Kd cropmanager:blocks/reservoir_32_steel
-
-newmtl iron_plate
-Ka 1.000 1.000 1.000
-Kd 1.000 1.000 1.000
-d 1.0
-map_Kd cropmanager:blocks/reservoir_32_iron_plate
-
 newmtl wood
-Ka 1.000 1.000 1.000
-Kd 1.000 1.000 1.000
-d 1.0
 map_Kd cropmanager:blocks/reservoir_32_wood
-
-newmtl sheetmetal_copper
-Ka 1.000 1.000 1.000
-Kd 1.000 1.000 1.000
-d 1.0
-map_Kd cropmanager:blocks/reservoir_32_sheetmetal_copper
-
-newmtl storage_copper
-Ka 1.000 1.000 1.000
-Kd 1.000 1.000 1.000
-d 1.0
-map_Kd cropmanager:blocks/reservoir_32_storage_copper
-
 newmtl glass
-Ka 1.000 1.000 1.000
-Kd 1.000 1.000 1.000
-d 1.0
 map_Kd cropmanager:blocks/water_tower_glass
-
 newmtl copper
-Ka 1.000 1.000 1.000
-Kd 1.000 1.000 1.000
-d 1.0
 map_Kd cropmanager:blocks/reservoir_32_copper
-
 newmtl controller
-Ka 1.000 1.000 1.000
-Kd 1.000 1.000 1.000
-d 1.0
 map_Kd cropmanager:blocks/reservoir_32_controller
-
-newmtl brass
-Ka 1.000 1.000 1.000
-Kd 1.000 1.000 1.000
-d 1.0
-map_Kd cropmanager:blocks/reservoir_32_brass

@@ -27,6 +27,22 @@ final class StorageMultiblockSupport {
 
     private StorageMultiblockSupport() { }
 
+    static int exteriorLight(net.minecraft.world.World world, net.minecraft.util.math.BlockPos pos,
+            net.minecraft.util.EnumFacing front, int height) {
+        int light = world.getCombinedLight(pos.up(height), 0);
+        BlockPos[] samples = {
+            pos.offset(front),
+            pos.up().offset(front),
+            pos.offset(front.rotateYCCW()).offset(front)
+        };
+        for (BlockPos sample : samples) {
+            int s = world.getCombinedLight(sample, 0);
+            light = Math.max(light & 0xffff0000, s & 0xffff0000)
+                    | Math.max(light & 0xffff, s & 0xffff);
+        }
+        return light;
+    }
+
     static BlockPos controllerPosition(BlockPos centerPos, int y, EnumFacing facing) {
         return centerPos.offset(facing).up(y - centerPos.getY());
     }

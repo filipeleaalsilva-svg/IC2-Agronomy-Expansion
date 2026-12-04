@@ -55,6 +55,21 @@ import static org.mockito.Mockito.when;
  * Headless Archetype C tests for {@link WeedExSynthesizerTile}.
  */
 public final class WeedExSynthesizerTest {
+    @Test
+    public void upperConsoleUsesOrientationAndActivityOfBase() {
+        World world = mock(World.class);
+        BlockPos pos = new BlockPos(4, 64, 8);
+        for (EnumFacing facing : EnumFacing.Plane.HORIZONTAL) {
+            when(world.getBlockState(pos)).thenReturn(CropManager.WEED_EX_SYNTHESIZER.getDefaultState()
+                    .withProperty(WeedExFactoryBlock.FACING, facing).withProperty(WeedExFactoryBlock.ACTIVE, true));
+            IBlockState upper = CropManager.WEED_EX_FACTORY_TOP.getActualState(
+                    CropManager.WEED_EX_FACTORY_TOP.getDefaultState(), world, pos.up());
+            assertEquals(facing, upper.getValue(WeedExFactoryTopBlock.FACING));
+            assertTrue(upper.getValue(WeedExFactoryTopBlock.ACTIVE));
+            assertEquals(WeedExFactoryTopBlock.Kind.SYNTHESIZER, upper.getValue(WeedExFactoryTopBlock.KIND));
+        }
+    }
+
     private static final EnumFacing[] ALL_FACES = {
             EnumFacing.DOWN, EnumFacing.UP, EnumFacing.NORTH,
             EnumFacing.SOUTH, EnumFacing.WEST, EnumFacing.EAST, null

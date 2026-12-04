@@ -2,20 +2,27 @@ package br.cropmanager.jei;
 
 import br.cropmanager.CropManager;
 import br.cropmanager.CropCatalog;
+import br.cropmanager.FluidPipeRouterGui;
 import br.cropmanager.ManagerConfig;
 import br.cropmanager.crop.BaseCropCard;
 import br.cropmanager.crop.CropRegistry;
 import ic2.api.crops.CropCard;
 import ic2.api.crops.ICropSeed;
 import ic2.api.item.IC2Items;
+import java.awt.Rectangle;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import javax.annotation.Nullable;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.IModRegistry;
 import mezz.jei.api.ISubtypeRegistry;
 import mezz.jei.api.JEIPlugin;
+import mezz.jei.api.gui.IGhostIngredientHandler;
 import mezz.jei.api.recipe.IRecipeCategoryRegistration;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidUtil;
 
 /** Optional HEI/JEI plugin: separates IC2 Seed Bags by species and displays Crop Manager crop drops/requirements. */
 @JEIPlugin
@@ -63,6 +70,7 @@ public final class CropManagerJeiPlugin implements IModPlugin {
 
     @Override
     public void register(IModRegistry registry) {
+        registry.addGhostIngredientHandler(FluidPipeRouterGui.class, new RouterGhostHandler());
         if (!ManagerConfig.enableCustomCrops) return;
         mezz.jei.api.ingredients.IIngredientRegistry ingredients = registry.getIngredientRegistry();
         for (ItemStack bag : ingredients.getAllIngredients(mezz.jei.api.ingredients.VanillaTypes.ITEM)) {
@@ -79,6 +87,44 @@ public final class CropManagerJeiPlugin implements IModPlugin {
         ItemStack sticks = IC2Items.getItem("crop_stick");
         if (sticks != null && !sticks.isEmpty()) {
             registry.addRecipeCatalyst(sticks, CropRecipeCategory.UID);
+        }
+    }
+
+    private static final class RouterGhostHandler implements IGhostIngredientHandler<FluidPipeRouterGui> {
+        @Override
+        public <I> List<Target<I>> getTargets(FluidPipeRouterGui gui, I ingredient, boolean doStart) {
+            FluidStack fluid = extractFluid(ingredient);
+            if (fluid == null || fluid.getFluid() == null) return Collections.emptyList();
+            List<Target<I>> targets = new ArrayList<>(FluidPipeRouterGui.CARDINAL_FACES.length);
+            for (int i = 0; i < FluidPipeRouterGui.CARDINAL_FACES.length; i++) {
+                final int slotIndex = i;
+                targets.add(new Target<I>() {
+                    @Override
+                    public Rectangle getArea() {
+                        return gui.getSlotBounds(slotIndex);
+                    }
+
+                    @Override
+                    public void accept(I dropped) {
+                        gui.applyGhostFluidFilter(slotIndex, extractFluid(dropped));
+                    }
+                });
+            }
+            return targets;
+        }
+
+        @Override
+        public void onComplete() {}
+
+        @Nullable
+        private static FluidStack extractFluid(@Nullable Object ingredient) {
+            if (ingredient instanceof FluidStack) {
+                return (FluidStack) ingredient;
+            }
+            if (ingredient instanceof ItemStack) {
+                return FluidUtil.getFluidContained((ItemStack) ingredient);
+            }
+            return null;
         }
     }
 }

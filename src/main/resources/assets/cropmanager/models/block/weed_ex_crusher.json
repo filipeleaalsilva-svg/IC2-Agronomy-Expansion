@@ -6,7 +6,8 @@
     "vent": "cropmanager:blocks/weed_ex_crusher_vent",
     "furnace": "cropmanager:blocks/weed_ex_crusher_furnace",
     "furnace_active": "cropmanager:blocks/weed_ex_crusher_furnace_active",
-    "particle": "cropmanager:blocks/weed_ex_factory_metal"
+    "particle": "cropmanager:blocks/weed_ex_factory_metal",
+    "panel": "cropmanager:blocks/weed_ex_crusher_panel"
   },
   "elements": [
     {
@@ -57,13 +58,31 @@
           "texture": "#furnace"
         },
         "south": {
-          "texture": "#metal"
+          "texture": "#panel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         },
         "west": {
-          "texture": "#vent"
+          "texture": "#panel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         },
         "east": {
-          "texture": "#metal"
+          "texture": "#panel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         },
         "up": {
           "texture": "#metal"

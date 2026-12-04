@@ -94,6 +94,21 @@ public final class RuntimeChecks {
         if (!"cropmanager-test-world".equals(server.getFolderName()))
             throw new IllegalStateException("Runtime tests require the disposable cropmanager-test-world");
         try {
+            if (net.minecraftforge.fml.common.Loader.isModLoaded("immersiveengineering")) {
+                int registered = ((java.util.List<?>) Class.forName("blusunrize.immersiveengineering.api.crafting.MixerRecipe")
+                        .getField("recipeList").get(null)).size();
+                long imported = IndustrialMixerRecipe.allRecipes().stream()
+                        .filter(recipe -> recipe.id.startsWith("ie_mixer_")).count();
+                check(registered > 0 && registered == imported,
+                        "Industrial Mix imports " + imported + " of " + registered + " registered IE Mixer recipes");
+            }
+            if (Boolean.getBoolean("cropmanager.testIndustrialMixOnly")) {
+                weedExProductionLine(server.getWorld(0));
+                WeedExFactoryWorldChecks.run(server.getWorld(0));
+                CropManager.log.info("INDUSTRIAL_MIX_WORLD_TESTS_PASSED");
+                server.initiateShutdown();
+                return;
+            }
             if (Boolean.getBoolean("cropmanager.testReservoirOnly")) {
                 agriculturalReservoirFormation(server.getWorld(0));
                 beginTickedEnergyTest(server.getWorld(0));
@@ -237,6 +252,13 @@ public final class RuntimeChecks {
             }
         }
         check(undocumented.isEmpty(), "Manual documents all registered mod items. Missing: " + undocumented);
+        for (String id : new String[]{"industrial_mixer", "item_filter", "advanced_item_filter", "limit_item_filter",
+                "fluid_filter", "advanced_fluid_filter", "extract_upgrade", "extract_limiter_upgrade"}) {
+            br.cropmanager.guide.ManualEntry entry = br.cropmanager.guide.ManualRegistry.getEntry(id);
+            check(entry.getRecipes().stream().anyMatch(recipe ->
+                    ItemStack.areItemsEqual(recipe.getRecipeOutput(), entry.getDisplayStack())),
+                    "Manual shows the crafting recipe for " + id);
+        }
         java.util.List<br.cropmanager.crop.BaseCropCard> availableCrops = br.cropmanager.crop.CropRegistry.available();
         for (ic2.api.crops.CropCard crop : br.cropmanager.crop.CropRegistry.ALL) {
             check((br.cropmanager.guide.ManualRegistry.getEntry("crop_" + crop.getId()) != null)
@@ -632,6 +654,15 @@ public final class RuntimeChecks {
         check(inserted == GrinExtractorTile.EXTRACT_PER_RECIPE && mixer.weed.getFluidAmount() == WeedExFabricatorTile.WEED_PER_RECIPE
                         && mixer.extract.getFluidAmount() == 0 && mixer.diluted.getFluidAmount() == 0,
                 "Weed-Ex Mixer consumes transferred Grin Extract and Diluted Redstone into Weed-Ex");
+        mixerInput.drain(mixer.weed.getFluidAmount(), true);
+        ItemStack berries = IC2Items.getItem("crop_res", "oil_berry").copy();
+        berries.setCount(4);
+        mixer.inventory.setStackInSlot(WeedExFabricatorTile.ITEM_IN_START, berries);
+        mixer.energy.setEnergyStored(1000);
+        for (int tick = 0; tick < 100; tick++) mixer.update();
+        check(mixer.weed.getFluidAmount() == 500
+                        && mixer.weed.getFluid().getFluid() == IndustrialMixerRecipe.resolveCrudeOilFluid(),
+                "Industrial Mix converts four IC2 Oil Berries to crude oil in-world");
         ItemStack oc = IC2Items.getItem("upgrade", "overclocker");
         grinder.inventory.setStackInSlot(3, oc.copy()); grinder.update();
         extractor.inventory.setStackInSlot(4, oc.copy()); extractor.update();
@@ -832,10 +863,12 @@ public final class RuntimeChecks {
             } else {
                 check(tile.energy.getSinkTier() == 3 && tile.energy.getCapacity() == 110000,
                         "Saved upgrades survive real chunk unload and reload");
-                CropManager.log.info("CROP_MANAGER_RUNTIME_TESTS_PASSED checks={}", checks);
                 tickWorld = null;
                 MinecraftForge.EVENT_BUS.unregister(this);
-                server.initiateShutdown();
+                new HybridFiberCableWorldChecks().begin(server, () -> {
+                    CropManager.log.info("CROP_MANAGER_RUNTIME_TESTS_PASSED checks={}", checks);
+                    server.initiateShutdown();
+                });
                 return;
             }
             previousEnergy = tile.getEnergy();

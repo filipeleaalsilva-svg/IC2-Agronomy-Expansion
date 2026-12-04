@@ -3,7 +3,8 @@
   "textures": {
     "metal": "cropmanager:blocks/weed_ex_factory_metal",
     "dark": "cropmanager:blocks/weed_ex_factory_dark",
-    "particle": "cropmanager:blocks/weed_ex_factory_metal"
+    "particle": "cropmanager:blocks/weed_ex_factory_metal",
+    "panel": "cropmanager:blocks/weed_ex_primary_reactor_panel"
   },
   "elements": [
     {
@@ -51,16 +52,40 @@
       ],
       "faces": {
         "north": {
-          "texture": "#metal"
+          "texture": "#panel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         },
         "south": {
-          "texture": "#metal"
+          "texture": "#panel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         },
         "west": {
-          "texture": "#metal"
+          "texture": "#panel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         },
         "east": {
-          "texture": "#metal"
+          "texture": "#panel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         },
         "up": {
           "texture": "#metal"
