@@ -19,6 +19,8 @@ interface StorageMultiblock {
     /** @return {@code true} if {@code side} of {@code at} faces outside the formed shell. */
     boolean isExterior(BlockPos at, @Nullable EnumFacing side);
 
+    default boolean isPort(BlockPos at, @Nullable EnumFacing side) { return isExterior(at, side); }
+
     /** Notifies the controller that a bound shell casing at {@code casingPos} was broken. */
     void casingBroken(BlockPos casingPos);
 

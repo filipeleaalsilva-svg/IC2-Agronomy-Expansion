@@ -26,13 +26,13 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 /**
- * 3x2x5 Agricultural Biogas Generator controller burning IC2 biogas at 32 EU/t (Tier 1).
+ * 3-wide, 5-deep, 3-high Biogas Generator burning IC2 biogas at 128 EU/t (Tier 2).
  */
 public final class BiogasGeneratorTile extends FarmTile implements ITickable, IEnergySource, StorageMultiblock {
     static final int GUI = 22;
     static final int HEIGHT = BiogasGeneratorStructure.HEIGHT;
-    private static final int OUTPUT = 32;
-    private static final int BUFFER = 1024;
+    private static final int OUTPUT = 128;
+    static final int BUFFER = 2048;
     private boolean formed;
     private boolean active;
     private boolean registered;
@@ -175,6 +175,10 @@ public final class BiogasGeneratorTile extends FarmTile implements ITickable, IE
     }
 
     @Override public void onLoad() {
+        registerEnergy();
+    }
+
+    private void registerEnergy() {
         if (!world.isRemote && !registered && EnergyNet.instance != null) {
             MinecraftForge.EVENT_BUS.post(new EnergyTileLoadEvent(this));
             registered = true;
@@ -186,6 +190,17 @@ public final class BiogasGeneratorTile extends FarmTile implements ITickable, IE
             MinecraftForge.EVENT_BUS.post(new EnergyTileUnloadEvent(this));
             registered = false;
         }
+    }
+
+    void refreshEnergyConnections() {
+        if (registered) {
+            unregisterEnergy();
+            registerEnergy();
+        }
+    }
+
+    int displayedEnergy() {
+        return (int) storedEu;
     }
 
     @Override public void invalidate() {
@@ -203,7 +218,7 @@ public final class BiogasGeneratorTile extends FarmTile implements ITickable, IE
         return facing != null && side == facing;
     }
     @Override public double getOfferedEnergy() { return formed ? Math.min(OUTPUT, storedEu) : 0; }
-    @Override public int getSourceTier() { return 1; }
+    @Override public int getSourceTier() { return 2; }
     @Override public void drawEnergy(double amount) {
         if (!formed || !Double.isFinite(amount) || amount <= 0) return;
         storedEu = Math.max(0, storedEu - amount);
@@ -252,14 +267,18 @@ public final class BiogasGeneratorTile extends FarmTile implements ITickable, IE
     @Override public boolean hasPortCapability(Capability<?> capability, EnumFacing side) {
         return capability == CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY;
     }
+    @Override public boolean isPort(BlockPos at, @Nullable EnumFacing side) {
+        return formed && formedFront != null && BiogasGeneratorStructure.isGasPort(pos, formedFront, at, side);
+    }
     @Override public <T> T getPortCapability(Capability<T> capability, EnumFacing side) {
         return hasPortCapability(capability, side) ? CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY.cast(gas) : null;
     }
     @Override public boolean hasCapability(Capability<?> capability, EnumFacing side) {
-        return hasPortCapability(capability, side) || super.hasCapability(capability, side);
+        return (side == null && hasPortCapability(capability, null)) || super.hasCapability(capability, side);
     }
     @Override public <T> T getCapability(Capability<T> capability, EnumFacing side) {
-        return hasPortCapability(capability, side) ? getPortCapability(capability, side) : super.getCapability(capability, side);
+        return side == null && hasPortCapability(capability, null)
+                ? getPortCapability(capability, null) : super.getCapability(capability, side);
     }
 
     @Override public NBTTagCompound guiState() {

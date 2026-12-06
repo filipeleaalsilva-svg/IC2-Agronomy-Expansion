@@ -45,6 +45,10 @@ public final class ClientProxy extends CommonProxy {
         ClientRegistry.registerKeyBinding(ROTATE_PROJECTOR);
     }
 
+    @Override public void registerStorageSearchAlias() {
+        if (net.minecraftforge.fml.common.Loader.isModLoaded("storagenetwork")) SimpleStorageSearch.install();
+    }
+
     @SubscribeEvent public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getMinecraft();

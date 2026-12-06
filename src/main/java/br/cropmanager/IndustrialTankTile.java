@@ -107,8 +107,9 @@ public final class IndustrialTankTile extends FarmTile implements ITickable, Sto
     }
 
     public int computedCapacity() {
-        return ManagerConfig.industrialTankBaseCapacity
-                + upgradeCount() * ManagerConfig.industrialTankCapacityPerUpgrade;
+        // Double effective capacity for existing configs as well as new installs.
+        return 2 * (ManagerConfig.industrialTankBaseCapacity
+                + upgradeCount() * ManagerConfig.industrialTankCapacityPerUpgrade);
     }
 
     private void refreshCapacity() {
@@ -138,7 +139,7 @@ public final class IndustrialTankTile extends FarmTile implements ITickable, Sto
 
     private final class LockedTank extends FluidTank {
         LockedTank() {
-            super(ManagerConfig.industrialTankBaseCapacity);
+            super(2 * ManagerConfig.industrialTankBaseCapacity);
         }
 
         @Override

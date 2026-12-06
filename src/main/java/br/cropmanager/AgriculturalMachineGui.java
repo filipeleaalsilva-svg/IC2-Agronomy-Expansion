@@ -61,6 +61,7 @@ final class AgriculturalMachineGui extends GuiContainer {
         fontRenderer.drawString(I18n.format(generator.isFormed() ? "cropmanager.biogas_generator.ready"
                 : "cropmanager.biogas_generator.incomplete"), 8, 28, titleColor);
         fontRenderer.drawString(I18n.format("cropmanager.biogas_generator.gas", generator.gas.getFluidAmount()), 8, 43, gasColor);
-        fontRenderer.drawString(I18n.format("cropmanager.biogas_generator.energy", (int) generator.guiState().getDouble("EU")), 8, 58, energyColor);
+        fontRenderer.drawString(I18n.format("cropmanager.biogas_generator.energy",
+                generator.displayedEnergy(), BiogasGeneratorTile.BUFFER), 8, 58, energyColor);
     }
 }

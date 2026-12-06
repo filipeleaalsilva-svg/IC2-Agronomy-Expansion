@@ -603,7 +603,10 @@ public final class MonitorTile extends FarmTile implements ITickable {
     @Override public NBTTagCompound getUpdateTag() { NBTTagCompound t = super.getUpdateTag(); t.setTag("Display", guiState()); return t; }
     @Override public SPacketUpdateTileEntity getUpdatePacket() { return new SPacketUpdateTileEntity(pos, 0, getUpdateTag()); }
     @Override public void onDataPacket(NetworkManager net, SPacketUpdateTileEntity packet) { handleUpdateTag(packet.getNbtCompound()); }
-    @Override public void handleUpdateTag(NBTTagCompound t) { readFromNBT(t); acceptGuiState(t.getCompoundTag("Display")); }
+    @Override public void handleUpdateTag(NBTTagCompound t) {
+        // The container synchronizes slots. Display packets do not contain the saved inventories.
+        acceptGuiState(t.getCompoundTag("Display"));
+    }
     @Override EquipmentLayout equipmentLayout() {
         return new EquipmentLayout(inventory, 173,
                 new int[]{8, 26, 44, 62, 98, 116, 134, 98, 8},

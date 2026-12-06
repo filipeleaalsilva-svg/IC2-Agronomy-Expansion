@@ -38,7 +38,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 public final class AgriculturalReservoirTile extends FarmTile implements ITickable {
     public static final int MIN_HEIGHT = 4;
     public static final int MAX_HEIGHT = 11;
-    public static final int CAPACITY_PER_HEIGHT = 8000;
+    public static final int CAPACITY_PER_HEIGHT = 16000;
     public static final int ENERGY_CAPACITY = 20000;
     public static final int ENERGY_TIER = 1;
     public static final int TRANSFER_INTERVAL = 20;
@@ -49,7 +49,7 @@ public final class AgriculturalReservoirTile extends FarmTile implements ITickab
     private static final String[] TANK_KEYS = {"Tank0", "Tank1"};
     private static final String[] LEGACY_TANK_KEYS = {"Water", "Weed"};
     public static final int FIXED_HEIGHT = 5;
-    public static final int BASE_CAPACITY = 32000;
+    public static final int BASE_CAPACITY = 64000;
     static final int CAPACITY_SLOT = 4;
     static final int FIRST_MODULE_SLOT = 5;
     static final int INVENTORY_SLOTS = 7;
@@ -226,7 +226,7 @@ public final class AgriculturalReservoirTile extends FarmTile implements ITickab
 
     private void refreshUpgrades(boolean reconnect) {
         int capacity = (legacyShape ? capacityForHeight(height) : BASE_CAPACITY)
-                + 16000 * Math.min(4, inventory.getStackInSlot(CAPACITY_SLOT).getCount());
+                + 32000 * Math.min(4, inventory.getStackInSlot(CAPACITY_SLOT).getCount());
         water.setCapacity(capacity);
         weed.setCapacity(capacity);
         int tier = hasModule(3) ? 2 : ENERGY_TIER;

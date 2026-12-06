@@ -9,13 +9,11 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-/** Renders the 3x2x5 IC2 Biogas Generator OBJ assembly with rotating turbo wheel, coupling shaft, and alternator rotor. */
+/** Renders the heavy biogas engine and its rotating radiator fan. */
 @SideOnly(Side.CLIENT)
 public final class BiogasGeneratorRenderer extends TileEntitySpecialRenderer<BiogasGeneratorTile> {
     private final MultiblockObjModel body = new MultiblockObjModel("models/block/biogas_generator", 0, 0);
-    private final MultiblockObjModel turboWheel = new MultiblockObjModel("models/block/biogas_generator_turbo_wheel", 0, 0);
-    private final MultiblockObjModel couplingShaft = new MultiblockObjModel("models/block/biogas_generator_coupling_shaft", 0, 0);
-    private final MultiblockObjModel alternatorRotor = new MultiblockObjModel("models/block/biogas_generator_alternator_rotor", 0, 0);
+    private final MultiblockObjModel fan = new MultiblockObjModel("models/block/biogas_generator_fan", 0, 0);
 
     @Override
     public void render(BiogasGeneratorTile tile, double x, double y, double z,
@@ -47,9 +45,7 @@ public final class BiogasGeneratorRenderer extends TileEntitySpecialRenderer<Bio
             body.render(0, 0);
 
             double time = tile.spinTime(partialTicks);
-            renderSpinningPart(turboWheel, 8.0 / 16.0, 23.0 / 16.0, -29.5 / 16.0, (float) ((time * 24.0) % 360.0));
-            renderSpinningPart(couplingShaft, 8.0 / 16.0, 12.0 / 16.0, 17.5 / 16.0, (float) ((time * 12.0) % 360.0));
-            renderSpinningPart(alternatorRotor, 8.0 / 16.0, 12.0 / 16.0, 33.0 / 16.0, (float) ((time * 12.0) % 360.0));
+            renderSpinningPart(fan, 0.5, 1.8125, 2.89, (float) ((time * 24.0) % 360.0));
         } finally {
             GlStateManager.color(1, 1, 1, 1);
             GlStateManager.enableCull();

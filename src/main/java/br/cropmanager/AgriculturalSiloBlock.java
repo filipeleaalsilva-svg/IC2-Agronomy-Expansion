@@ -31,7 +31,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.ItemStackHandler;
 
 /** Controller for the EU-free 3x7x3 Agricultural Grain Silo bulk storage multiblock. */
-public final class AgriculturalSiloBlock extends Block {
+public final class AgriculturalSiloBlock extends Block implements MachineWrench {
     public static final PropertyDirection FACING = PropertyDirection.create("facing", EnumFacing.Plane.HORIZONTAL);
     public static final PropertyBool FORMED = PropertyBool.create("formed");
 
@@ -134,6 +134,7 @@ public final class AgriculturalSiloBlock extends Block {
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
             EntityPlayer player, EnumHand hand, EnumFacing side, float hitX, float hitY, float hitZ) {
+        if (MachineWrench.isIc2Wrench(player.getHeldItem(hand))) return false;
         TileEntity tile = world.getTileEntity(pos);
         if (!(tile instanceof AgriculturalSiloTile)) return false;
         if (!world.isRemote) {
@@ -169,7 +170,7 @@ public final class AgriculturalSiloBlock extends Block {
 
     @Override
     public boolean removedByPlayer(IBlockState state, World world, BlockPos pos, EntityPlayer player, boolean willHarvest) {
-        return willHarvest || super.removedByPlayer(state, world, pos, player, false);
+        return (willHarvest && !MachineWrench.isLegacyWrench(player.getHeldItemMainhand())) || super.removedByPlayer(state, world, pos, player, false);
     }
 
     @Override

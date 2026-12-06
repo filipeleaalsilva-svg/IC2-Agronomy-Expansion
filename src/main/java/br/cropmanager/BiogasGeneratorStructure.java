@@ -12,11 +12,11 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 /**
- * Pure geometry, validation, casing-binding, and exterior-port rules for the 3x2x5 Agricultural Biogas Generator.
+ * Geometry, casing binding and port rules for the 3-wide, 5-deep, 3-high Biogas Generator.
  */
 final class BiogasGeneratorStructure {
     static final int WIDTH = 3;
-    static final int HEIGHT = 2;
+    static final int HEIGHT = 3;
     static final int DEPTH = 5;
 
     private BiogasGeneratorStructure() { }
@@ -109,6 +109,18 @@ final class BiogasGeneratorStructure {
         if (controller == null || front == null) return false;
         BlockPos neighbor = at.offset(side);
         return !neighbor.equals(controller) && !containsCasing(controller, front, neighbor);
+    }
+
+    static boolean isGasPort(BlockPos controller, EnumFacing front, BlockPos at, @Nullable EnumFacing side) {
+        EnumFacing right = front.rotateYCCW();
+        return portMatches(controller, front, at, side, 1, 2, right)
+                || portMatches(controller, front, at, side, -1, 2, right.getOpposite())
+                || portMatches(controller, front, at, side, 0, DEPTH - 1, front.getOpposite());
+    }
+
+    private static boolean portMatches(BlockPos controller, EnumFacing front, BlockPos at,
+            @Nullable EnumFacing side, int width, int depth, EnumFacing outward) {
+        return (side == null || side == outward) && cell(controller, front, width, 1, depth).equals(at);
     }
 
     static boolean canUseFromShell(BiogasGeneratorTile controller, EntityPlayer player,

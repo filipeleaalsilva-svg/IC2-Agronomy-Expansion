@@ -22,7 +22,7 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-public final class AgriculturalMachineBlock extends BlockHorizontal {
+public final class AgriculturalMachineBlock extends BlockHorizontal implements MachineWrench {
     public static final PropertyBool FORMED = PropertyBool.create("formed");
     private final java.util.function.Supplier<TileEntity> tileFactory;
 
@@ -40,6 +40,15 @@ public final class AgriculturalMachineBlock extends BlockHorizontal {
     }
 
     @Override protected BlockStateContainer createBlockState() { return new BlockStateContainer(this, FACING, FORMED); }
+    @Override public boolean setFacing(World world, BlockPos pos, EnumFacing facing, EntityPlayer player) {
+        if (!MachineWrench.super.setFacing(world, pos, facing, player)) return false;
+        if (!world.isRemote && this == CropManager.BIOGAS_GENERATOR) {
+            TileEntity tile = world.getTileEntity(pos);
+            if (tile instanceof BiogasGeneratorTile) ((BiogasGeneratorTile) tile).refreshEnergyConnections();
+        }
+        return true;
+    }
+
     @Override public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
         if (this != CropManager.BIOGAS_GENERATOR) return state.withProperty(FORMED, Boolean.FALSE);
         TileEntity tile = world.getTileEntity(pos);
@@ -48,6 +57,19 @@ public final class AgriculturalMachineBlock extends BlockHorizontal {
     }
     @Override public boolean isOpaqueCube(IBlockState state) { return this != CropManager.BIOGAS_GENERATOR; }
     @Override public boolean isFullCube(IBlockState state) { return this != CropManager.BIOGAS_GENERATOR; }
+    @Override public boolean isSideSolid(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
+        return this == CropManager.BIOGAS_GENERATOR
+                ? side == state.getValue(FACING)
+                : super.isSideSolid(state, world, pos, side);
+    }
+    @Override public net.minecraft.block.state.BlockFaceShape getBlockFaceShape(
+            IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing side) {
+        if (this == CropManager.BIOGAS_GENERATOR && side == state.getValue(FACING)) {
+            // Wall-mounted EU connectors need a solid mounting face at the terminal.
+            return net.minecraft.block.state.BlockFaceShape.SOLID;
+        }
+        return super.getBlockFaceShape(world, state, pos, side);
+    }
     @SideOnly(Side.CLIENT)
     @Override public BlockRenderLayer getRenderLayer() {
         return this == CropManager.BIOGAS_GENERATOR ? BlockRenderLayer.CUTOUT_MIPPED : super.getRenderLayer();
@@ -115,7 +137,7 @@ public final class AgriculturalMachineBlock extends BlockHorizontal {
     @Override public boolean removedByPlayer(IBlockState state, World world, BlockPos pos,
             EntityPlayer player, boolean willHarvest) {
         if (this == CropManager.BIOGAS_GENERATOR) {
-            return willHarvest || super.removedByPlayer(state, world, pos, player, false);
+            return (willHarvest && !MachineWrench.isLegacyWrench(player.getHeldItemMainhand())) || super.removedByPlayer(state, world, pos, player, false);
         }
         return super.removedByPlayer(state, world, pos, player, willHarvest);
     }
@@ -138,6 +160,7 @@ public final class AgriculturalMachineBlock extends BlockHorizontal {
     @Override public boolean onBlockActivated(World world, BlockPos pos, IBlockState state,
             net.minecraft.entity.player.EntityPlayer player, net.minecraft.util.EnumHand hand, EnumFacing side,
             float x, float y, float z) {
+        if (MachineWrench.isIc2Wrench(player.getHeldItem(hand))) return false;
         TileEntity tile = world.getTileEntity(pos);
         if (tile instanceof MachineManagerTile) {
             if (!world.isRemote && ((MachineManagerTile) tile).usable(player)) {

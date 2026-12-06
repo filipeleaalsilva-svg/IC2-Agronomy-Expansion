@@ -29,7 +29,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 /**
  * Base block (Y+0) for all 1x2 modular Weed-EX factory machines.
  */
-public final class WeedExFactoryBlock extends BlockHorizontal {
+public final class WeedExFactoryBlock extends BlockHorizontal implements MachineWrench {
     public static final PropertyBool ACTIVE = PropertyBool.create("active");
 
     public final WeedExFactoryTopBlock.Kind kind;
@@ -132,6 +132,7 @@ public final class WeedExFactoryBlock extends BlockHorizontal {
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
             EnumHand hand, EnumFacing side, float hitX, float hitY, float hitZ) {
+        if (MachineWrench.isIc2Wrench(player.getHeldItem(hand))) return false;
         if (!world.isRemote) {
             TileEntity tile = world.getTileEntity(pos);
             if (tile instanceof WeedExFactoryMachineTile && ((WeedExFactoryMachineTile) tile).usable(player)) {
@@ -142,10 +143,33 @@ public final class WeedExFactoryBlock extends BlockHorizontal {
         return true;
     }
 
+    @Override public boolean canEditForWrench(World world, BlockPos pos, EntityPlayer player) {
+        return MachineWrench.super.canEditForWrench(world, pos, player)
+                && HydroponicChamberPartBlock.canModifyColumn(world, pos, player);
+    }
+
+    @Override public boolean setFacing(World world, BlockPos pos, EnumFacing facing, EntityPlayer player) {
+        if (!MachineWrench.super.setFacing(world, pos, facing, player)) return false;
+        if (!world.isRemote) {
+            BlockPos topPos = pos.up();
+            IBlockState top = world.getBlockState(topPos);
+            if (top.getBlock() == CropManager.WEED_EX_FACTORY_TOP) {
+                world.setBlockState(topPos, top.withProperty(WeedExFactoryTopBlock.FACING, facing), 3);
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public boolean removedByPlayer(IBlockState state, World world, BlockPos pos, EntityPlayer player, boolean willHarvest) {
+        if (!world.isRemote && !HydroponicChamberPartBlock.canModifyColumn(world, pos, player)) return false;
+        return super.removedByPlayer(state, world, pos, player, willHarvest);
+    }
+
     @Override
     public void breakBlock(World world, BlockPos pos, IBlockState state) {
         TileEntity tile = world.getTileEntity(pos);
-        if (tile instanceof FarmTile) {
+        if (!world.isRemote && tile instanceof FarmTile) {
             ((FarmTile) tile).dropContents();
         }
         if (!world.isRemote && !Boolean.TRUE.equals(WeedExFactoryTopBlock.BREAKING.get())

@@ -68,6 +68,7 @@ public class CommonProxy implements IGuiHandler {
     }
     @Override public Object getClientGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) { return null; }
     public void registerClientResources() {}
+    public void registerStorageSearchAlias() {}
     public void receiveState(ManagerNetwork.State message) {}
     public void receiveCableState(ManagerNetwork.CableState message) {}
     public void showReadout(net.minecraft.nbt.NBTTagCompound tag) {}

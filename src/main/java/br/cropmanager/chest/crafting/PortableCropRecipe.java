@@ -6,6 +6,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.item.crafting.ShapedRecipes;
 import net.minecraft.util.NonNullList;
+import net.minecraftforge.oredict.OreIngredient;
 
 public final class PortableCropRecipe {
     private PortableCropRecipe() { }
@@ -17,9 +18,9 @@ public final class PortableCropRecipe {
         ingredients.set(3, Ingredient.fromStacks(IC2Items.getItem("crafting", "circuit")));
         ingredients.set(4, new EmptyChestIngredient(new ItemStack(CropManager.DATABASE_CHEST)));
         ingredients.set(5, Ingredient.fromStacks(IC2Items.getItem("crafting", "circuit")));
-        ingredients.set(6, Ingredient.fromStacks(IC2Items.getItem("plate", "iron")));
+        ingredients.set(6, new OreIngredient("plateIron"));
         ingredients.set(7, new CropChestRecipe.ChargedCrystalIngredient(IC2Items.getItem("energy_crystal")));
-        ingredients.set(8, Ingredient.fromStacks(IC2Items.getItem("plate", "iron")));
+        ingredients.set(8, new OreIngredient("plateIron"));
         return new ShapedRecipes("", 3, 3, ingredients, new ItemStack(CropManager.PORTABLE_DATABASE));
     }
     static final class EmptyChestIngredient extends Ingredient {

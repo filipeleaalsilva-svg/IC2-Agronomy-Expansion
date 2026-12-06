@@ -15,6 +15,7 @@ import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.IFluidHandlerItem;
+import net.minecraftforge.oredict.OreIngredient;
 
 /** Fixed layout: each universal cell supplies one bucket and is returned. */
 public final class CropChestRecipe extends ShapedRecipes {
@@ -27,9 +28,9 @@ public final class CropChestRecipe extends ShapedRecipes {
 
     public static CropChestRecipe create() {
         NonNullList<Ingredient> ingredients = NonNullList.withSize(9, Ingredient.EMPTY);
-        ingredients.set(0, Ingredient.fromStacks(IC2Items.getItem("plate", "steel")));
+        ingredients.set(0, new OreIngredient("plateSteel"));
         ingredients.set(1, Ingredient.fromStacks(IC2Items.getItem("te", "mfsu")));
-        ingredients.set(2, Ingredient.fromStacks(IC2Items.getItem("plate", "steel")));
+        ingredients.set(2, new OreIngredient("plateSteel"));
         ingredients.set(3, Ingredient.fromStacks(IC2Items.getItem("crafting", "advanced_circuit")));
         ingredients.set(4, Ingredient.fromStacks(IC2Items.getItem("resource", "advanced_machine")));
         ingredients.set(5, Ingredient.fromStacks(IC2Items.getItem("crafting", "advanced_circuit")));

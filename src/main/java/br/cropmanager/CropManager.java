@@ -333,6 +333,7 @@ public final class CropManager {
 
     @Mod.EventHandler
     public void loadComplete(net.minecraftforge.fml.common.event.FMLLoadCompleteEvent event) {
+        proxy.registerStorageSearchAlias();
         if (net.minecraftforge.fml.common.Loader.isModLoaded("immersiveengineering")) ImmersiveMixerCompat.load();
     }
 
@@ -524,7 +525,9 @@ public final class CropManager {
         ItemStack circuit = required("crafting", "advanced_circuit");
         ItemStack iridium = required("crafting", "iridium");
         ItemStack basicCircuit = required("crafting", "circuit");
-        ItemStack ironPlate = required("plate", "iron");
+        String ironPlate = "plateIron";
+        ItemStack ic2CarbonPlate = IC2Items.getItem("crafting", "carbon_plate");
+        String carbonPlate = ic2CarbonPlate == null || ic2CarbonPlate.isEmpty() ? ironPlate : "plateCarbon";
         shapeless(event, RESERVOIR_CAPACITY, RESERVOIR_CASING, net.minecraft.init.Items.BUCKET,
                 net.minecraft.init.Items.BUCKET, basicCircuit);
         shapeless(event, RESERVOIR_PUMP, net.minecraft.init.Blocks.PISTON, net.minecraft.init.Items.BUCKET,
@@ -590,9 +593,9 @@ public final class CropManager {
                 'R', SURFACE_REDSTONE_WIRE, 'B', basicCircuit);
         recipe(event, "thermal_pipe", new ItemStack(THERMAL_PIPE, 8), "III", "ICI", "III", 'I', net.minecraft.init.Items.IRON_INGOT, 'C', required("crafting", "heat_conductor"));
         recipe(event, "surface_redstone_wire", new ItemStack(SURFACE_REDSTONE_WIRE, 8), "RRR", "CCC",
-                'R', net.minecraft.init.Items.REDSTONE, 'C', required("plate", "copper"));
+                'R', net.minecraft.init.Items.REDSTONE, 'C', "plateCopper");
         recipe(event, "hybrid_fiber_cable", new ItemStack(HYBRID_FIBER_CABLE, 4), "PPP", "FFF", "PPP",
-                'P', required("plate", "copper"), 'F', required("cable", "type:glass,insulation:0"));
+                'P', "plateCopper", 'F', required("cable", "type:glass,insulation:0"));
         ItemStack fluidCell = IC2Items.getItem("fluid_cell");
         Object pipeCore = (fluidCell != null && !fluidCell.isEmpty()) ? fluidCell : net.minecraft.init.Items.BUCKET;
         recipe(event, "fluid_pipe", new ItemStack(FLUID_PIPE, 8), "III", "GCG", "III", 'I', net.minecraft.init.Items.IRON_INGOT, 'G', net.minecraft.init.Blocks.GLASS, 'C', pipeCore);
@@ -709,7 +712,7 @@ public final class CropManager {
                 'B', required("resource", "machine"), 'R', net.minecraft.init.Items.REDSTONE);
         recipe(event, "weed_ex_pressurizer", new ItemStack(WEED_EX_PRESSURIZER), "PTP", "CUC", "PBP",
                 'P', ironPlate, 'T', FLUID_PIPE, 'C', basicCircuit,
-                'U', IC2Items.getItem("crafting", "carbon_plate") != null ? IC2Items.getItem("crafting", "carbon_plate") : ironPlate,
+                'U', carbonPlate,
                 'B', required("resource", "machine"));
         ItemStack grinPowder = required("crop_res", "grin_powder");
         recipe(event, "catalytic_fertilizer", new ItemStack(CATALYTIC_FERTILIZER, 2), " C ", "NGN", " C ", 'C', ORGANIC_COMPOST, 'N', NITRO_ESSENCE, 'G', grinPowder);

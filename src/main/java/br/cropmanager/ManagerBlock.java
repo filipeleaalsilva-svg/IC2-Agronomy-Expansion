@@ -16,7 +16,7 @@ import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
-public final class ManagerBlock extends Block {
+public final class ManagerBlock extends Block implements MachineWrench {
     public static final PropertyDirection FACING = PropertyDirection.create("facing", EnumFacing.Plane.HORIZONTAL);
     public static final PropertyBool ACTIVE = PropertyBool.create("active");
     public static final PropertyBool NORTH = PropertyBool.create("north");
@@ -88,22 +88,16 @@ public final class ManagerBlock extends Block {
     }
     @Override public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
             EnumHand hand, EnumFacing side, float x, float y, float z) {
-        if (kind >= 10 && kind <= 15 && isWrench(player.getHeldItem(hand))) {
+        if (kind != 12 && MachineWrench.isIc2Wrench(player.getHeldItem(hand))) return false;
+        if (kind == 12 && isWrench(player.getHeldItem(hand))) {
             if (world.isRemote) return true;
-            if (kind == 12 && !player.isSneaking()) return true;
-            if (player.isSneaking() && !player.canPlayerEdit(pos, side, player.getHeldItem(hand))) return false;
-            if (kind == 14 && player.isSneaking()
-                    && !HydroponicChamberPartBlock.canModifyColumn(world, pos, player)) return false;
+            if (!player.isSneaking()) return true;
+            if (!world.isBlockModifiable(player, pos) || !player.canPlayerEdit(pos, side, player.getHeldItem(hand))) return false;
             if (isElectricWrench(player.getHeldItem(hand)) && !ic2.api.item.ElectricItem.manager.use(player.getHeldItem(hand), 100, player)) return true;
-            if (player.isSneaking()) {
-                world.setBlockToAir(pos);
+            if (world.setBlockToAir(pos)) {
                 net.minecraft.inventory.InventoryHelper.spawnItemStack(world, pos.getX(), pos.getY(), pos.getZ(), new net.minecraft.item.ItemStack(this));
-            } else {
-                EnumFacing facing = side.getAxis().isHorizontal() ? state.getValue(FACING).rotateY() : player.getHorizontalFacing().getOpposite();
-                world.setBlockState(pos, state.withProperty(FACING, facing), 3);
-                world.notifyBlockUpdate(pos, state, world.getBlockState(pos), 3);
+                if (!isElectricWrench(player.getHeldItem(hand))) player.getHeldItem(hand).damageItem(1, player);
             }
-            if (!isElectricWrench(player.getHeldItem(hand))) player.getHeldItem(hand).damageItem(1, player);
             return true;
         }
         if (kind == 12) return true;
@@ -114,6 +108,28 @@ public final class ManagerBlock extends Block {
         if (!world.isRemote) player.openGui(CropManager.instance, kind == 3 ? 2 : kind == 4 ? 3 : kind == 8 ? 7 : kind == 9 ? 8 : kind == 10 ? 9 : kind == 11 ? 10 : kind == 13 ? 14 : kind == 14 ? HydroponicChamberTile.GUI : kind == 15 ? GeneTransposerTile.GUI : 0, world, pos.getX(), pos.getY(), pos.getZ());
         return true;
     }
+    @Override public boolean canSetFacing(World world, BlockPos pos, EnumFacing facing, EntityPlayer player) {
+        return kind != 12 && (kind != 14 || HydroponicChamberPartBlock.canModifyColumn(world, pos, player))
+                && MachineWrench.super.canSetFacing(world, pos, facing, player);
+    }
+
+    @Override public boolean setFacing(World world, BlockPos pos, EnumFacing facing, EntityPlayer player) {
+        if (!MachineWrench.super.setFacing(world, pos, facing, player)) return false;
+        if (kind == 14 && !world.isRemote) {
+            BlockPos middle = pos.up();
+            IBlockState part = world.getBlockState(middle);
+            if (part.getBlock() == CropManager.HYDROPONIC_CHAMBER_PART) {
+                world.setBlockState(middle, part.withProperty(HydroponicChamberPartBlock.FACING, facing), 3);
+            }
+        }
+        return true;
+    }
+
+    @Override public boolean wrenchCanRemove(World world, BlockPos pos, EntityPlayer player) {
+        return kind != 12 && MachineWrench.super.wrenchCanRemove(world, pos, player)
+                && (kind != 14 || HydroponicChamberPartBlock.canModifyColumn(world, pos, player));
+    }
+
     private boolean isWrench(net.minecraft.item.ItemStack stack) {
         if (stack.isEmpty()) return false;
         net.minecraft.item.ItemStack wrench = ic2.api.item.IC2Items.getItem("wrench");

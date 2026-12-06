@@ -71,7 +71,7 @@ public final class StorageCasingTile extends TileEntity {
         if (isInvalid() || world == null || !world.isBlockLoaded(pos, false)
                 || world.getTileEntity(pos) != this) return null;
         StorageMultiblock multiblock = controller();
-        if (multiblock == null || !multiblock.isFormed() || !multiblock.isExterior(pos, side)) return null;
+        if (multiblock == null || !multiblock.isFormed() || !multiblock.isPort(pos, side)) return null;
         return multiblock;
     }
 

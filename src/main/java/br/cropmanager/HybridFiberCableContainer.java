@@ -64,24 +64,24 @@ public final class HybridFiberCableContainer extends Container {
         };
 
         // Slot 0: Input Filter slot (left panel); Slots 1..2: Output Upgrade slots (right panel)
-        addSlotToContainer(new SlotItemHandler(dynamicHandler, 0, 20, 82) {
+        addSlotToContainer(new SlotItemHandler(dynamicHandler, 0, 49, 96) {
             @Override public boolean isItemValid(ItemStack stack) { return dynamicHandler.isItemValid(0, stack); }
             @Override public int getSlotStackLimit() { return 1; }
         });
-        addSlotToContainer(new SlotItemHandler(dynamicHandler, 1, 96, 82) {
+        addSlotToContainer(new SlotItemHandler(dynamicHandler, 1, 144, 91) {
             @Override public boolean isItemValid(ItemStack stack) { return dynamicHandler.isItemValid(1, stack); }
         });
-        addSlotToContainer(new SlotItemHandler(dynamicHandler, 2, 116, 82) {
+        addSlotToContainer(new SlotItemHandler(dynamicHandler, 2, 165, 91) {
             @Override public boolean isItemValid(ItemStack stack) { return dynamicHandler.isItemValid(2, stack); }
         });
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlotToContainer(new Slot(inv, col + row * 9 + 9, 8 + col * 18, 122 + row * 18));
+                addSlotToContainer(new Slot(inv, col + row * 9 + 9, 40 + col * 18, 133 + row * 18));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlotToContainer(new Slot(inv, col, 8 + col * 18, 180));
+            addSlotToContainer(new Slot(inv, col, 40 + col * 18, 191));
         }
     }
 
