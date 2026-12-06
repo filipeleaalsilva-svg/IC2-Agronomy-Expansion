@@ -272,18 +272,25 @@ class ObjBuilder:
 
 def build_agricultural_reservoir() -> None:
     b = ObjBuilder("agricultural_reservoir.mtl")
-    b.add_legs("legs", "steel", 1.0)
-    b.add_box("tank_body", "wood", -0.9375, 1.25, -0.9375, 1.9375, 4.5625, 1.9375)
-    b.add_frame_3xHx3("tank_body", "steel", 1.0, 4.8125, [2.25, 3.4375])
-    # 2 top hatches
-    b.add_hatch("hatches", "steel", -0.5, 4.8125, 0.0625, 0.375, 0.9375)
-    b.add_hatch("hatches", "steel", 0.625, 4.8125, 0.0625, 1.5, 0.9375)
+    # Full-height plank cabinet with a steel plinth and continuous corner posts.
+    b.add_box("tank_body", "wood", -0.9375, 0.25, -0.9375, 1.9375, 4.5625, 1.9375)
+    b.add_frame_3xHx3("tank_body", "steel", 0.0, 4.8125, [2.25, 3.4375])
+    for x in (-0.0625, 1.0625):
+        b.add_box("hatches", "steel", x - 0.4375, 4.8125, 0.0625, x + 0.4375, 4.875, 0.9375)
+        b.add_box("hatches", "steel", x - 0.375, 4.875, 0.125, x + 0.375, 4.90625, 0.875)
+        for foot in (x - 0.1875, x + 0.125):
+            b.add_box("hatches", "steel", foot, 4.90625, 0.4375, foot + 0.0625, 4.96875, 0.5625)
+        b.add_box("hatches", "steel", x - 0.1875, 4.96875, 0.4375, x + 0.1875, 5.0, 0.5625)
     # 2 continuous sight-glasses
     b.add_sight_glass("tank_body", "steel", "glass", -0.3125, 0.1875, 1.5, 4.375, 1.96)
     b.add_sight_glass("tank_body", "steel", "glass", 0.8125, 1.3125, 1.5, 4.375, 1.96)
     # 2 copper ports + green status controller
-    b.add_copper_port("ports", "copper", -0.0625, 1.1875, 1.9375, 2.1875)
-    b.add_copper_port("ports", "copper", 1.0625, 1.1875, 1.9375, 2.1875)
+    for x in (-0.0625, 1.0625):
+        b.add_box("ports", "steel", x - 0.25, 0.9375, 1.9375, x + 0.25, 1.4375, 2.0)
+        b.add_box("ports", "copper", x - 0.1875, 1.0, 2.0, x + 0.1875, 1.0625, 2.1875)
+        b.add_box("ports", "copper", x - 0.1875, 1.3125, 2.0, x + 0.1875, 1.375, 2.1875)
+        for wall in (x - 0.1875, x + 0.125):
+            b.add_box("ports", "copper", wall, 1.0625, 2.0, wall + 0.0625, 1.3125, 2.1875)
     b.add_box("controller", "controller", 0.25, 1.0625, 1.9375, 0.75, 1.375, 2.125)
 
     b.write(MODELS_DIR / "agricultural_reservoir.obj")
@@ -307,15 +314,21 @@ def build_agricultural_reservoir() -> None:
 
 def build_fluid_tank() -> None:
     b = ObjBuilder("fluid_tank.mtl")
-    b.add_legs("legs", "steel", 1.0)
-    b.add_box("tank_body", "iron_plate", -0.9375, 1.25, -0.9375, 1.9375, 4.5625, 1.9375)
-    b.add_frame_3xHx3("tank_body", "steel", 1.0, 4.8125, [2.25, 3.4375])
-    # 1 centered top hatch
-    b.add_hatch("hatches", "steel", 0.0625, 4.8125, 0.0625, 0.9375, 0.9375)
-    # 1 continuous central sight-glass
+    # Brushed steel panels run from the plinth to the lid, inside the riveted frame.
+    b.add_box("tank_body", "iron_plate", -0.9375, 0.25, -0.9375, 1.9375, 4.5625, 1.9375)
+    b.add_frame_3xHx3("tank_body", "steel", 0.0, 4.8125, [1.1875, 2.375, 3.5625])
+    b.add_box("hatches", "steel", 0.0625, 4.8125, 0.0625, 0.9375, 4.875, 0.9375)
+    b.add_box("hatches", "steel", 0.125, 4.875, 0.125, 0.875, 4.90625, 0.875)
+    for x in (0.3125, 0.625):
+        b.add_box("hatches", "steel", x, 4.90625, 0.4375, x + 0.0625, 4.96875, 0.5625)
+    b.add_box("hatches", "steel", 0.3125, 4.96875, 0.4375, 0.6875, 5.0, 0.5625)
+    # The renderer uses the glass quad to position and clip the fluid overlay.
     b.add_sight_glass("tank_body", "steel", "glass", 0.25, 0.75, 1.5, 4.375, 1.96)
-    # 1 centered copper port
-    b.add_copper_port("ports", "copper", 0.5, 1.1875, 1.9375, 2.1875)
+    b.add_box("ports", "steel", 0.25, 0.9375, 1.9375, 0.75, 1.4375, 2.0)
+    b.add_box("ports", "copper", 0.3125, 1.0, 2.0, 0.6875, 1.0625, 2.1875)
+    b.add_box("ports", "copper", 0.3125, 1.3125, 2.0, 0.6875, 1.375, 2.1875)
+    for x in (0.3125, 0.625):
+        b.add_box("ports", "copper", x, 1.0625, 2.0, x + 0.0625, 1.3125, 2.1875)
 
     b.write(MODELS_DIR / "fluid_tank.obj")
     (MODELS_DIR / "fluid_tank.mtl").write_text(
@@ -336,28 +349,58 @@ def build_fluid_tank() -> None:
 
 def build_agricultural_silo() -> None:
     b = ObjBuilder("agricultural_silo.mtl")
-    b.add_legs("legs", "water_tower_iron_plate", 2.0)
-    # Tapered stepped wooden hopper underneath (Y: 0.3125 .. 2.0)
-    b.add_box("hopper", "silo_hopper_sheet", -0.8125, 1.5, -0.8125, 1.8125, 2.0, 1.8125)
-    b.add_box("hopper", "silo_hopper_sheet", -0.5, 1.0, -0.5, 1.5, 1.5, 1.5)
-    b.add_box("hopper", "silo_hopper_sheet", -0.1875, 0.5, -0.1875, 1.1875, 1.0, 1.1875)
-    b.add_box("hopper", "silo_hopper_sheet", 0.125, 0.3125, 0.125, 0.875, 0.5, 0.875)
-    # Bottom copper chute
-    b.add_box("ports", "silo_copper_sheet", 0.25, 0.0625, 0.25, 0.75, 0.3125, 0.75)
+    steel = "water_tower_iron_plate"
+    b.add_legs("legs", steel, 2.0)
+    # Sloped hopper leaves clear space below the raised outlet.
+    upper = [(-0.8125, 2.0, -0.8125), (1.8125, 2.0, -0.8125),
+             (1.8125, 2.0, 1.8125), (-0.8125, 2.0, 1.8125)]
+    lower = [(0.1875, 0.75, 0.1875), (0.8125, 0.75, 0.1875),
+             (0.8125, 0.75, 0.8125), (0.1875, 0.75, 0.8125)]
+    for i in range(4):
+        j = (i + 1) % 4
+        b.add_quad("hopper", "silo_hopper_sheet", [lower[j], lower[i], upper[i], upper[j]],
+                   (0, 0, 2, 1))
+    b.add_box("hopper", steel, 0.125, 0.625, 0.125, 0.875, 0.78125, 0.875)
+    b.add_box("ports", "silo_copper_sheet", 0.25, 0.4375, 0.25, 0.75, 0.625, 0.75)
 
     # Tall wooden-slat body (Y: 2.0 .. 6.8125)
     b.add_box("silo_body", "silo_body_sheet", -0.9375, 2.25, -0.9375, 1.9375, 6.5625, 1.9375)
-    b.add_frame_3xHx3("silo_body", "water_tower_iron_plate", 2.0, 6.8125, [])
+    b.add_frame_3xHx3("silo_body", steel, 2.0, 6.8125, [6.3125])
+    # Raised slat edges and exposed fasteners on all four faces.
+    for y in (2.5, 3.125, 3.75, 4.375, 5.0, 5.625):
+        b.add_box("slat_trim", "silo_body_sheet", -0.8125, y, 1.9375, 1.8125, y + 0.125, 1.984375)
+        b.add_box("slat_trim", "silo_body_sheet", -0.8125, y, -0.984375, 1.8125, y + 0.125, -0.9375)
+        b.add_box("slat_trim", "silo_body_sheet", -0.984375, y, -0.8125, -0.9375, y + 0.125, 1.8125)
+        b.add_box("slat_trim", "silo_body_sheet", 1.9375, y, -0.8125, 1.984375, y + 0.125, 1.8125)
+        for offset in (-0.625, 1.5625):
+            for edge in (-0.984375, 1.984375):
+                inset = -0.015625 if edge < 0 else 0
+                outer = edge + inset
+                b.add_box("fasteners", steel, offset, y + 0.03125, outer,
+                          offset + 0.0625, y + 0.09375, outer + 0.015625)
+                b.add_box("fasteners", steel, outer, y + 0.03125, offset,
+                          outer + 0.015625, y + 0.09375, offset + 0.0625)
 
     # Wooden-inlaid top hatch (Y: 6.8125 .. 7.0)
-    b.add_box("hatches", "water_tower_iron_plate", -0.0625, 6.8125, -0.0625, 1.0625, 6.9375, 1.0625)
+    b.add_box("hatches", steel, -0.0625, 6.8125, -0.0625, 1.0625, 6.9375, 1.0625)
     b.add_box("hatches", "silo_roof_sheet", 0.0625, 6.875, 0.0625, 0.9375, 6.96875, 0.9375)
-    b.add_box("hatches", "water_tower_iron_plate", 0.3125, 6.96875, 0.4375, 0.6875, 7.0, 0.5625)
+    for x in (0.3125, 0.625):
+        b.add_box("hatches", steel, x, 6.96875, 0.4375, x + 0.0625, 6.984375, 0.5625)
+    b.add_box("hatches", steel, 0.3125, 6.984375, 0.4375, 0.6875, 7.0, 0.5625)
+    b.add_box("hatches", "silo_copper_sheet", 0.4375, 6.84375, 1.0625, 0.5625, 6.9375, 1.125)
 
     # Side control box with 2 yellow indicator bars on front-right leg + conduits
     b.add_box("controller", "water_tower_iron_plate", 1.5625, 1.6875, 1.875, 1.6875, 2.0625, 1.96875)
     b.add_box("controller", "water_tower_iron_plate", 1.75, 1.6875, 1.875, 1.875, 2.0625, 1.96875)
     b.add_box("controller", "silo_controller", 1.5, 1.0625, 1.625, 1.9375, 1.6875, 2.0625)
+    # Frame the grain gauge without entering its glass rectangle.
+    for x in (1.53125, 1.875):
+        b.add_box("gauge_trim", steel, x, 1.21875, 2.0625, x + 0.03125, 1.65625, 2.0725)
+    for y in (1.21875, 1.625):
+        b.add_box("gauge_trim", steel, 1.5625, y, 2.0625, 1.875, y + 0.03125, 2.0725)
+    # Connect the existing item icon's backing plate to the frame, behind the icon.
+    b.add_box("plaque", steel, 0.8125, 0.3125, 1.875, 1.9375, 0.8125, 1.9375)
+    b.add_box("plaque", steel, 0.8125, 0.3125, 1.9375, 1.3125, 0.8125, 2.0625)
     # Thin level glass strip on side of control box
     b.add_quad("glass", "glass", [
         (1.5625, 1.25, 2.075),

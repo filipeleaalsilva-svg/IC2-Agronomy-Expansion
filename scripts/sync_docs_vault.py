@@ -76,7 +76,7 @@ STRUCTURES_SPEC = [
         "casing": "reservoir_casing",
         "dimensions": "3×5×3 (casco oco, 42 blocos)",
         "blocks": "`1× agricultural_reservoir` (controlador na base frontal) + `41× reservoir_casing`",
-        "specs": "Coleta água de chuva/ambiente e distribui automaticamente para máquinas agrícolas próximas; vazão padrão `4.000 mB/s` (`8.000 mB/s` com `reservoir_pump`), suporta até 8 `reservoir_capacity`, `reservoir_reserve` e Auto-Puxar (`autoInput`).",
+        "specs": "Coleta água de chuva/ambiente e distribui automaticamente para máquinas agrícolas próximas; vazão padrão `4.000 mB/s` (`8.000 mB/s` com `reservoir_pump`), suporta até 4 `reservoir_capacity` (+32.000 mB por tanque e por expansão), `reservoir_reserve` e Auto-Puxar (`autoInput`).",
         "render_model": "Modelo 3D OBJ/MTL com nível dinâmico de fluido (`agricultural_reservoir.obj`).",
     },
     {
@@ -110,9 +110,9 @@ STRUCTURES_SPEC = [
         "id": "biogas_generator",
         "controller": "biogas_generator",
         "casing": "biogas_generator_casing",
-        "dimensions": "3×3×3 (casco oco, 26 blocos)",
-        "blocks": "`1× biogas_generator` (controlador) + `25× biogas_generator_casing`",
-        "specs": "Gerador industrial a Biogás que converte Biogás em energia EU na rede IC2 com alta eficiência, automação de fluidos e controle Redstone.",
+        "dimensions": "3 de largura × 5 de profundidade × 3 de altura (45 blocos)",
+        "blocks": "`1× biogas_generator` (controlador) + `44× biogas_generator_casing`",
+        "specs": "Consome 1 mB de biogás por tick de geração e fornece até 128 EU/t (tier 2) pela frente. Recebe biogás nas flanges laterais e traseira.",
         "render_model": "Modelo 3D OBJ/MTL (`biogas_generator.obj`).",
     },
     {
@@ -531,7 +531,7 @@ def scan_junit_suites() -> Tuple[List[Dict[str, object]], int]:
     total_tests = 0
     for java_file in sorted(TEST_ROOT.rglob("*.java")):
         text = java_file.read_text(encoding="utf-8", errors="replace")
-        test_methods = re.findall(r"@Test(?:\s*\([^)]*\))?\s+(?:public\s+)?void\s+(\w+)\s*\(", text)
+        test_methods = re.findall(r"^\s*@Test\b", text, re.MULTILINE)
         rel = java_file.relative_to(TEST_ROOT).as_posix()
         count = len(test_methods)
         total_tests += count
@@ -717,6 +717,7 @@ Bem-vindo ao **Vault de Documentação Viva** do **{mod_name}**. Todas as págin
 2. **[[02-Implementacoes|Página 2 — Implementações e Arquitetura]]**
 3. **[[03-Testes|Página 3 — Lista de Testes Existentes]]**
 4. **[[04-Changelog|Página 4 — Changelog]]**
+5. [[09-Revisão da alpha13|Revisão da alpha13 — correções e validação]]
 
 ---
 

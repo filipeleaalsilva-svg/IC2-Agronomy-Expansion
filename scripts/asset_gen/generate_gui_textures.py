@@ -3,6 +3,7 @@
 
 import io
 import json
+import re
 import struct
 import sys
 import zipfile
@@ -14,7 +15,6 @@ IC2_JAR = PROJECT_ROOT / "libs" / "industrialcraft-2-2.8.222-ex112.jar"
 DESIGN_KIT_WIDGETS = PROJECT_ROOT / "art_src" / "design_kit" / "widgets"
 GUI_LIGHT_DIR = PROJECT_ROOT / "src" / "main" / "resources" / "assets" / "cropmanager" / "textures" / "gui"
 ITEMS_DIR = PROJECT_ROOT / "src" / "main" / "resources" / "assets" / "cropmanager" / "textures" / "items"
-DEFAULT_DARK_PACK = PROJECT_ROOT / "dist" / "CropManager-GUI-Dark-0.5.0-alpha11"
 
 LIGHT_PALETTE = {
     "body": (0xC6, 0xC6, 0xC6, 255),
@@ -888,7 +888,14 @@ def verify_png(path: Path, expected_w: int, expected_h: int) -> None:
 
 
 def main() -> None:
-    dark_pack_dir = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else DEFAULT_DARK_PACK
+    if len(sys.argv) > 1:
+        dark_pack_dir = Path(sys.argv[1]).resolve()
+    else:
+        build = (PROJECT_ROOT / "build.gradle").read_text(encoding="utf-8")
+        version = re.search(r"^version\s*=\s*'([^']+)'\s*$", build, re.MULTILINE)
+        if not version:
+            raise ValueError("Missing project version in build.gradle")
+        dark_pack_dir = PROJECT_ROOT / "dist" / ("CropManager-GUI-Dark-" + version.group(1))
     dark_gui_dir = dark_pack_dir / "assets" / "cropmanager" / "textures" / "gui"
 
     GUI_LIGHT_DIR.mkdir(parents=True, exist_ok=True)
