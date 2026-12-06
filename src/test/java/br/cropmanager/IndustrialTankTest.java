@@ -241,16 +241,16 @@ public final class IndustrialTankTest {
         assertFalse(ic2.api.energy.tile.IEnergySink.class.isAssignableFrom(StorageCasingTile.class));
         assertFalse(ic2.api.energy.tile.IEnergySink.class.isAssignableFrom(IndustrialTankTile.class));
 
-        assertEquals(128000, tile.tank.getCapacity());
+        assertEquals(256000, tile.tank.getCapacity());
         ItemStack upg = new ItemStack(CropManager.RESERVOIR_CAPACITY, 8);
         assertTrue(tile.inventory.isItemValid(IndustrialTankTile.CAPACITY_SLOT, upg));
         tile.inventory.setStackInSlot(IndustrialTankTile.CAPACITY_SLOT, upg);
-        assertEquals(384000, tile.tank.getCapacity());
+        assertEquals(768000, tile.tank.getCapacity());
 
         // Fill near max, then remove upgrades -> fluid above new capacity must be preserved safely
         tile.tank.fill(new FluidStack(FluidRegistry.WATER, 350000), true);
         tile.inventory.setStackInSlot(IndustrialTankTile.CAPACITY_SLOT, ItemStack.EMPTY);
-        assertEquals(128000, tile.tank.getCapacity());
+        assertEquals(256000, tile.tank.getCapacity());
         assertEquals(350000, tile.tank.getFluidAmount());
         assertEquals(0, tile.tank.fill(new FluidStack(FluidRegistry.WATER, 100), true));
         assertEquals(1000, tile.tank.drain(1000, true).amount);
@@ -417,7 +417,7 @@ public final class IndustrialTankTest {
         assertEquals(0, CropManager.FLUID_TANK_CASING.getComparatorInputOverride(
                 s.casingState, s.world, new BlockPos(1, 65, 1)));
 
-        s.controller.tank.fill(new FluidStack(FluidRegistry.WATER, 128000), true);
+        s.controller.tank.fill(new FluidStack(FluidRegistry.WATER, 256000), true);
         assertEquals(15, s.controller.comparatorSignal());
         assertEquals(15, CropManager.FLUID_TANK_CASING.getComparatorInputOverride(
                 s.casingState, s.world, new BlockPos(1, 65, 1)));
@@ -438,8 +438,8 @@ public final class IndustrialTankTest {
         assertFalse(restored.formed);
         assertEquals(IndustrialTankTile.INVENTORY_SLOTS, restored.inventory.getSlots());
         assertEquals(3, restored.upgradeCount());
-        assertEquals(128000 + 3 * 32000, restored.tank.getCapacity());
-        assertEquals(128000, restored.tank.getFluidAmount());
+        assertEquals(256000 + 3 * 64000, restored.tank.getCapacity());
+        assertEquals(256000, restored.tank.getFluidAmount());
         assertEquals(2, restored.redstoneMode());
         assertEquals(0, restored.portMode(0));
         assertEquals(2, restored.portMode(1));
@@ -609,11 +609,11 @@ public final class IndustrialTankTest {
         verify(s.world, atLeastOnce()).updateComparatorOutputLevel(eastCasing, CropManager.FLUID_TANK_CASING);
         verify(s.world).updateComparatorOutputLevel(topCasing, CropManager.FLUID_TANK_CASING);
 
-        s.controller.tank.fill(new FluidStack(FluidRegistry.WATER, 63999), true);
+        s.controller.tank.fill(new FluidStack(FluidRegistry.WATER, 127999), true);
         assertEquals(8, CropManager.FLUID_TANK.getComparatorInputOverride(s.controllerState, s.world, s.controllerPos));
         assertEquals(8, CropManager.FLUID_TANK_CASING.getComparatorInputOverride(s.casingState, s.world, eastCasing));
 
-        s.controller.tank.fill(new FluidStack(FluidRegistry.WATER, 63999), true);
+        s.controller.tank.fill(new FluidStack(FluidRegistry.WATER, 127999), true);
         assertEquals(14, CropManager.FLUID_TANK.getComparatorInputOverride(s.controllerState, s.world, s.controllerPos));
         assertEquals(14, CropManager.FLUID_TANK_CASING.getComparatorInputOverride(s.casingState, s.world, eastCasing));
 

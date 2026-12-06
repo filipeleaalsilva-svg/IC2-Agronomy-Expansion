@@ -51,6 +51,7 @@ public class BiogasGeneratorTest {
     @BeforeClass
     public static void boot() {
         Bootstrap.register();
+        TestCapabilityHelper.ensureFluidCapabilities();
         if (TileEntity.getKey(BiogasGeneratorTile.class) == null) {
             TileEntity.register("cropmanager:biogas_generator", BiogasGeneratorTile.class);
         }
@@ -105,7 +106,7 @@ public class BiogasGeneratorTest {
             this.facing = facing;
             this.controllerPos = controllerPos;
             this.center = BiogasGeneratorStructure.center(controllerPos, facing);
-            this.rearTopCasing = BiogasGeneratorStructure.cell(controllerPos, facing, 1, 1, 4);
+            this.rearTopCasing = BiogasGeneratorStructure.cell(controllerPos, facing, 1, 2, 4);
             this.sideCasing = BiogasGeneratorStructure.cell(controllerPos, facing, 1, 0, 2);
             this.controllerState = CropManager.BIOGAS_GENERATOR.getDefaultState()
                     .withProperty(AgriculturalMachineBlock.FACING, facing);
@@ -154,22 +155,38 @@ public class BiogasGeneratorTest {
     }
 
     @Test
-    public void validates3x2x5StructureInAllFourHorizontalFacingsAndChecksExteriorFaces() throws Exception {
+    public void validatesThreeByFiveFootprintInAllFourFacingsAndChecksPorts() throws Exception {
         for (EnumFacing facing : EnumFacing.HORIZONTALS) {
             MockGeneratorStructure s = new MockGeneratorStructure(new BlockPos(20, 64, 20), facing);
-            assertEquals(29, s.casings.size());
+            assertEquals(44, s.casings.size());
             s.controller.validateShell();
             assertTrue("Expected formed for facing " + facing, s.controller.isFormed());
             assertEquals(s.center, s.controller.center());
             assertEquals(20 + 44, s.controller.baseY());
             assertTrue(s.controller.emitsEnergyTo(null, facing));
             assertFalse(s.controller.emitsEnergyTo(null, facing.getOpposite()));
+            assertEquals(2, s.controller.getSourceTier());
+            assertTrue(s.controllerState.isSideSolid(s.world, s.controllerPos, facing));
+            assertFalse(s.controllerState.isSideSolid(s.world, s.controllerPos, facing.getOpposite()));
 
             // Top center casing has UP exterior, DOWN interior
-            BlockPos topCenter = BiogasGeneratorStructure.cell(s.controllerPos, facing, 0, 1, 2);
+            BlockPos topCenter = BiogasGeneratorStructure.cell(s.controllerPos, facing, 0, 2, 2);
             assertTrue(s.controller.isExterior(topCenter, EnumFacing.UP));
             assertFalse(s.controller.isExterior(topCenter, EnumFacing.DOWN));
             assertFalse(s.controller.isExterior(topCenter, facing));
+            assertFalse(s.controller.isPort(topCenter, EnumFacing.UP));
+            EnumFacing right = facing.rotateYCCW();
+            BlockPos side = BiogasGeneratorStructure.cell(s.controllerPos, facing, 1, 1, 2);
+            BlockPos otherSide = BiogasGeneratorStructure.cell(s.controllerPos, facing, -1, 1, 2);
+            BlockPos rear = BiogasGeneratorStructure.cell(s.controllerPos, facing, 0, 1, 4);
+            assertTrue(s.controller.isPort(side, right));
+            assertTrue(s.controller.isPort(otherSide, right.getOpposite()));
+            assertTrue(s.controller.isPort(rear, facing.getOpposite()));
+            assertFalse(s.controller.isPort(side, right.getOpposite()));
+            assertFalse(s.controller.isPort(s.controllerPos, facing));
+            assertTrue(FluidPipeBlock.canConnectFluid(s.world, side.offset(right), right.getOpposite()));
+            assertTrue(FluidPipeBlock.canConnectFluid(s.world, rear.offset(facing.getOpposite()), facing));
+            assertFalse(FluidPipeBlock.canConnectFluid(s.world, topCenter.up(), EnumFacing.DOWN));
 
             // Controller state FORMED actual state & hidden faces when formed
             IBlockState actual = CropManager.BIOGAS_GENERATOR.getActualState(s.controllerState, s.world, s.controllerPos);
@@ -178,7 +195,7 @@ public class BiogasGeneratorTest {
             assertFalse(CropManager.BIOGAS_GENERATOR.shouldSideBeRendered(actual, s.world, s.controllerPos, facing));
         }
 
-        // Height boundary check (y + 2 > 256)
+        // Height boundary check (the third level would exceed the world height)
         MockGeneratorStructure tooHigh = new MockGeneratorStructure(new BlockPos(0, 255, 0), EnumFacing.NORTH);
         assertEquals(StorageMultiblockSupport.Validation.INVALID,
                 BiogasGeneratorStructure.validate(tooHigh.world, tooHigh.controllerPos, EnumFacing.NORTH));
@@ -200,11 +217,15 @@ public class BiogasGeneratorTest {
             assertTrue(tile.isFormed());
             assertTrue(tile.isActive());
             assertEquals(39, tile.gas.getFluidAmount());
-            assertEquals(32, tile.getOfferedEnergy(), 0);
+            assertEquals(128, tile.getOfferedEnergy(), 0);
 
             for (int i = 0; i < 40; i++) tile.update();
-            assertEquals(8, tile.gas.getFluidAmount());
+            assertEquals(24, tile.gas.getFluidAmount());
             assertFalse("Buffer full should pause active spinning", tile.isActive());
+            BiogasGeneratorTile display = new BiogasGeneratorTile();
+            display.acceptGuiState(tile.guiState());
+            assertEquals(2048, display.displayedEnergy());
+            assertEquals(BiogasGeneratorTile.BUFFER, display.displayedEnergy());
 
             tile.casingBroken(s.rearTopCasing);
             s.overrides.put(s.rearTopCasing, Blocks.AIR.getDefaultState());
@@ -212,7 +233,7 @@ public class BiogasGeneratorTest {
             assertFalse(tile.isFormed());
             assertFalse(tile.isActive());
             assertEquals(0, tile.getOfferedEnergy(), 0);
-            assertEquals(8, tile.gas.getFluidAmount());
+            assertEquals(24, tile.gas.getFluidAmount());
 
             // Corrupt NaN EU in NBT safely recovers to 0
             NBTTagCompound saved = tile.writeToNBT(new NBTTagCompound());
@@ -225,15 +246,18 @@ public class BiogasGeneratorTest {
             restored.readFromNBT(tile.writeToNBT(new NBTTagCompound()));
             restored.setWorld(s.world);
             restored.setPos(s.controllerPos);
-            assertEquals(8, restored.gas.getFluidAmount());
+            assertEquals(24, restored.gas.getFluidAmount());
             assertEquals(0, restored.getOfferedEnergy(), 0);
             s.overrides.remove(s.rearTopCasing);
             restored.update();
-            assertEquals(32, restored.getOfferedEnergy(), 0);
-            assertEquals(8, restored.gas.getFluidAmount());
-            restored.drawEnergy(32);
+            assertEquals(128, restored.getOfferedEnergy(), 0);
+            assertEquals(24, restored.gas.getFluidAmount());
+            restored.drawEnergy(127);
             restored.update();
-            assertEquals(7, restored.gas.getFluidAmount());
+            assertEquals(24, restored.gas.getFluidAmount());
+            restored.drawEnergy(1);
+            restored.update();
+            assertEquals(23, restored.gas.getFluidAmount());
             assertTrue(restored.isActive());
 
             // guiState / acceptGuiState round-trip preserves Active and EU
@@ -244,7 +268,7 @@ public class BiogasGeneratorTest {
             clientCopy.acceptGuiState(guiTag);
             assertTrue(clientCopy.isFormed());
             assertTrue(clientCopy.isActive());
-            assertEquals(7, clientCopy.gas.getFluidAmount());
+            assertEquals(23, clientCopy.gas.getFluidAmount());
         } finally {
             restoreBiogas(old);
         }
@@ -257,7 +281,7 @@ public class BiogasGeneratorTest {
 
         tile.validateShell();
         assertTrue(tile.isFormed());
-        assertEquals(29, s.casings.size());
+        assertEquals(44, s.casings.size());
         for (StorageCasingTile ct : s.casings.values()) {
             assertSame(tile, ct.controller());
         }
@@ -290,18 +314,18 @@ public class BiogasGeneratorTest {
     }
 
     @Test
-    public void formsOnlyWithValid3x2x5ShellRejectsMissingCasingAndDuplicateControllerAndDefersUnloaded() throws Exception {
+    public void rejectsMissingCasingAndDuplicateControllerAndDefersUnloaded() throws Exception {
         MockGeneratorStructure s = new MockGeneratorStructure(new BlockPos(0, 64, 0), EnumFacing.NORTH);
         EntityPlayer player = mock(EntityPlayer.class);
 
         CropManager.BIOGAS_GENERATOR.onBlockPlacedBy(s.world, s.controllerPos, s.controllerState, player, ItemStack.EMPTY);
         assertTrue(s.controller.isFormed());
-        assertEquals(29, s.casings.size());
+        assertEquals(44, s.casings.size());
         for (StorageCasingTile ct : s.casings.values()) {
             assertSame(s.controller, ct.controller());
         }
 
-        // Missing casing unforms and unlinks all 29 casings
+        // Missing casing unforms and unlinks all casings
         s.overrides.put(s.sideCasing, Blocks.STONE.getDefaultState());
         s.controller.validateShell();
         assertFalse(s.controller.isFormed());
@@ -339,11 +363,11 @@ public class BiogasGeneratorTest {
             CropManager.BIOGAS_GENERATOR.onBlockPlacedBy(s.world, s.controllerPos, s.controllerState, player, ItemStack.EMPTY);
             assertTrue(s.controller.isFormed());
             assertEquals(8000, s.controller.gas.fill(new FluidStack(testBiogas, 8000), true));
-            for (int i = 0; i < 17; i++) {
+            for (int i = 0; i < 15; i++) {
                 s.controller.update();
             }
-            assertEquals(7983, s.controller.gas.getFluidAmount());
-            assertEquals(544.0, s.controller.writeToNBT(new NBTTagCompound()).getDouble("StoredEU"), 1e-6);
+            assertEquals(7985, s.controller.gas.getFluidAmount());
+            assertEquals(1920.0, s.controller.writeToNBT(new NBTTagCompound()).getDouble("StoredEU"), 1e-6);
 
             assertTrue(CropManager.BIOGAS_GENERATOR.removedByPlayer(s.controllerState, s.world, s.controllerPos, player, true));
             assertSame(s.controller, s.world.getTileEntity(s.controllerPos));
@@ -379,9 +403,9 @@ public class BiogasGeneratorTest {
 
             assertTrue(s2.controller.isFormed());
             assertEquals(newPos, s2.controller.getPos());
-            assertEquals(7983, s2.controller.gas.getFluidAmount());
-            assertEquals(544.0, s2.controller.writeToNBT(new NBTTagCompound()).getDouble("StoredEU"), 1e-6);
-            assertEquals(32.0, s2.controller.getOfferedEnergy(), 1e-6);
+            assertEquals(7985, s2.controller.gas.getFluidAmount());
+            assertEquals(1920.0, s2.controller.writeToNBT(new NBTTagCompound()).getDouble("StoredEU"), 1e-6);
+            assertEquals(128.0, s2.controller.getOfferedEnergy(), 1e-6);
             for (StorageCasingTile ct : s2.casings.values()) {
                 assertSame(s2.controller, ct.controller());
             }
@@ -426,7 +450,7 @@ public class BiogasGeneratorTest {
                 s.controller.update();
             }
             assertEquals(8000, s.controller.gas.getFluidAmount());
-            assertEquals(256.0, s.controller.writeToNBT(new NBTTagCompound()).getDouble("StoredEU"), 1e-6);
+            assertEquals(1024.0, s.controller.writeToNBT(new NBTTagCompound()).getDouble("StoredEU"), 1e-6);
 
             assertEquals(8, CropManager.BIOGAS_GENERATOR.getComparatorInputOverride(s.controllerState, s.world, s.controllerPos));
             assertEquals(8, CropManager.BIOGAS_GENERATOR_CASING.getComparatorInputOverride(s.casingState, s.world, s.sideCasing));
@@ -439,7 +463,7 @@ public class BiogasGeneratorTest {
                 assertNull(ct.controller());
             }
             assertEquals(8000, s.controller.gas.getFluidAmount());
-            assertEquals(256.0, s.controller.writeToNBT(new NBTTagCompound()).getDouble("StoredEU"), 1e-6);
+            assertEquals(1024.0, s.controller.writeToNBT(new NBTTagCompound()).getDouble("StoredEU"), 1e-6);
             assertEquals(0, CropManager.BIOGAS_GENERATOR.getComparatorInputOverride(s.controllerState, s.world, s.controllerPos));
             assertEquals(0, CropManager.BIOGAS_GENERATOR_CASING.getComparatorInputOverride(s.casingState, s.world, s.sideCasing));
             verify(s.world, atLeastOnce()).updateComparatorOutputLevel(s.controllerPos, CropManager.BIOGAS_GENERATOR);
@@ -489,7 +513,7 @@ public class BiogasGeneratorTest {
             assertEquals(15, CropManager.BIOGAS_GENERATOR_CASING.getComparatorInputOverride(s.casingState, s.world, s.sideCasing));
 
             // 16000 -> 15999 drops signal 15 -> 14 and notifies controller + casings
-            s.controller.drawEnergy(1024);
+            s.controller.drawEnergy(2048);
             clearInvocations(s.world);
             s.controller.update();
             assertEquals(15999, s.controller.gas.getFluidAmount());

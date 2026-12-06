@@ -51,11 +51,12 @@ public final class ClientChecks {
             "reservoir-south", "reservoir-west", "reservoir-north", "reservoir-east", "reservoir-teardown"};
     private static final EnumFacing[] RESERVOIR_FACES = {EnumFacing.SOUTH, EnumFacing.WEST, EnumFacing.NORTH, EnumFacing.EAST};
     private static final boolean CONTRAST=Boolean.getBoolean("cropmanager.qaContrast");
+    private static final boolean MONITOR_SLOTS_QA = Boolean.getBoolean("cropmanager.testMonitorSlotsOnly");
     private static net.minecraft.client.resources.IResourcePack contrastPack;
     private static boolean launched, preparing;
     private static volatile boolean ready;
     private static int remoteFunctions;
-    private static int age, settle, stage=Integer.getInteger("cropmanager.qaStart",0);
+    private static int age, settle, stage=MONITOR_SLOTS_QA ? 5 : Integer.getInteger("cropmanager.qaStart",0);
     private static final BlockPos BASE=new BlockPos(8,4,8);
     private static final BlockPos RESERVOIR_CENTER = BASE.south(10);
     private static final BlockPos RESERVOIR_CONTROLLER = RESERVOIR_CENTER.south().up();
@@ -184,15 +185,16 @@ public final class ClientChecks {
             if(age==35) {
                 if (stage == 0 && !mc.player.openContainer.getSlot(18).getHasStack())
                     throw new AssertionError("Manager upgrade did not synchronize to its GUI slot");
-                if (stage == 5) {
+                if (!CONTRAST && (stage == 5 || stage == 6)) {
                     MonitorTile monitor = (MonitorTile)FarmTile.openMachine(mc.player);
                     if (!mc.player.openContainer.getSlot(0).getHasStack()
-                            || !mc.player.openContainer.getSlot(MonitorTile.WIRELESS_EU_SLOT).getHasStack()
+                            || mc.player.openContainer.getSlot(7).getStack().getItem() != CropManager.HARVEST_TRANSFER
+                            || mc.player.openContainer.getSlot(MonitorTile.WIRELESS_EU_SLOT).getStack().getCount() != 2
                             || new ItemStack(monitor.snapshot.getTagList("ManagerUpgrades", 10).getCompoundTagAt(0)).isEmpty())
                         throw new AssertionError("Monitor local or linked Manager upgrades did not synchronize");
                 }
                 if(stage!=11 && stage!=21 && mc.currentScreen==null)throw new AssertionError("Expected GUI did not open: "+SHOTS[stage]);
-                if(mc.currentScreen!=null)checkLayout(mc);
+                if(mc.currentScreen!=null && !MONITOR_SLOTS_QA)checkLayout(mc);
                 if(!CONTRAST && stage==27) {
                     boolean portuguese=mc.gameSettings.language.startsWith("pt_");
                     if(!UiNumbers.compact(12599).equals(portuguese?"~12,6k":"~12.6k") || !UiNumbers.exact(12599).equals(portuguese?"12.599":"12,599"))throw new AssertionError("Resource abbreviation or exact tooltip locale failed");
@@ -206,7 +208,8 @@ public final class ClientChecks {
                 }
                 File out=new File(System.getProperty("cropmanager.qaDir"));out.mkdirs();ScreenShotHelper.saveScreenshot(out,SHOTS[stage]+".png",mc.displayWidth,mc.displayHeight,mc.getFramebuffer());
                 CropManager.log.info("CLIENT_QA_SCREENSHOT {}",SHOTS[stage]);stage++;age=0;
-                if(stage==SHOTS.length){CropManager.log.info("CROP_MANAGER_CLIENT_QA_PASSED");mc.shutdown();}
+                if (MONITOR_SLOTS_QA && stage == 7) { CropManager.log.info("MONITOR_SLOTS_CLIENT_PASSED"); mc.shutdown(); }
+                else if(stage==SHOTS.length){CropManager.log.info("CROP_MANAGER_CLIENT_QA_PASSED");mc.shutdown();}
             }
         }catch(Throwable err){CropManager.log.error("CROP_MANAGER_CLIENT_QA_FAILED",err);mc.shutdown();}
     }
@@ -339,7 +342,8 @@ public final class ClientChecks {
         m.inventory.setStackInSlot(18,IC2Items.getItem("upgrade","energy_storage"));
         MonitorTile monitor = (MonitorTile)w.getTileEntity(BASE.east(2));
         monitor.inventory.setStackInSlot(0, new ItemStack(CropManager.WIRELESS_RANGE));
-        monitor.inventory.setStackInSlot(MonitorTile.WIRELESS_EU_SLOT, new ItemStack(CropManager.WIRELESS_EU));
+        monitor.inventory.setStackInSlot(7, new ItemStack(CropManager.HARVEST_TRANSFER));
+        monitor.inventory.setStackInSlot(MonitorTile.WIRELESS_EU_SLOT, new ItemStack(CropManager.WIRELESS_EU, 2));
         ic2.api.crops.CropCard wheat=ic2.api.crops.Crops.instance.getCropCard("ic2","wheat");
         for(int i=0;i<2;i++){BlockPos cp=BASE.north(i+1);w.setBlockToAir(cp);w.setBlockState(cp.down(),Blocks.FARMLAND.getDefaultState(),2);w.setBlockState(cp,IC2Items.getItemAPI().getBlockState("te","crop"),2);ic2.core.crop.TileEntityCrop crop=new ic2.core.crop.TileEntityCrop();w.setTileEntity(cp,crop);crop.setCrop(wheat);crop.setCurrentSize(wheat.getMaxSize());crop.setScanLevel(i==0?4:0);crop.setStatGrowth(20);}
         java.util.List<ic2.api.crops.CropCard> cards=new java.util.ArrayList<>(ic2.api.crops.Crops.instance.getCrops());

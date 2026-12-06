@@ -12,7 +12,7 @@ import ic2.api.crops.CropCard;
 import ic2.api.crops.Crops;
 import ic2.api.item.IC2Items;
 import ic2.core.block.machine.tileentity.TileEntityCropmatron;
-import ic2.core.block.wiring.TileEntityElectricBatBox;
+import ic2.core.block.wiring.TileEntityElectricCESU;
 import ic2.core.block.wiring.TileEntityElectricMFE;
 import ic2.core.block.wiring.TileEntityElectricMFSU;
 import ic2.core.crop.TileEntityCrop;
@@ -552,10 +552,10 @@ public final class ShowcaseFarmBuilder {
                 pt ? "Template Travado" : "Template Locked",
                 "8192x Bio-Fiber");
 
-        // 4) Biogas Generator (3x2x5) + BatBox on front face
+        // 4) Biogas Generator (3 wide, 5 deep, 3 high) + CESU on front face
         BlockPos genCtrl = genCenter.west(2);
         for (int dx = -1; dx <= 1; dx++) {
-            for (int dy = 0; dy < 2; dy++) {
+            for (int dy = 0; dy < BiogasGeneratorStructure.HEIGHT; dy++) {
                 for (int dz = 0; dz < 5; dz++) {
                     BlockPos p = genCtrl.south(dx).up(dy).east(dz);
                     world.setBlockState(p, CropManager.BIOGAS_GENERATOR_CASING.getDefaultState(), 2);
@@ -568,8 +568,8 @@ public final class ShowcaseFarmBuilder {
         gen.validateShell();
         gen.gas.fill(new FluidStack(FluidName.biogas.getInstance(), 16000), true);
         BlockPos batPos = genCtrl.west();
-        world.setBlockState(batPos, IC2Items.getItemAPI().getBlockState("te", "batbox"), 2);
-        TileEntityElectricBatBox batBox = new TileEntityElectricBatBox();
+        world.setBlockState(batPos, IC2Items.getItemAPI().getBlockState("te", "cesu"), 2);
+        TileEntityElectricCESU batBox = new TileEntityElectricCESU();
         world.setTileEntity(batPos, batBox);
         for (int t = 0; t < 20; t++) {
             gen.update();
@@ -579,9 +579,9 @@ public final class ShowcaseFarmBuilder {
                 .withProperty(FarmLanternBlock.FACING, EnumFacing.DOWN), 2);
         placeSign(world, batPos.south(), EnumFacing.WEST,
                 pt ? "Gerador Biogas" : "Biogas Generator",
-                "3x2x5 -> 32 EU/t",
+                "3x5x3 -> 128 EU/t",
                 pt ? "Saida Frontal" : "Front EU Output",
-                "-> BatBox IC2");
+                "-> CESU IC2");
 
         // Fluid Pipe line from Tank to Biogas Generator casing
         for (int x = tankCenter.getX() + 2; x <= genCenter.getX() - 3; x++) {

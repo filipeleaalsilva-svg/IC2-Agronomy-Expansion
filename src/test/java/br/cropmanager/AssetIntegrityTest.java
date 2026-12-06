@@ -28,6 +28,40 @@ public final class AssetIntegrityTest {
     };
 
     @Test
+    public void weedExFactoryModelsFitTheirBlocksAndUse16PixelRgbaTextures() throws IOException {
+        JsonParser parser = new JsonParser();
+        for (String name : new String[]{"crusher", "primary_reactor", "maturation_reactor", "synthesizer"}) {
+            String[] suffixes = "crusher".equals(name) ? new String[]{"", "_active", "_top", "_top_active"}
+                    : "synthesizer".equals(name) ? new String[]{"", "_active", "_top"} : new String[]{"", "_top"};
+            for (String suffix : suffixes) {
+                Path path = ASSETS.resolve("models/block/weed_ex_" + name + suffix + ".json");
+                JsonObject model = parser.parse(new String(Files.readAllBytes(path), StandardCharsets.UTF_8)).getAsJsonObject();
+                JsonObject textures = model.getAsJsonObject("textures");
+                for (java.util.Map.Entry<String, JsonElement> entry : textures.entrySet()) {
+                    String sprite = entry.getValue().getAsString();
+                    assertTrue(path.toString(), sprite.startsWith("cropmanager:blocks/"));
+                    assertPngSize(ASSETS.resolve("textures/" + sprite.substring("cropmanager:".length()) + ".png"), 16, 16);
+                }
+                int glassWalls = 0;
+                for (JsonElement element : model.getAsJsonArray("elements")) {
+                    JsonObject part = element.getAsJsonObject();
+                    if (part.get("name").getAsString().startsWith("glass_")) glassWalls++;
+                    for (int axis = 0; axis < 3; axis++) {
+                        double from = part.getAsJsonArray("from").get(axis).getAsDouble();
+                        double to = part.getAsJsonArray("to").get(axis).getAsDouble();
+                        assertTrue(path.toString(), from >= 0 && from < to && to <= 16);
+                    }
+                    for (java.util.Map.Entry<String, JsonElement> face : part.getAsJsonObject("faces").entrySet()) {
+                        String ref = face.getValue().getAsJsonObject().get("texture").getAsString();
+                        assertTrue(path.toString(), ref.startsWith("#") && textures.has(ref.substring(1)));
+                    }
+                }
+                if (name.endsWith("reactor") && "_top".equals(suffix)) assertEquals(path.toString(), 4, glassWalls);
+            }
+        }
+    }
+
+    @Test
     public void synthesizerRaisedPanelShowsTheConsoleInBothStates() throws IOException {
         for (String suffix : new String[]{"", "_active"}) {
             Path path = ASSETS.resolve("models/block/weed_ex_synthesizer" + suffix + ".json");
@@ -732,7 +766,7 @@ public final class AssetIntegrityTest {
     @Test
     public void multiblockObjAndMtlMaterialsResolveToValidPngs() throws IOException {
         for (String name : new String[] {
-                "agricultural_reservoir", "agricultural_silo", "biogas_generator",
+                "agricultural_reservoir", "agricultural_silo", "biogas_generator", "biogas_generator_fan",
                 "biogas_generator_turbo_wheel", "biogas_generator_coupling_shaft", "biogas_generator_alternator_rotor",
                 "fluid_tank", "fuel_tank"}) {
             Path mtlPath = ASSETS.resolve("models/block/" + name + ".mtl");

@@ -126,6 +126,24 @@ public class PersistenceTest {
         assertTrue(face.insertItem(0, new ItemStack(Items.WHEAT, 8), false).isEmpty());
     }
 
+    @Test public void monitorDisplayUpdatesPreserveSlotsSynchronizedByTheContainer() {
+        MonitorTile server = new MonitorTile();
+        MonitorTile client = new MonitorTile();
+        EquipmentContainer window = new EquipmentContainer(new net.minecraft.entity.player.InventoryPlayer(null), client);
+        int slot = MonitorTile.WIRELESS_EU_SLOT;
+        ItemStack upgrade = new ItemStack(CropManager.WIRELESS_EU, 2);
+        server.inventory.setStackInSlot(slot, upgrade);
+        window.putStackInSlot(slot, upgrade.copy());
+        server.signal = 15;
+        client.onDataPacket(null, server.getUpdatePacket());
+        assertEquals(15, client.signal);
+        assertTrue(ItemStack.areItemStacksEqual(upgrade, window.getSlot(slot).getStack()));
+
+        window.putStackInSlot(slot, ItemStack.EMPTY);
+        client.handleUpdateTag(server.getUpdateTag());
+        assertFalse(window.getSlot(slot).getHasStack());
+    }
+
     @Test public void monitorWirelessEuUpgradeScalesBufferTransfersEnergyAndPersists() {
         MonitorTile monitor = new MonitorTile();
         ManagerTile manager = new AdvancedManagerTile();

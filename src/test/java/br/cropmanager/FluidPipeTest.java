@@ -584,14 +584,14 @@ public final class FluidPipeTest {
         resTiles.put(resInPipePos, resInPipe);
         resStates.put(resInPipePos, CropManager.FLUID_PIPE.getDefaultState());
 
-        int[] expectedReserves = {8000, 16000, 24000};
+        int[] expectedReserves = {16000, 32000, 48000};
         for (int step = 1; step <= 3; step++) {
             assertTrue(resCtrl.control(40, resPlayer));
-            resCtrl.water.setFluid(new FluidStack(FluidRegistry.WATER, 30000));
+            resCtrl.water.setFluid(new FluidStack(FluidRegistry.WATER, 60000));
             resOutDst.setFluid(null);
             for (int t = 0; t < 500; t++) resOutPipe.update();
             assertEquals(expectedReserves[step - 1], resCtrl.water.getFluidAmount());
-            assertEquals(30000 - expectedReserves[step - 1], resOutDst.getFluidAmount());
+            assertEquals(60000 - expectedReserves[step - 1], resOutDst.getFluidAmount());
 
             // INPUT pipe remains unrestricted even at reserve threshold
             for (int t = 0; t < 5; t++) resInPipe.update();

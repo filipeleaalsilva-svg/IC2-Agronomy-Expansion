@@ -178,9 +178,9 @@ public final class AgriculturalReservoirTest {
 
     @Test public void capacityScalesForEverySupportedHeight() {
         for (int height = 4; height <= 11; height++)
-            assertEquals(height * 8000, AgriculturalReservoirTile.capacityForHeight(height));
-        assertEquals(32000, AgriculturalReservoirTile.capacityForHeight(1));
-        assertEquals(88000, AgriculturalReservoirTile.capacityForHeight(99));
+            assertEquals(height * 16000, AgriculturalReservoirTile.capacityForHeight(height));
+        assertEquals(64000, AgriculturalReservoirTile.capacityForHeight(1));
+        assertEquals(176000, AgriculturalReservoirTile.capacityForHeight(99));
     }
 
     @Test public void shellFormsWithOneControllerAndRejectsAdditionalControllers() {
@@ -359,12 +359,22 @@ public final class AgriculturalReservoirTest {
         assertEquals(0.0D, tile.getEnergy(), 0.001D);
     }
 
+    @Test public void capacityExpansionsRaiseBothTanksTo192000() {
+        AgriculturalReservoirTile tile = new AgriculturalReservoirTile();
+        assertEquals(64000, tile.water.getCapacity());
+        assertEquals(64000, tile.weed.getCapacity());
+        tile.inventory.setStackInSlot(AgriculturalReservoirTile.CAPACITY_SLOT,
+                new ItemStack(CropManager.RESERVOIR_CAPACITY, 4));
+        assertEquals(192000, tile.water.getCapacity());
+        assertEquals(192000, tile.weed.getCapacity());
+    }
+
     @Test public void shrinkingTankRetainsOverCapacityFluidAndAllowsDrain() {
         AgriculturalReservoirTile tile = new AgriculturalReservoirTile();
         tile.water.setCapacity(AgriculturalReservoirTile.capacityForHeight(5));
-        tile.water.fill(new FluidStack(FluidRegistry.WATER, 40000), true);
+        tile.water.fill(new FluidStack(FluidRegistry.WATER, 80000), true);
         tile.water.setCapacity(AgriculturalReservoirTile.capacityForHeight(4));
-        assertEquals(40000, tile.water.getFluidAmount());
+        assertEquals(80000, tile.water.getFluidAmount());
         assertEquals(0, tile.water.fill(new FluidStack(FluidRegistry.WATER, 1), true));
         assertEquals(1000, tile.water.drain(1000, true).amount);
     }
@@ -506,7 +516,7 @@ public final class AgriculturalReservoirTest {
                 new ItemStack(CropManager.RESERVOIR_CAPACITY, 1));
         s.controller.inventory.setStackInSlot(AgriculturalReservoirTile.FIRST_MODULE_SLOT,
                 new ItemStack(CropManager.RESERVOIR_RESERVE, 1));
-        assertEquals(48000, s.controller.water.getCapacity());
+        assertEquals(96000, s.controller.water.getCapacity());
         s.controller.water.fill(new FluidStack(FluidRegistry.WATER, 18000), true);
         s.controller.weed.fill(new FluidStack(FluidRegistry.LAVA, 12000), true);
         s.controller.energy.setEnergyStored(6400.0);
@@ -571,7 +581,7 @@ public final class AgriculturalReservoirTest {
         assertEquals(18000, s2.controller.water.getFluidAmount());
         assertEquals(12000, s2.controller.weed.getFluidAmount());
         assertEquals(6400.0, s2.controller.getEnergy(), 1e-6);
-        assertEquals(48000, s2.controller.water.getCapacity());
+        assertEquals(96000, s2.controller.water.getCapacity());
         assertTrue(s2.controller.hasModule(2));
         assertEquals(1, s2.controller.portMode(0));
         assertEquals(2, s2.controller.reserveStep(0));
@@ -588,14 +598,14 @@ public final class AgriculturalReservoirTest {
         BlockPos topCasing = s.floorCenter.up(4);
 
         // Unformed with fluid -> 0 on controller and casings
-        s.controller.water.fill(new FluidStack(FluidRegistry.WATER, 16000), true);
+        s.controller.water.fill(new FluidStack(FluidRegistry.WATER, 32000), true);
         assertEquals(0, CropManager.AGRICULTURAL_RESERVOIR.getComparatorInputOverride(
                 s.controllerState, s.world, s.controllerPos));
         assertEquals(0, CropManager.RESERVOIR_CASING.getComparatorInputOverride(
                 s.casingState, s.world, eastCasing));
 
         // Formed empty -> 0
-        s.controller.water.drain(16000, true);
+        s.controller.water.drain(32000, true);
         s.controller.tryForm();
         assertTrue(s.controller.formed);
         assertEquals(0, CropManager.AGRICULTURAL_RESERVOIR.getComparatorInputOverride(
@@ -622,13 +632,13 @@ public final class AgriculturalReservoirTest {
         verify(s.world, atLeastOnce()).updateComparatorOutputLevel(eastCasing, CropManager.RESERVOIR_CASING);
         verify(s.world, atLeastOnce()).updateComparatorOutputLevel(topCasing, CropManager.RESERVOIR_CASING);
 
-        s.controller.water.fill(new FluidStack(FluidRegistry.WATER, 15999), true);
+        s.controller.water.fill(new FluidStack(FluidRegistry.WATER, 31999), true);
         assertEquals(8, CropManager.AGRICULTURAL_RESERVOIR.getComparatorInputOverride(
                 s.controllerState, s.world, s.controllerPos));
         assertEquals(8, CropManager.RESERVOIR_CASING.getComparatorInputOverride(
                 s.casingState, s.world, eastCasing));
 
-        s.controller.water.fill(new FluidStack(FluidRegistry.WATER, 15999), true);
+        s.controller.water.fill(new FluidStack(FluidRegistry.WATER, 31999), true);
         assertEquals(14, CropManager.AGRICULTURAL_RESERVOIR.getComparatorInputOverride(
                 s.controllerState, s.world, s.controllerPos));
         assertEquals(14, CropManager.RESERVOIR_CASING.getComparatorInputOverride(
@@ -651,8 +661,8 @@ public final class AgriculturalReservoirTest {
         verify(s.world).updateComparatorOutputLevel(s.controllerPos, CropManager.AGRICULTURAL_RESERVOIR);
         verify(s.world).updateComparatorOutputLevel(eastCasing, CropManager.RESERVOIR_CASING);
 
-        // Fill Tank 1 to 50% -> 8; toggle back to BOTH(2) -> 48000/64000 -> 11
-        s.controller.weed.fill(new FluidStack(FluidRegistry.LAVA, 16000), true);
+        // Fill Tank 1 to 50% -> 8; toggle back to BOTH(2) -> 96000/128000 -> 11
+        s.controller.weed.fill(new FluidStack(FluidRegistry.LAVA, 32000), true);
         assertEquals(8, CropManager.RESERVOIR_CASING.getComparatorInputOverride(
                 s.casingState, s.world, eastCasing));
         assertTrue(s.controller.control(4, player));
@@ -729,41 +739,41 @@ public final class AgriculturalReservoirTest {
         s.controller.energy.setEnergyStored(20000.0);
         FluidTank autoDest = new FluidTank(64000);
 
-        int[] expectedReserves = {8000, 16000, 24000};
+        int[] expectedReserves = {16000, 32000, 48000};
         for (int step = 1; step <= 3; step++) {
             assertTrue(s.controller.control(40, player));
             assertEquals(step, s.controller.reserveStep(0));
             int reserve = expectedReserves[step - 1];
 
-            s.controller.water.setFluid(new FluidStack(FluidRegistry.WATER, 30000));
+            s.controller.water.setFluid(new FluidStack(FluidRegistry.WATER, 60000));
             pipeDest.setFluid(null);
             for (int t = 0; t < 500; t++) {
                 pipe.update();
             }
             assertEquals("FluidPipe must stop pulling at reserve " + reserve,
                     reserve, s.controller.water.getFluidAmount());
-            assertEquals(30000 - reserve, pipeDest.getFluidAmount());
+            assertEquals(60000 - reserve, pipeDest.getFluidAmount());
             assertNull(outPort.drain(1000, true));
             assertFalse(outPort.getTankProperties()[0].canDrain());
             int beforeAuto = autoDest.getFluidAmount();
             s.controller.transferToHandler(0, autoDest);
             assertEquals(beforeAuto, autoDest.getFluidAmount());
 
-            // INPUT port remains unrestricted up to capacity (32000 mB)
-            assertEquals(32000 - reserve, inPort.fill(new FluidStack(FluidRegistry.WATER, 40000), true));
-            assertEquals(32000, s.controller.water.getFluidAmount());
+            // INPUT port remains unrestricted up to capacity (64000 mB)
+            assertEquals(64000 - reserve, inPort.fill(new FluidStack(FluidRegistry.WATER, 80000), true));
+            assertEquals(64000, s.controller.water.getFluidAmount());
         }
 
         // Also check tank 1 (weed) 25% reserve independently
         assertTrue(s.controller.control(41, player));
         assertEquals(1, s.controller.reserveStep(1));
         s.controller.water.setFluid(null);
-        s.controller.weed.setFluid(new FluidStack(FluidRegistry.LAVA, 12000));
+        s.controller.weed.setFluid(new FluidStack(FluidRegistry.LAVA, 20000));
         pipeDest.setFluid(null);
         for (int t = 0; t < 100; t++) {
             pipe.update();
         }
-        assertEquals(8000, s.controller.weed.getFluidAmount());
+        assertEquals(16000, s.controller.weed.getFluidAmount());
         assertEquals(4000, pipeDest.getFluidAmount());
         assertNull(outPort.drain(100, true));
     }

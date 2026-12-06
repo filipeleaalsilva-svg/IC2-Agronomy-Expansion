@@ -8,6 +8,7 @@ import ic2.api.item.IC2Items;
 import ic2.api.upgrade.IProcessingUpgrade;
 import ic2.core.crop.TileEntityCrop;
 import ic2.core.ref.FluidName;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -40,6 +41,7 @@ public final class RuntimeChecks {
     private WorldServer tickWorld;
     private AgriculturalReservoirTile wiredReservoir;
     private BlockPos wiredSource;
+    private BlockPos generatorPos;
     private BlockPos tickPos;
     private int tickStage, elapsed;
     private double previousEnergy;
@@ -125,6 +127,8 @@ public final class RuntimeChecks {
             }
             crossingToolAndLamps(server.getWorld(0));
             checkAgriculturalManual(server.getWorld(0));
+            checkPlateRecipes();
+            checkMachineWrench(server.getWorld(0));
             universalCanStacks(server.getWorld(0));
             run(server.getWorld(0));
             agriculturalReservoirFormation(server.getWorld(0));
@@ -186,6 +190,44 @@ public final class RuntimeChecks {
                 world.setBlockToAir(support);
                 check(world.isAirBlock(lampPos), lamp.getRegistryName() + " drops when support is removed on " + face);
             }
+        }
+    }
+
+    private void checkMachineWrench(WorldServer world) {
+        BlockPos pos = new BlockPos(100008, 216, 100008);
+        net.minecraftforge.common.util.FakePlayer player = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(world);
+        IBlockState state = CropManager.GRIN_GRINDER.getDefaultState().withProperty(ManagerBlock.FACING, EnumFacing.NORTH);
+        world.setBlockState(pos, state, 3);
+        try {
+            ic2.core.item.tool.ItemToolWrench.wrenchBlock(world, pos, EnumFacing.EAST, player, false);
+            check(world.getBlockState(pos).getValue(ManagerBlock.FACING) == EnumFacing.EAST,
+                    "IC2's wrench code rotates the Redstone Diluter before machine interaction");
+        } finally {
+            world.setBlockToAir(pos);
+        }
+    }
+
+    private void checkPlateRecipes() {
+        checkPlateIngredient("crop_manager", 0, "plateIron", IC2Items.getItem("plate", "iron"));
+        checkPlateIngredient("surface_redstone_wire", 3, "plateCopper", IC2Items.getItem("plate", "copper"));
+        checkPlateIngredient("hybrid_fiber_cable", 0, "plateCopper", IC2Items.getItem("plate", "copper"));
+        checkPlateIngredient("crop_database_chest", 0, "plateSteel", IC2Items.getItem("plate", "steel"));
+        checkPlateIngredient("crop_database_chest", 2, "plateSteel", IC2Items.getItem("plate", "steel"));
+        checkPlateIngredient("portable_crop_database", 6, "plateIron", IC2Items.getItem("plate", "iron"));
+        checkPlateIngredient("portable_crop_database", 8, "plateIron", IC2Items.getItem("plate", "iron"));
+        checkPlateIngredient("weed_ex_pressurizer", 4, "plateCarbon", IC2Items.getItem("crafting", "carbon_plate"));
+    }
+
+    private void checkPlateIngredient(String recipeName, int slot, String oreName, ItemStack ic2Plate) {
+        net.minecraft.item.crafting.IRecipe recipe = net.minecraftforge.fml.common.registry.ForgeRegistries.RECIPES
+                .getValue(new net.minecraft.util.ResourceLocation(CropManager.ID, recipeName));
+        check(recipe != null, recipeName + " is registered");
+        net.minecraft.item.crafting.Ingredient ingredient = recipe.getIngredients().get(slot);
+        check(ingredient instanceof net.minecraftforge.oredict.OreIngredient
+                        && ingredient.apply(ic2Plate) && !ingredient.apply(new ItemStack(Items.STICK)),
+                recipeName + " accepts IC2 " + oreName + " and rejects unrelated items");
+        for (ItemStack plate : net.minecraftforge.oredict.OreDictionary.getOres(oreName)) {
+            check(ingredient.apply(plate), recipeName + " accepts " + oreName + " from " + plate.getItem().getRegistryName());
         }
     }
 
@@ -308,8 +350,8 @@ public final class RuntimeChecks {
                 legacy.setLong("StructureCenter", center.toLong());
                 reservoir.readFromNBT(legacy);
                 reservoir.tryForm();
-                check(reservoir.formed && reservoir.water.getCapacity() == 48000 && !reservoir.usesTowerModel(),
-                        "Formed legacy tower keeps its shape and capacity");
+                check(reservoir.formed && reservoir.water.getCapacity() == 96000 && !reservoir.usesTowerModel(),
+                        "Formed legacy tower keeps its shape and gains the current per-layer capacity");
                 reservoir.processContainers();
                 check(reservoir.usesLegacyPorts() && reservoir.filterFluid(0).getFluid() == FluidRegistry.WATER
                                 && reservoir.inventory.getStackInSlot(2).getItem() == Items.WATER_BUCKET,
@@ -326,13 +368,30 @@ public final class RuntimeChecks {
         net.minecraftforge.fluids.capability.IFluidHandler output = rearCasing.getCapability(
                 net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, EnumFacing.SOUTH);
         FluidStack water = new FluidStack(FluidRegistry.WATER, 1000);
-        check(reservoir.water.getCapacity() == 32000 && reservoir.weed.getCapacity() == 32000,
-                "Fixed five-layer reservoir starts with two 32000 mB tanks");
+        check(reservoir.water.getCapacity() == 64000 && reservoir.weed.getCapacity() == 64000,
+                "Fixed five-layer reservoir starts with two 64000 mB tanks");
         check(input.fill(water, false) == 1000 && output.fill(water, true) == 0
                         && reservoir.fluidAccess(EnumFacing.EAST).fill(water, true) == 0,
                 "Ports enforce input, output and closed modes");
         net.minecraftforge.common.util.FakePlayer player = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(world);
         player.setPosition(control.getX() + .5, control.getY(), control.getZ() - 1);
+        ItemStack legacyWrench = IC2Items.getItem("electric_wrench");
+        check(MachineWrench.isLegacyWrench(legacyWrench), "IC2 electric wrench uses legacy removal");
+        ItemStack mainHand = player.getHeldItemMainhand();
+        ItemStack offHand = player.getHeldItemOffhand();
+        try {
+            player.setHeldItem(net.minecraft.util.EnumHand.MAIN_HAND, ItemStack.EMPTY);
+            player.setHeldItem(net.minecraft.util.EnumHand.OFF_HAND, legacyWrench);
+            check(!CropManager.AGRICULTURAL_RESERVOIR.wrenchCanRemove(world, control, player),
+                    "Agricultural Reservoir rejects legacy offhand removal");
+            player.setHeldItem(net.minecraft.util.EnumHand.OFF_HAND, ItemStack.EMPTY);
+            player.setHeldItem(net.minecraft.util.EnumHand.MAIN_HAND, legacyWrench);
+            check(CropManager.AGRICULTURAL_RESERVOIR.wrenchCanRemove(world, control, player),
+                    "Agricultural Reservoir permits legacy main-hand removal");
+        } finally {
+            player.setHeldItem(net.minecraft.util.EnumHand.MAIN_HAND, mainHand);
+            player.setHeldItem(net.minecraft.util.EnumHand.OFF_HAND, offHand);
+        }
         ItemStack sample = net.minecraftforge.fluids.FluidUtil.getFilledBucket(water);
         player.inventory.setItemStack(sample);
         check(reservoir.control(31, player) && player.inventory.getItemStack() == sample && sample.getCount() == 1,
@@ -357,9 +416,9 @@ public final class RuntimeChecks {
                 "Empty bucket uses the input slot and produces a full bucket in the output");
 
         reservoir.inventory.setStackInSlot(4, new ItemStack(CropManager.RESERVOIR_CAPACITY, 4));
-        check(reservoir.water.getCapacity() == 96000 && reservoir.weed.getCapacity() == 96000,
-                "Four expansion modules raise both tanks to 96000 mB");
-        reservoir.water.fill(new FluidStack(FluidRegistry.WATER, 40000), true);
+        check(reservoir.water.getCapacity() == 192000 && reservoir.weed.getCapacity() == 192000,
+                "Four expansion modules raise both tanks to 192000 mB");
+        reservoir.water.fill(new FluidStack(FluidRegistry.WATER, 80000), true);
         ReservoirContainer container = new ReservoirContainer(player.inventory, reservoir);
         int capacitySlot = AgriculturalReservoirTile.CAPACITY_SLOT;
         check(container.transferStackInSlot(player, capacitySlot).isEmpty()
@@ -367,22 +426,22 @@ public final class RuntimeChecks {
                 "Dedicated server quick-move rejects hidden upgrades");
         check(container.enchantItem(player, 1) && container.transferStackInSlot(player, capacitySlot).getCount() == 4,
                 "Dedicated server quick-move transfers upgrades on the active tab");
-        check(reservoir.water.getCapacity() == 32000 && reservoir.water.getFluidAmount() == 40000 && reservoir.water.fill(water, false) == 0,
+        check(reservoir.water.getCapacity() == 64000 && reservoir.water.getFluidAmount() == 80000 && reservoir.water.fill(water, false) == 0,
                 "Removing expansion preserves over-capacity fluid and stops filling");
-        reservoir.water.drain(40000, true);
+        reservoir.water.drain(80000, true);
 
         reservoir.inventory.setStackInSlot(5, new ItemStack(CropManager.RESERVOIR_PUMP));
         reservoir.inventory.setStackInSlot(6, new ItemStack(CropManager.RESERVOIR_RESERVE));
         check(reservoir.control(40, player), "Reserve valve enables per-tank reserve selection");
         int pumped = Math.min(8000, 2 * ManagerConfig.reservoirAutoTransferRate);
         int pumpCost = AgriculturalReservoirTile.energyCostFor(0, pumped);
-        reservoir.water.fill(new FluidStack(FluidRegistry.WATER, 12000 + pumped), true);
+        reservoir.water.fill(new FluidStack(FluidRegistry.WATER, 20000 + pumped), true);
         reservoir.energy.setEnergyStored(200);
         net.minecraftforge.fluids.FluidTank destination = new net.minecraftforge.fluids.FluidTank(8000);
         reservoir.transferToHandler(0, destination);
         check(destination.getFluidAmount() == pumped && reservoir.getEnergy() == 200 - pumpCost,
                 "Pump doubles the configured rate up to receiver capacity and charges 1 EU per 50 mB");
-        check(output.drain(5000, true).amount == 4000 && reservoir.water.getFluidAmount() == 8000,
+        check(output.drain(5000, true).amount == 4000 && reservoir.water.getFluidAmount() == 16000,
                 "Piped withdrawal leaves the 25 percent reserve");
         check(reservoir.control(4, player) && world.getBlockState(control).getComparatorInputOverride(world, control) == 4,
                 "Comparator reports tank 1 level");
@@ -637,6 +696,20 @@ public final class RuntimeChecks {
                             && ((BiogasGeneratorTile) world.getTileEntity(MultiblockBlueprintStructure.controllerPosition(
                                     generator, generatorAnchor, mixerFront))).isFormed(),
                     "Projector builds and forms the complete biogas generator");
+            BlockPos generatorController = MultiblockBlueprintStructure.controllerPosition(generator, generatorAnchor, mixerFront);
+            BiogasGeneratorTile engine = (BiogasGeneratorTile) world.getTileEntity(generatorController);
+            EnumFacing side = mixerFront.rotateYCCW();
+            BlockPos inlet = BiogasGeneratorStructure.cell(generatorController, mixerFront, 1, 1, 2);
+            IFluidHandler inletHandler = world.getTileEntity(inlet).getCapability(
+                    CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, side);
+            check(inletHandler != null
+                            && FluidPipeBlock.canConnectFluid(world, inlet.offset(side), side.getOpposite())
+                            && inletHandler.fill(new FluidStack(FluidName.biogas.getInstance(), 20), true) == 20
+                            && engine.gas.getFluidAmount() == 20,
+                    "Generator accepts biogas through its modeled side flange");
+            engine.update();
+            check(engine.isActive() && engine.gas.getFluidAmount() == 19 && engine.getOfferedEnergy() == 128,
+                    "Generator offers 128 EU after burning one mB from the flange");
         } finally {
             player.capabilities.isCreativeMode = wasCreative;
             for (MultiblockBlueprintStructure.Cell cell : generatorCells) world.setBlockToAir(cell.pos);
@@ -799,6 +872,19 @@ public final class RuntimeChecks {
         world.setTileEntity(batBoxPos, reservoirSource);
         reservoirSource.setFacing(EnumFacing.WEST);
         reservoirSource.energy.addEnergy(2000);
+        generatorPos = sourcePos.up(12);
+        world.setBlockToAir(generatorPos);
+        world.setBlockToAir(generatorPos.east());
+        world.setBlockToAir(generatorPos.east(2));
+        world.setBlockState(generatorPos, CropManager.BIOGAS_GENERATOR.getDefaultState(), 3);
+        check(ic2.core.item.block.ItemBlockTileEntity.placeTeBlock(
+                IC2Items.getItem("cable", "type:copper,insulation:0"), player, world, generatorPos.east(), EnumFacing.UP,
+                new ic2.core.block.wiring.TileEntityCable(ic2.core.block.wiring.CableType.copper, 0)),
+                "Preinstall cable beside the unformed generator");
+        world.setBlockState(generatorPos.east(2), IC2Items.getItemAPI().getBlockState("te", "cesu"), 2);
+        ic2.core.block.wiring.TileEntityElectricCESU sink = new ic2.core.block.wiring.TileEntityElectricCESU();
+        world.setTileEntity(generatorPos.east(2), sink);
+        sink.setFacing(EnumFacing.EAST);
         MinecraftForge.EVENT_BUS.register(this);
     }
 
@@ -818,6 +904,16 @@ public final class RuntimeChecks {
             check(tile != null && tile.getEnergy() > previousEnergy,
                     "EU arrives from real BatBox during server ticks, stage " + tickStage);
             if (tickStage == 0) {
+                check(CropManager.BIOGAS_GENERATOR.setFacing(tickWorld, generatorPos, EnumFacing.EAST,
+                                net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(tickWorld)),
+                        "Wrench rotates the unformed generator toward a registered IC2 cable");
+                for (BlockPos casing : BiogasGeneratorStructure.casingPositions(generatorPos, EnumFacing.EAST)) {
+                    tickWorld.setBlockState(casing, CropManager.BIOGAS_GENERATOR_CASING.getDefaultState(), 2);
+                }
+                BiogasGeneratorTile generator = (BiogasGeneratorTile) tickWorld.getTileEntity(generatorPos);
+                generator.validateShell();
+                check(generator.isFormed() && generator.gas.fill(new FluidStack(FluidName.biogas.getInstance(), 500), true) == 500,
+                        "Rotated generator forms and accepts biogas");
                 check(wiredReservoir.getEnergy() > 0, "EU arrives through a real IC2 cable connected to the casing");
                 wiredReservoir.inventory.setStackInSlot(5, IC2Items.getItem("upgrade", "transformer"));
                 wiredReservoir.energy.setEnergyStored(0);
@@ -831,6 +927,15 @@ public final class RuntimeChecks {
                 tile.inventory.setStackInSlot(18, IC2Items.getItem("upgrade", "transformer"));
                 tile.inventory.setStackInSlot(19, IC2Items.getItem("upgrade", "energy_storage"));
             } else if (tickStage == 1) {
+                ic2.core.block.wiring.TileEntityElectricCESU sink =
+                        (ic2.core.block.wiring.TileEntityElectricCESU) tickWorld.getTileEntity(generatorPos.east(2));
+                check(sink.energy.getEnergy() > 0, "Rotated generator powers CESU through its preinstalled cable");
+                tickWorld.setBlockToAir(generatorPos);
+                for (BlockPos casing : BiogasGeneratorStructure.casingPositions(generatorPos, EnumFacing.EAST)) {
+                    tickWorld.setBlockToAir(casing);
+                }
+                tickWorld.setBlockToAir(generatorPos.east());
+                tickWorld.setBlockToAir(generatorPos.east(2));
                 check(wiredReservoir.getEnergy() > 0 && wiredReservoir.energy.getSinkTier() == 2,
                         "A real IC2 Tier 2 cable source feeds the upgraded casing");
                 check(wiredReservoir.water.getFluidAmount() == 0

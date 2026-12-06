@@ -41,7 +41,7 @@ public class MultiblockProjectorTest {
 
     @Test public void projectedBiogasShellPassesGeneratorValidationInEveryOrientation() {
         Blueprint blueprint = Blueprint.BIOGAS_GENERATOR;
-        assertEquals("3x2x5", blueprint.dimensionLabel());
+        assertEquals("3x3x5", blueprint.dimensionLabel());
         for (EnumFacing facing : EnumFacing.Plane.HORIZONTAL) {
             BlockPos anchor = new BlockPos(12, 60, -14);
             BlockPos controller = MultiblockBlueprintStructure.controllerPosition(blueprint, anchor, facing);
@@ -50,7 +50,7 @@ public class MultiblockProjectorTest {
             org.mockito.Mockito.when(world.getHeight()).thenReturn(256);
             java.util.List<MultiblockBlueprintStructure.Cell> cells =
                     MultiblockBlueprintStructure.cells(blueprint, anchor, facing);
-            assertEquals(30, cells.size());
+            assertEquals(45, cells.size());
             for (MultiblockBlueprintStructure.Cell cell : cells) {
                 org.mockito.Mockito.when(world.isBlockLoaded(cell.pos, false)).thenReturn(true);
                 org.mockito.Mockito.when(world.getBlockState(cell.pos)).thenReturn(cell.expected);

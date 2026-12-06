@@ -48,6 +48,31 @@ public final class HybridFiberCableTest {
         if (capabilityField != null) capabilityField.set(null, previousCapability);
     }
 
+    @Test public void cableScreenSlotsFollowTheSelectedFaceAndResource() {
+        HybridFiberCableTile cable = new HybridFiberCableTile();
+        HybridFiberCableContainer menu = new HybridFiberCableContainer(
+                new net.minecraft.entity.player.InventoryPlayer(null), cable, EnumFacing.WEST);
+        ItemStack filter = new ItemStack(CropManager.ADVANCED_ITEM_FILTER);
+        cable.config.domain(EnumFacing.WEST, false).slots.setStackInSlot(0, filter);
+        assertEquals(39, menu.inventorySlots.size());
+        for (net.minecraft.inventory.Slot slot : menu.inventorySlots) {
+            assertTrue(slot.xPos >= 24 && slot.xPos + 16 <= 216);
+            assertTrue(slot.yPos >= 0 && slot.yPos + 16 <= 212);
+            for (int previous = 0; previous < slot.slotNumber; previous++) {
+                net.minecraft.inventory.Slot other = menu.getSlot(previous);
+                assertTrue(Math.abs(slot.xPos - other.xPos) >= 16 || Math.abs(slot.yPos - other.yPos) >= 16);
+            }
+        }
+        assertSame(filter, menu.getSlot(0).getStack());
+        menu.fluidTab = true;
+        assertTrue(menu.getSlot(0).getStack().isEmpty());
+        menu.fluidTab = false;
+        menu.activeFace = EnumFacing.EAST;
+        assertTrue(menu.getSlot(0).getStack().isEmpty());
+        menu.activeFace = EnumFacing.WEST;
+        assertSame(filter, menu.getSlot(0).getStack());
+    }
+
     private static final class Circuit {
         final World world = mock(World.class);
         final BlockPos first = new BlockPos(0, 64, 0);
