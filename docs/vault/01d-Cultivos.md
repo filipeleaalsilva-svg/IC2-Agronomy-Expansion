@@ -1,11 +1,9 @@
----
-title: "Cultivos Customizados IC2 (18)"
-version: "0.5.0-alpha12"
-updated: "03/12/2026 09:08"
+titile: "Cultivos Customizados IC2 (20)"
+version: "0.5.0-alpha13"
+updated: "04/12/2026 19:58"
 tags: [catalogo, cultivos, ic2]
----
 
-# Cultivos Customizados IC2 (18)
+# Cultivos Customizados IC2 (20)
 
 Voltar para [[01-Catalogo-Geral]] · [[00-Home]].
 
@@ -27,5 +25,7 @@ Voltar para [[01-Catalogo-Geral]] · [[00-Home]].
 | ![[assets/crop_stannum_herb.png\|48]] | `stannum_herb` | **Stannum Herb** | 5 | Sim | Metal, Tin, Catalyzed | Subsolo: `blockTin` | Colha este cultivo de tier 5 no estágio 4 para obter uma pequena porção de pó de estanho. Requer um Bloco de Estanho (ore:blockTin) sob a terra arada. Precisa de luz de nível 9 ou superior, subsolo de Bloco de Estanho e uma carga catalítica para passar do estágio 2. Aplique Fertilizante Catalítico nas estacas. Cada colheita gasta uma carga e a planta volta ao estágio 2. |
 | ![[assets/crop_voltreed.png\|48]] | `voltreed` | **Voltreed** | 6 | Sim | Redstone, Signal, Catalyzed | Subsolo: `REDSTONE_BLOCK, blockRedstone` | Colha este cultivo de tier 6 no estágio 4 para obter Redstone. Requer um Bloco de Redstone sob a terra arada. Precisa de luz de nível 9 ou superior, subsolo de Bloco de Redstone e uma carga catalítica para passar do estágio 2. Aplique Fertilizante Catalítico nas estacas. Cada colheita gasta uma carga e a planta volta ao estágio 2. |
 | ![[assets/crop_weed_crop.png\|48]] | `weed_crop` | **Domesticated Weed** | 1 | Não | Weed, Green, Compost | Plantável diretamente com `weed_seed`; não espalha praga | Colha este cultivo de tier 1 no estágio 4 para obter 2 Weed do IC2. Diferente da praga selvagem, nunca infecta plantas vizinhas e pode ser colhida à mão, pelo Crop Manager ou na Câmara Hidropônica. Plante uma Semente de Erva Daninha nas estacas do IC2 com luz de nível 9 ou superior. Volta ao estágio 2 após a colheita e abastece a produção 2:1 de Fertilizante. |
-| ![[assets/crop_osmium.png\|48]] | `osmium` | **Osmium** | 8 | Não | Metal, Heat | — | Inicie o cultivo com um lingote de ósmio. Coloque ósmio sob a terra arada e mantenha o calor da estufa em pelo menos 50%. Frio prolongado pode danificar ou matar a planta. |
+| ![[assets/crop_osmium.png\|48]] | `osmium` | **Osmium** | ? | Não |  | — | Inicie o cultivo com um lingote de ósmio. Coloque ósmio sob a terra arada e mantenha o calor da estufa em pelo menos 50%. Frio prolongado pode danificar ou matar a planta. |
 | ![[assets/crop_starmetal.png\|48]] | `starmetal` | **Starmetal** | 9 | Não | Metal, Crystal, Astral | — | Inicie o cultivo com um lingote de Starmetal do Astral Sorcery. Para o último estágio, mantenha a planta iluminada a céu aberto e instale um Cristal Coletor ativo do Astral Sorcery a até quatro blocos. A planta cresce enquanto o cristal produz luz estelar. |
+| ![[assets/crop_ardite.png\|48]] | `ardite` | **Ardite** | ? | Não |  | — | Plante um lingote de ardite nas estacas do IC2. Coloque netherrack logo abaixo da terra arada. Do segundo estágio em diante, mantenha pelo menos 50% de calor na estufa. Frio prolongado danifica a planta. |
+| ![[assets/crop_cobalt.png\|48]] | `cobalt` | **Cobalto** | ? | Não |  | — | Plante um lingote de cobalto nas estacas do IC2. Coloque netherrack logo abaixo da terra arada. Do segundo estágio em diante, mantenha pelo menos 50% de calor na estufa. Frio prolongado danifica a planta. |

@@ -1,11 +1,11 @@
 ---
-title: "Catálogo de Itens (40)"
-version: "0.5.0-alpha12"
-updated: "03/12/2026 09:08"
+title: "Catálogo de Itens (49)"
+version: "0.5.0-alpha13"
+updated: "04/12/2026 19:58"
 tags: [catalogo, itens]
 ---
 
-# Catálogo de Itens (40)
+# Catálogo de Itens (49)
 
 Voltar para [[01-Catalogo-Geral]] · [[00-Home]].
 
@@ -19,12 +19,14 @@ Voltar para [[01-Catalogo-Geral]] · [[00-Home]].
 | ![[assets/portable_crop_database.png\|48]] | `portable_crop_database` | **Portable Crop Database (500 slots)**<br>_Portable Crop Database (500 slots)_ | Carrega 500 sacos de sementes do IC2 e pode coletá-los automaticamente. A receita exige um Baú de Dados de Cultivos sem dados gravados e um cristal de energia com carga completa. Agache e clique com o botão direito em um Baú de Dados de Cultivos com o Portátil, ou use um Upgrade Linker vinculado. O Portátil abre o baú mesmo em outra dimensão se o chunk estiver carregado. Repita o vínculo para trocar de baú. |
 | ![[assets/upgrade_linker.png\|48]] | `upgrade_linker` | **Upgrade Linker**<br>_Upgrade Linker_ | Agache e clique com o botão direito em um Baú de Dados de Cultivos colocado no mundo para vincular o Linker ao baú. Combine o Linker vinculado com um Crop Database Portátil na bancada ou segure o Portátil na outra mão e clique com o botão direito usando o Linker. O vínculo passa ao Portátil e o Linker é consumido no modo sobrevivência. |
 
-## Upgrades de Máquinas e Multiblocos (7)
+## Upgrades de Máquinas e Multiblocos (9)
 
 | PNG | ID | Nome (PT-BR / EN) | Descrição Completa |
 | :---: | :--- | :--- | :--- |
+| ![[assets/extract_limiter_upgrade.png\|48]] | `extract_limiter_upgrade` | **Upgrade Limitador de Extração**<br>_Extract Limiter Upgrade_ | Define um limite máximo exato de itens ou mB extraídos por operação. |
+| ![[assets/extract_upgrade.png\|48]] | `extract_upgrade` | **Upgrade de Extração**<br>_Extract Upgrade_ | Dobra a taxa de extração do cabo por unidade (máx. 8 por face: até 1024 itens ou 64.000 mB). |
 | ![[assets/harvest_transfer_upgrade.png\|48]] | `harvest_transfer_upgrade` | **Harvest Transfer Upgrade**<br>_Harvest Transfer Upgrade_ | Instale em um Monitor Agrícola vinculado a um Crop Manager Avançado. O Monitor recolhe os itens colhidos para seu inventário interno. Extraia-os do Monitor com tubos ou funis compatíveis. |
-| ![[assets/reservoir_capacity.png\|48]] | `reservoir_capacity` | **Capacity Expansion**<br>_Capacity Expansion_ | Instale a expansão no slot de capacidade de um Reservatório Agrícola ou Tanque Industrial montado. Adiciona +16.000 mB por tanque (até 4) no Reservatório Agrícola, ou +32.000 mB (até 8, totalizando 384.000 mB) no Reservatório de Fluido Industrial. Expande a capacidade de reservatórios e silos (até 4 no Reservatório Agrícola, até 8 no Tanque Industrial). |
+| ![[assets/reservoir_capacity.png\|48]] | `reservoir_capacity` | **Capacity Expansion**<br>_Capacity Expansion_ | Instale a expansão no slot de capacidade de um Reservatório Agrícola ou Tanque Industrial montado. Adiciona +32.000 mB por tanque (até 4) no Reservatório Agrícola, ou +64.000 mB (até 8, totalizando 768.000 mB) no Reservatório de Fluido Industrial. Expande a capacidade de reservatórios e silos (até 4 no Reservatório Agrícola, até 8 no Tanque Industrial). |
 | ![[assets/reservoir_pump.png\|48]] | `reservoir_pump` | **Reinforced Pump**<br>_Reinforced Pump_ | Instale este módulo para dobrar a vazão da transferência automática do Reservatório Agrícola. Ative a transferência automática no tanque e forneça EU ao controlador. O envio custa 1 EU por 50 mB. Dobra a vazão do envio automático. |
 | ![[assets/reservoir_reserve.png\|48]] | `reservoir_reserve` | **Reserve Valve**<br>_Reserve Valve_ | Instale este módulo para manter uma quantidade mínima de fluido em cada tanque do Reservatório Agrícola. Configure a reserva de cada tanque no controlador. As opções são 0, 25, 50 e 75 por cento da capacidade daquele tanque. Mantém uma reserva nos tanques. |
 | ![[assets/weed_killer_upgrade.png\|48]] | `weed_killer_upgrade` | **Weed Killer Upgrade**<br>_Weed Killer Upgrade_ | Instale no Crop Manager Avançado para remover ervas daninhas do IC2 durante a varredura. Mantenha a máquina abastecida com EU e Weed-Ex. Com a configuração padrão, cada remoção gasta 20 mB de Weed-Ex. Upgrade Weed Killer: remove ervas daninhas IC2 encontradas e consome 20 mB de Weed-Ex por erva. |
@@ -39,16 +41,23 @@ Voltar para [[01-Catalogo-Geral]] · [[00-Home]].
 | ![[assets/mutagenic_powder.png\|48]] | `mutagenic_powder` | **Mutagenic Powder**<br>_Mutagenic Powder_ | Use em estacas duplas vazias perto de plantas-mãe maduras para adiantar as tentativas de cruzamento e suprimir ervas daninhas. Um cruzamento bem-sucedido pode dar um pequeno bônus genético. Carregue uma Colmeia Polinizadora com o pó para acelerar os pulsos de cruzamento na área. Cultive e compare as plantas resultantes antes de escolher os próximos progenitores. Acelera o cruzamento IC2 em estacas duplas, bloqueia ervas daninhas e pode conceder +1 atributo seguro. |
 | ![[assets/organic_compost.png\|48]] | `organic_compost` | **Organic Compost**<br>_Organic Compost_ | Obtenha o composto na Composteira Manual. Aplique-o diretamente nas estacas do IC2 para repor nutrientes e umidade. Também funciona no Crop Manager Avançado e serve para fabricar Fertilizante Catalítico, Terra Radioativa e o Manual Agrícola. Repõe nutrientes e umidade em crops IC2; compatível com Crop Managers. |
 
-## Materiais, Lâminas e Sementes (25)
+## Materiais, Lâminas e Sementes (32)
 
 | PNG | ID | Nome (PT-BR / EN) | Descrição Completa |
 | :---: | :--- | :--- | :--- |
+| ![[assets/advanced_fluid_filter.png\|48]] | `advanced_fluid_filter` | **Filtro Avançado de Fluidos**<br>_Advanced Fluid Filter_ | Filtro fantasma de 14 slots para fluidos com suporte a NBT. Clique direito para configurar. |
+| ![[assets/advanced_item_filter.png\|48]] | `advanced_item_filter` | **Filtro Avançado de Itens**<br>_Advanced Item Filter_ | Filtro fantasma de 14 slots com OreDict, Metadata e NBT. Clique direito para configurar. |
 | ![[assets/bio_fiber.png\|48]] | `bio_fiber` | **Bio-Fiber**<br>_Bio-Fiber_ | Colha Cana-Biomassa madura para obter Bio-Fibra. Plante a fibra em estacas do IC2 para cultivar outra Cana-Biomassa. As duas composteiras aceitam a fibra. Também dá para dispor quatro fibras em um quadrado e fabricar uma Bola de Planta do IC2. Fibra vegetal densa da Cana-Biomassa; vira Plant Ball do IC2 ou composto. |
+| ![[assets/fluid_filter.png\|48]] | `fluid_filter` | **Filtro de Fluidos**<br>_Fluid Filter_ | Filtro fantasma de 7 slots para fluidos (Whitelist/Blacklist). Clique direito para configurar. |
 | ![[assets/grinding_blade.png\|48]] | `grinding_blade` | **Grinding Blade**<br>_Grinding Blade_ | Componente legado do Moedor de Grin original. Mantida para mundos existentes. O Diluidor de Redstone funciona sem lâmina. |
-| ![[assets/multiblock_projector.png\|48]] | `multiblock_projector` | **Projetor de Multiblocos**<br>_Multiblock Projector_ | Projeta um guia holográfico para todos os multiblocos do Crop Manager (Reservatório Agrícola, Tanque de Fluido Industrial, Tanque IBC de Combustível, Silo Agrícola, Gerador a Biogás e Fabricador de Weed-EX). Clique direito no ar para escolher a estrutura, filtrar camadas, girar ou usar Montar Instantâneo. Agache + Scroll ou pressione R para girar 90 graus, ou Agache + Clique direito em um bloco para montar a estrutura inteira instantaneamente se tiver todos os blocos no inventário. Clique direito no ar para configurar. Clique direito em um bloco para fixar a projeção; Agachar + Clique direito monta instantaneamente com itens do inventário. |
+| ![[assets/item_filter.png\|48]] | `item_filter` | **Filtro de Itens**<br>_Item Filter_ | Filtro fantasma de 7 slots para itens (Whitelist/Blacklist). Clique direito para configurar. |
+| ![[assets/limit_item_filter.png\|48]] | `limit_item_filter` | **Filtro Limitador de Itens**<br>_Limit Item Filter_ | Limitador de estoque de 14 slots (1-256 por item). Use Scroll / Shift+Scroll nos slots. |
+| ![[assets/multiblock_projector.png\|48]] | `multiblock_projector` | **Projetor de Multiblocos**<br>_Multiblock Projector_ | Projeta um guia holográfico para todos os multiblocos do Crop Manager (Reservatório Agrícola, Tanque de Fluido Industrial, Tanque IBC de Combustível, Silo Agrícola, Gerador a Biogás e Industrial Mix). Clique direito no ar para escolher a estrutura, filtrar camadas, girar ou usar Montar Instantâneo. Agache + Scroll ou pressione R para girar 90 graus, ou Agache + Clique direito em um bloco para montar a estrutura inteira instantaneamente se tiver todos os blocos no inventário. Clique direito no ar para configurar. Clique direito em um bloco para fixar a projeção; Agachar + Clique direito monta instantaneamente com itens do inventário. |
 | ![[assets/nitro_essence.png\|48]] | `nitro_essence` | **Nitro Essence**<br>_Nitro Essence_ | Colha Nitro-Bulbo no estágio 4 para obter este ingrediente. Use a essência para fabricar Fertilizante Catalítico e Pó Mutagênico. Extrato nutritivo do Nitro-Bulbo; usado para produzir Fertilizante Catalítico. |
 | ![[assets/osmium_fragment.png\|48]] | `osmium_fragment` | **Osmium Fragment**<br>_Osmium Fragment_ | Obtido no cultivo IC2 correspondente. Combine nove fragmentos para produzir um lingote de ósmio. |
+| ![[assets/seed_bag_ardite.png\|48]] | `seed_bag_ardite` | **Saco de Sementes IC2 (Ardite)**<br>_IC2 Seed Bag (Ardite)_ | Saco de sementes IC2 de ardite. |
 | ![[assets/seed_bag_bioreed.png\|48]] | `seed_bag_bioreed` | **Saco de Sementes IC2 (Bioreed)**<br>_IC2 Seed Bag (Bioreed)_ | Saco de Sementes IC2 da espécie Bioreed. |
+| ![[assets/seed_bag_cobalt.png\|48]] | `seed_bag_cobalt` | **Saco de Sementes IC2 (Cobalto)**<br>_IC2 Seed Bag (Cobalt)_ | Saco de sementes IC2 de cobalto. |
 | ![[assets/seed_bag_cryolotus.png\|48]] | `seed_bag_cryolotus` | **Saco de Sementes IC2 (Cryolotus)**<br>_IC2 Seed Bag (Cryolotus)_ | Saco de Sementes IC2 da espécie Cryolotus. |
 | ![[assets/seed_bag_cupric_moss.png\|48]] | `seed_bag_cupric_moss` | **Saco de Sementes IC2 (Cupric Moss)**<br>_IC2 Seed Bag (Cupric Moss)_ | Saco de Sementes IC2 da espécie Cupric Moss. |
 | ![[assets/seed_bag_glowbloom.png\|48]] | `seed_bag_glowbloom` | **Saco de Sementes IC2 (Glowbloom)**<br>_IC2 Seed Bag (Glowbloom)_ | Saco de Sementes IC2 da espécie Glowbloom. |

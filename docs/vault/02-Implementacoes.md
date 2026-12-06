@@ -1,7 +1,7 @@
 ---
-title: "Página 2 — Implementações (194 classes)"
-version: "0.5.0-alpha12"
-updated: "03/12/2026 09:08"
+title: "Página 2 — Implementações (208 classes)"
+version: "0.5.0-alpha13"
+updated: "04/12/2026 19:58"
 tags: [implementacoes, arquitetura, codigo]
 ---
 
@@ -9,7 +9,7 @@ tags: [implementacoes, arquitetura, codigo]
 
 Voltar para [[00-Home]].
 
-Mapeamento automático de todas as **194 classes Java** atualmente implementadas em `src/main/java/br/cropmanager/`, organizadas por subsistema.
+Mapeamento automático de todas as **208 classes Java** atualmente implementadas em `src/main/java/br/cropmanager/`, organizadas por subsistema.
 
 ## Visão Geral dos Subsistemas
 
@@ -22,9 +22,9 @@ Mapeamento automático de todas as **194 classes Java** atualmente implementadas
 | Estufas, Irrigação, Polinização, Solo e Arquitetura | 12 |
 | Blocos Decorativos da Estufa | 10 |
 | Projetor de Multiblocos | 6 |
-| Itens, Ferramentas, Genética e Motor Visual de GUI | 21 |
+| Itens, Ferramentas, Genética e Motor Visual de GUI | 33 |
 | Baú de Dados de Cultivos e Terminal Portátil (`br.cropmanager.chest.*`) | 26 |
-| Cultivos Customizados IC2 (`br.cropmanager.crop.*`) | 6 |
+| Cultivos Customizados IC2 (`br.cropmanager.crop.*`) | 8 |
 | Manual Agrícola In-Game (`br.cropmanager.guide.*`) | 6 |
 | Integração JEI / HEI (`br.cropmanager.jei.*`) | 4 |
 
@@ -74,9 +74,9 @@ Mapeamento automático de todas as **194 classes Java** atualmente implementadas
 | :--- | :--- |
 | `AgriculturalMachineBlock.java` | Módulo de implementação do mod. |
 | `AgriculturalMachineGui.java` | Módulo de implementação do mod. |
-| `BiogasGeneratorRenderer.java` | Renders the 3x2x5 IC2 Biogas Generator OBJ assembly with rotating turbo wheel, coupling shaft, and alternator rotor. |
-| `BiogasGeneratorStructure.java` | Pure geometry, validation, casing-binding, and exterior-port rules for the 3x2x5 Agricultural Biogas Generator. |
-| `BiogasGeneratorTile.java` | 3x2x5 Agricultural Biogas Generator controller burning IC2 biogas at 32 EU/t (Tier 1). |
+| `BiogasGeneratorRenderer.java` | Renders the heavy biogas engine and its rotating radiator fan. |
+| `BiogasGeneratorStructure.java` | Geometry, casing binding and port rules for the 3-wide, 5-deep, 3-high Biogas Generator. |
+| `BiogasGeneratorTile.java` | 3-wide, 5-deep, 3-high Biogas Generator burning IC2 biogas at 128 EU/t (Tier 2). |
 | `BiogasHeatBurnerTile.java` | Módulo de implementação do mod. |
 | `BiogasSprayerTile.java` | Módulo de implementação do mod. |
 | `ComposterTile.java` | Entidade de bloco da Composteira Elétrica (Tier 1). |
@@ -90,7 +90,7 @@ Mapeamento automático de todas as **194 classes Java** atualmente implementadas
 | `HydroponicChamberPartBlock.java` | Auxiliary upper blocks (Y+1 glass chamber and Y+2 stepped glass dome) for the 1x3 Hydroponic Chamber. |
 | `HydroponicChamberRenderer.java` | Renders the inserted soil block and live IC2 crop growth inside the glass chamber of the 1x3 {@link HydroponicChamberTile}, aligned to the Blockbench industrial_growth_chamber model. |
 | `HydroponicChamberTile.java` | Tier-2 EU Hydroponic Chamber that cultivates IC2 Seed Bags inside a controlled structural enclosure. |
-| `IndustrialMixerRecipe.java` | Defines the initial mixer recipe independently of the machine's processing cycle. |
+| `IndustrialMixerRecipe.java` | Recipe registry for the Industrial Mixer: Crop Manager recipes (Weed-Ex, Hops -> Biogas, Oil Berry -> Crude Oil) plus dynamic Immersive Engineering MixerRecipe integration. |
 | `IndustrialMixerRenderer.java` | Renders the 2x3x3 Industrial Mixer OBJ assembly with animated bowl, head housing, lid guard, and spiral hook. |
 | `IndustrialMixerStructure.java` | Módulo de implementação do mod. |
 | `ManualComposterBlock.java` | Wooden Actually-Additions-style half-height manual composter with direct right-click interaction. |
@@ -125,7 +125,7 @@ Mapeamento automático de todas as **194 classes Java** atualmente implementadas
 | `AgriculturalSiloRenderer.java` | Renders the 3x7x3 Agricultural Grain Silo OBJ mesh, grain level gauge, and stored item icon. |
 | `AgriculturalSiloTile.java` | Master TileEntity for the EU-free 3x7x3 single-item bulk Agricultural Grain Silo. |
 | `FluidPipeBlock.java` | Non-EU fluid pipe family: - PIPE: standard fluid pipe - RESTRICTOR (fluid_pipe_valve): redstone valve (normal/inverted) - ROUTER (fluid_pipe_router): 6-side per-fluid router with GUI - ADVANCED (advanced_fluid_pipe): 4-channel high-throughput pipe - OVERFLOW (fluid_pipe_overflow): voids excess fluid only when network tanks are full - CHECK (fluid_pipe_check): 6-way one-way check valve (anti-backflow) All variants support Wrench right-click on a face to disconnect/reconnect that side. |
-| `FluidPipeRouterGui.java` | Compact 6-side per-fluid filter GUI for the Fluid Pipe Router (GUI ID 28). |
+| `FluidPipeRouterGui.java` | Compact 4-slot cardinal fluid filter GUI (N, S, E/L, W/O) for the Fluid Pipe Router (GUI ID 28). |
 | `FluidPipeTile.java` | Shared TileEntity for the Fluid Pipe family: PIPE, RESTRICTOR (valve), ROUTER (6-side fluid filter), ADVANCED (4 parallel fluid channels), OVERFLOW (excess void drain), and CHECK (one-way anti-backflow valve). |
 | `FluidRenderColors.java` | Resolves real fluid sprites and sampled RGB colors dynamically for any fluid in 3D TESRs and GUIs. |
 | `FuelTankBlock.java` | Controller for the EU-free 3x3x5 horizontal Industrial IBC Fuel Tank multiblock. |
@@ -196,10 +196,17 @@ Mapeamento automático de todas as **194 classes Java** atualmente implementadas
 | `projector/MultiblockProjectorData.java` | NBT persistence and clamping helpers for {@link MultiblockProjectorItem}. |
 | `projector/MultiblockProjectorItem.java` | Holographic multiblock projection & instant-assembly tool inspired by Immersive Engineering's Projector. |
 
-## Itens, Ferramentas, Genética e Motor Visual de GUI (21)
+## Itens, Ferramentas, Genética e Motor Visual de GUI (33)
 
 | Classe | Resumo da Implementação |
 | :--- | :--- |
+| `CableEndpointAccess.java` | Resolves {@link IItemHandler} and {@link IFluidHandler} for adjacent endpoints, enabling simultaneous input and output on the same face for both IC2 machines and Crop Manager blocks/multiblocks. |
+| `CableFilterContainer.java` | Server/client container for editing a {@link CableFilterItem} held in the player's inventory. |
+| `CableFilterData.java` | Pure NBT-backed data and matching logic for the 5 Universal Fiber Cable ghost filters. |
+| `CableFilterGui.java` | Ghost-slot configuration GUI for the 5 Universal Fiber Cable filters. |
+| `CableFilterItem.java` | Ghost-slot filter items for the Universal Fiber Cable (Basic/Advanced/Limit Item, Basic/Advanced Fluid). |
+| `CableNetwork.java` | Cached BFS network graph for {@link HybridFiberCableTile} with 16 color-coded channels for Items and Fluids, descending priority ordering, Round-Robin, Random, and Limit Item Filter. |
+| `CableUpgradeItem.java` | Extraction upgrades for the Universal Fiber Cable: `extract_upgrade` (scales rate by 2^n, up to n=8) and `extract_limiter_upgrade` (caps maximum amount per operation via ExtractLimit NBT). |
 | `CropCatalog.java` | Módulo de implementação do mod. |
 | `CrossBreedingHelper.java` | Shared cross-breeding acceleration and safe stat-bonus logic for IC2 double crop sticks. |
 | `CrossingTool.java` | Módulo de implementação do mod. |
@@ -210,8 +217,13 @@ Mapeamento automático de todas as **194 classes Java** atualmente implementadas
 | `FarmGuiStyle.java` | Samples the installed IC2 skin directly, including its original info icon. |
 | `FarmTool.java` | Módulo de implementação do mod. |
 | `FertilizerItem.java` | Custom fertilizers compatible with IC2 crops and the Advanced Crop Manager. |
-| `HybridFiberCableBlock.java` | Módulo de implementação do mod. |
-| `HybridFiberCableTile.java` | IC2 glass-fiber conductor with a separate, bufferless item route. |
+| `HybridFiberCableBlock.java` | Universal Fiber Cable block (IC2 Glass Fibre EU + 16-channel Items & Fluids). |
+| `HybridFiberCableContainer.java` | Container for {@link HybridFiberCableTile} (GUI IDs 29..34). |
+| `HybridFiberCableGui.java` | Módulo de implementação do mod. |
+| `HybridFiberCableTile.java` | Universal Fiber Cable TileEntity: IC2 glass-fiber EU conductor with bufferless 16-channel Item and Fluid routing per face. |
+| `HybridFiberConfig.java` | Pure per-face configuration (6 faces x Item/Fluid domains) for {@link HybridFiberCableTile}. |
+| `ImmersiveMixerCompat.java` | Loaded only after IE finishes registering mixer and potion recipes. |
+| `MachineWrench.java` | Uses IC2's wrench handling for horizontal machine controllers. |
 | `MutagenicPowderItem.java` | Consumable powder that accelerates IC2 cross-breeding on double crop sticks while suppressing weeds. |
 | `ProbeGui.java` | Módulo de implementação do mod. |
 | `SeedBagBakedModel.java` | Módulo de implementação do mod. |
@@ -253,13 +265,15 @@ Mapeamento automático de todas as **194 classes Java** atualmente implementadas
 | `chest/network/ChestSettingsMessage.java` | Sends the placed chest's saved settings to the player viewing it. |
 | `chest/network/ChestViewMessage.java` | Compact view-mapping packet replacing 506 `SPacketWindowProperty` updates whenever the Crop Database Chest view changes. |
 
-## Cultivos Customizados IC2 (`br.cropmanager.crop.*`) (6)
+## Cultivos Customizados IC2 (`br.cropmanager.crop.*`) (8)
 
 | Classe | Resumo da Implementação |
 | :--- | :--- |
 | `crop/BaseCropCard.java` | Shared IC2 CropCard base for Crop Manager species, with optional Catalytic Soil requirement. |
 | `crop/CropPluginCompat.java` | Optional soft integration with "IC2 Crop Breeding Plugin": registers every Crop Manager crop with `crops.api.CropPluginAPI#registerCropCard(CropCard, ItemStack)` so the plugin lists them (with their drop as display item). Uses reflection; does nothing when the plugin is absent. |
 | `crop/CropRegistry.java` | Registers Crop Manager's custom IC2 crops (Agricultural Support + Catalyzed species). |
+| `crop/HeatedMetalCrop.java` | Módulo de implementação do mod. |
+| `crop/NetherMetalCrop.java` | Optional Tinkers' Construct crop with a netherrack bed and native metal nugget yield. |
 | `crop/OsmiumCrop.java` | Módulo de implementação do mod. |
 | `crop/RadbloomCropCard.java` | Catalyzed radioactive crop: requires Radioactive Soil beneath farmland and emits IC2 radiation when mature. |
 | `crop/StarmetalCrop.java` | The last stage requires starlight produced by a nearby Astral Sorcery collector crystal. |
