@@ -1,6 +1,10 @@
-# Crop Manager - Biogas Generator material library
-newmtl generator
-Ka 1.000 1.000 1.000
-Kd 1.000 1.000 1.000
-d 1.0
-map_Kd cropmanager:blocks/biogas_generator_obj
+newmtl cast
+map_Kd cropmanager:blocks/fluid_tank_hd_shell
+newmtl copper
+map_Kd cropmanager:blocks/fluid_tank_hd_copper
+newmtl frame
+map_Kd cropmanager:blocks/fluid_tank_hd_steel
+newmtl grille
+map_Kd cropmanager:blocks/water_tower_iron_plate
+newmtl terminal
+map_Kd cropmanager:blocks/biogas_generator

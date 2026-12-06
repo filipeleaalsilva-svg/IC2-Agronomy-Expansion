@@ -1,0 +1,4 @@
+newmtl cast
+map_Kd cropmanager:blocks/fluid_tank_hd_shell
+newmtl copper
+map_Kd cropmanager:blocks/fluid_tank_hd_copper
